@@ -1,0 +1,60 @@
+/* generated using openapi-typescript-codegen -- do not edit */
+/* istanbul ignore file */
+/* tslint:disable */
+/* eslint-disable */
+import { HsnCode } from "../models/HsnCode";
+import type { CancelablePromise } from "../core/CancelablePromise";
+import { OpenAPI } from "../core/OpenAPI";
+import { request as __request } from "../core/request";
+export class HsnCodesService {
+  /**
+   * List all hsncodes.
+   * <br/>
+   * @returns any A list of hsncodes.
+   * @throws ApiError
+   */
+  public static getCodes(): CancelablePromise<{
+    products?: Array<HsnCode>;
+  }> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/hsn/list",
+      errors: {
+        500: `Internal server error.`,
+        203: `no codes found.`,
+      },
+    });
+  }
+  /**
+   * Create a new HSN code.
+   * <br/>
+   * @returns any HSN code created successfully.
+   * @throws ApiError
+   */
+  public static postHsnCreate(): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/hsn/create",
+      errors: {
+        403: `HSN code already exists.`,
+        500: `Internal server error.`,
+      },
+    });
+  }
+  /**
+   * Delete an HSN code by ID.
+   * <br/>
+   * @returns any HSN code deleted successfully.
+   * @throws ApiError
+   */
+  public static deleteHsnDelete(): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/hsn/delete",
+      errors: {
+        403: `The HSN code does not exist.`,
+        500: `Internal server error.`,
+      },
+    });
+  }
+}

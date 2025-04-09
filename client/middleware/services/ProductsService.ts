@@ -1,0 +1,259 @@
+/* generated using openapi-typescript-codegen -- do not edit */
+/* istanbul ignore file */
+/* tslint:disable */
+/* eslint-disable */
+import type { Product } from "../models/Product";
+import type { CancelablePromise } from "../core/CancelablePromise";
+import { OpenAPI } from "../core/OpenAPI";
+import { request as __request } from "../core/request";
+export class ProductsService {
+  /**
+   * List all products.
+   * <br/>
+   * @returns any A list of products.
+   * @throws ApiError
+   */
+  public static getProduct(): CancelablePromise<{
+    products?: Array<Product>;
+  }> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/product/",
+      errors: {
+        500: `Internal server error.`,
+      },
+    });
+  }
+  /**
+   * Create a new product.
+   * <br/>
+   * @param body
+   * @returns any Product created successfully.
+   * @throws ApiError
+   */
+  public static postProductCreate(body: {
+    /**
+     * The barcode of the product.
+     */
+    barcode?: string;
+    /**
+     * The brand of the product.
+     */
+    brand?: string;
+    /**
+     * The category of the product.
+     */
+    category?: string;
+    /**
+     * The color of the product.
+     */
+    color?: string;
+    /**
+     * The height dimension of the product.
+     */
+    height_dimension?: number;
+    /**
+     * The HSN code of the product.
+     */
+    hsn?: string;
+    /**
+     * The URL of the product's image.
+     */
+    image_url?: string;
+    /**
+     * The length dimension of the product.
+     */
+    length_dimesnion?: number;
+    /**
+     * The material of the product.
+     */
+    material?: string;
+    /**
+     * The MRP of the product.
+     */
+    mrp?: number;
+    /**
+     * The name of the product.
+     */
+    name?: string;
+    /**
+     * The size of the product.
+     */
+    size?: string;
+    /**
+     * The product's SKU.
+     */
+    sku?: string;
+    /**
+     * The sub-category of the product.
+     */
+    sub_category?: string;
+    /**
+     * The unit of measure for the product.
+     */
+    unit_of_measure?: string;
+    /**
+     * The weight of the product.
+     */
+    weight?: number;
+    /**
+     * The width dimension of the product.
+     */
+    width_dimension?: number;
+  }): CancelablePromise<{
+    id?: number;
+    name?: string;
+    sku?: string;
+  }> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: "/product/create",
+      body: body,
+      errors: {
+        403: `Barcode or SKU already exists.`,
+        500: `Internal server error.`,
+      },
+    });
+  }
+  /**
+   * Delete a product.
+   * <br/>
+   * @param body
+   * @returns any Product deleted successfully.
+   * @throws ApiError
+   */
+  public static deleteProductDelete(body: {
+    /**
+     * The ID of the product to delete.
+     */
+    id?: number;
+  }): CancelablePromise<{
+    message?: string;
+  }> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/product/delete",
+      body: body,
+      errors: {
+        403: `Product does not exist.`,
+        500: `Internal server error.`,
+      },
+    });
+  }
+  /**
+   * Edit an existing product.
+   * <br/>
+   * @param body
+   * @returns any Product updated successfully.
+   * @throws ApiError
+   */
+  public static patchProductEdit(body: {
+    /**
+     * The barcode of the product.
+     */
+    barcode?: string;
+    /**
+     * The brand of the product.
+     */
+    brand?: string;
+    /**
+     * The category of the product.
+     */
+    category?: string;
+    /**
+     * The color of the product.
+     */
+    color?: string;
+    /**
+     * The height dimension of the product.
+     */
+    height_dimension?: number;
+    /**
+     * The HSN code of the product.
+     */
+    hsn?: string;
+    /**
+     * The ID of the product to edit.
+     */
+    id?: number;
+    /**
+     * The URL of the product's image.
+     */
+    image_url?: string;
+    /**
+     * The length dimension of the product.
+     */
+    length_dimesnion?: number;
+    /**
+     * The material of the product.
+     */
+    material?: string;
+    /**
+     * The MRP of the product.
+     */
+    mrp?: number;
+    /**
+     * The name of the product.
+     */
+    name?: string;
+    /**
+     * The size of the product.
+     */
+    size?: string;
+    /**
+     * The product's SKU.
+     */
+    sku?: string;
+    /**
+     * The sub-category of the product.
+     */
+    sub_category?: string;
+    /**
+     * The unit of measure for the product.
+     */
+    unit_of_measure?: string;
+    /**
+     * The weight of the product.
+     */
+    weight?: number;
+    /**
+     * The width dimension of the product.
+     */
+    width_dimension?: number;
+  }): CancelablePromise<{
+    message?: string;
+  }> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: "/product/edit",
+      body: body,
+      errors: {
+        403: `Product does not exist.`,
+        500: `Internal server error.`,
+      },
+    });
+  }
+  /**
+   * Get a single product's details by ID.
+   * <br/>
+   * @param body
+   * @returns Product Product details retrieved successfully.
+   * @throws ApiError
+   */
+  public static getProductGet(body: {
+    /**
+     * The ID of the product to retrieve.
+     */
+    id?: number;
+  }): CancelablePromise<Product> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/product/get",
+      body: body,
+      errors: {
+        403: `Product does not exist.`,
+        500: `Internal server error.`,
+      },
+    });
+  }
+}

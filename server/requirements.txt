@@ -1,0 +1,14 @@
+python-dotenv
+pytz
+PyJWT
+flask
+flask-cors
+flask-restful
+flasgger
+Flask-SQLAlchemy
+Flask-Migrate
+flask-bcrypt
+marshmallow 
+flask-marshmallow
+marshmallow-sqlalchemy
+gunicorn>=20.1.0
