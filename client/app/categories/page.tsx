@@ -2,20 +2,18 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-
+import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -44,6 +42,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
   AlertDialogAction,
+  AlertDialogDescription,
 } from "@/components/ui/alert-dialog";
 
 export default function CategoriesPage() {
@@ -128,6 +127,7 @@ export default function CategoriesPage() {
   const handleDeleteCategory = async () => {
     if (!editingCategory) return;
     try {
+      console.log("id:", editingCategory.id);
       await ProductCategoriesService.deleteProductCategoryDelete(
         editingCategory.id
       );
@@ -135,9 +135,15 @@ export default function CategoriesPage() {
       setDialogOpen(false);
       setEditingCategory(null);
       await loadCategories();
-    } catch (error) {
-      console.error("Delete failed", error);
-      toast.error("Failed to delete category");
+    } catch (error: any) {
+      // console.error("Delete failed", error);
+      if (error.status === 403) {
+        toast.error(
+          "Failed: This category has subcategories, delete them before deleting the category"
+        );
+      } else {
+        toast.error(`${error}`);
+      }
     }
   };
 
@@ -162,6 +168,22 @@ export default function CategoriesPage() {
       accessorKey: "description",
       header: "Description",
       cell: ({ row }) => <span>{row.getValue("description")}</span>,
+    },
+    {
+      id: "actions",
+      header: "Actions",
+      cell: ({ row }) => (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={(e) => {
+            e.stopPropagation(); // prevent row click from triggering navigation
+            openEditDialog(row.original);
+          }}
+        >
+          Edit
+        </Button>
+      ),
     },
   ];
 
@@ -230,6 +252,9 @@ export default function CategoriesPage() {
                         <AlertDialogTitle>
                           Are you sure you want to delete this category?
                         </AlertDialogTitle>
+                        <AlertDialogDescription>
+                          <VisuallyHidden>Logout Confirmation</VisuallyHidden>
+                        </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -307,7 +332,11 @@ export default function CategoriesPage() {
                     <TableRow
                       key={row.id}
                       className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => openEditDialog(row.original)}
+                      onClick={() =>
+                        router.push(
+                          `/subcategories/?code=${row.original.code}&id=${row.original.id}`
+                        )
+                      }
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id}>

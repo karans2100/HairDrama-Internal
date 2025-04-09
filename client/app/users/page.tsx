@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Navigation } from "@/components/navigation";
 import { Footer } from "@/components/footer";
 import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
@@ -136,6 +135,11 @@ export default function UsersPage() {
         }
         return <Badge variant="outline">{roleLabel}</Badge>;
       },
+    },
+    {
+      accessorKey: "created_on",
+      header: "Created On",
+      cell: ({ row }) => <span>{row.getValue("created_on")}</span>,
     },
   ];
 

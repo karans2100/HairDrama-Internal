@@ -13,7 +13,7 @@ export class ProductsService {
    * @returns any A list of products.
    * @throws ApiError
    */
-  public static getProduct(): CancelablePromise<{
+  public static getProducts(): CancelablePromise<{
     products?: Array<Product>;
   }> {
     return __request(OpenAPI, {

@@ -9,8 +9,15 @@ import {
   DialogTrigger,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
+import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "./ui/theme-toggle";
-import { Menu, Search, LogOut } from "lucide-react";
+import { Menu, Search, User, LogOut, KeyRound } from "lucide-react";
 import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import Link from "next/link";
@@ -79,12 +86,6 @@ export function Navigation() {
                     </Link>
                   </>
                 )}
-                <Link
-                  href="/profile"
-                  className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                >
-                  Profile
-                </Link>
               </nav>
             </div>
 
@@ -138,20 +139,41 @@ export function Navigation() {
                   />
                 </div>
               </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    className="h-auto px-3 py-2 text-sm font-medium"
+                  >
+                    {user?.email || "User"}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="start"
+                  sideOffset={4}
+                  className="min-w-[180px]" // Optional: match width for better alignment
+                >
+                  <DropdownMenuItem
+                    onClick={() => router.push("/reset-password")}
+                    className="cursor-pointer"
+                  >
+                    <KeyRound className="w-4 h-4 mr-2" />
+                    Reset Password
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setLogoutDialogOpen(true)}
+                    className="cursor-pointer text-destructive"
+                  >
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Logout
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               <Dialog
                 open={logoutDialogOpen}
                 onOpenChange={setLogoutDialogOpen}
               >
-                <DialogTrigger asChild>
-                  <Button
-                    variant={"outline"}
-                    className="text-foreground transition-all rounded-md"
-                  >
-                    <LogOut className="mr-2 h-4 w-4" />
-                    Logout
-                  </Button>
-                </DialogTrigger>
-
                 <DialogContent aria-describedby="" className="max-w-sm">
                   <DialogTitle asChild>
                     <VisuallyHidden>Logout Confirmation</VisuallyHidden>

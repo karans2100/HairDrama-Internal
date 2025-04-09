@@ -53,10 +53,15 @@ export class ProductSubCategoriesService {
    * @returns any Product sub-category created successfully.
    * @throws ApiError
    */
-  public static postProductCategorySubCreate(): CancelablePromise<any> {
+  public static postProductCategorySubCreate(body: {
+    code: string;
+    description: string;
+    category_id: number;
+  }): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "POST",
       url: "/product/category_sub/create",
+      body: body,
       errors: {
         403: `Sub-category code already exists.`,
         500: `Internal server error.`,
@@ -69,10 +74,13 @@ export class ProductSubCategoriesService {
    * @returns any Product sub-category deleted successfully.
    * @throws ApiError
    */
-  public static deleteProductCategorySubDelete(): CancelablePromise<any> {
+  public static deleteProductCategorySubDelete(
+    id: number
+  ): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/product/category_sub/delete",
+      body: { id: id },
       errors: {
         403: `Product sub-category does not exist.`,
         500: `Internal server error.`,
@@ -85,10 +93,15 @@ export class ProductSubCategoriesService {
    * @returns any Product sub-category updated successfully.
    * @throws ApiError
    */
-  public static patchProductCategorySubEdit(): CancelablePromise<any> {
+  public static patchProductCategorySubEdit(body: {
+    id: number;
+    code: string;
+    description: string;
+  }): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "PATCH",
       url: "/product/category_sub/edit",
+      body: body,
       errors: {
         403: `Product sub-category does not exist.`,
         500: `Internal server error.`,

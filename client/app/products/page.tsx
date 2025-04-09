@@ -161,7 +161,7 @@ export default function ProductsPage() {
     }
 
     try {
-      const res = await ProductsService.getProduct();
+      const res = await ProductsService.getProducts();
       if (Array.isArray(res) && res.length > 0) {
         setProducts(res);
         setNoProducts(false);
@@ -519,7 +519,11 @@ export default function ProductsPage() {
                   </Button>
                 )}
                 <div className="flex justify-end">
-                  <Button onClick={handleSaveProduct}>
+                  <Button
+                    onClick={(handleSaveProduct) => {
+                      handleSaveProduct.stopPropagation();
+                    }}
+                  >
                     {isEditing ? "Save Changes" : "Create"}
                   </Button>
                 </div>

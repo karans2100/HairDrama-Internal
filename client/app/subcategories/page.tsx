@@ -1,0 +1,261 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+  AlertDialogAction,
+} from "@/components/ui/alert-dialog";
+import { ProductSubCategoriesService } from "@/middleware";
+import { ArrowLeft } from "lucide-react";
+import useSearchStore from "@/stores/searchStore";
+
+export default function SubcategoriesPage() {
+  const { searchTerm } = useSearchStore();
+  const searchParams = useSearchParams();
+  const categoryId = Number(searchParams.get("id"));
+  const categoryCodeParam = searchParams.get("code");
+  const [subcategories, setSubcategories] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingSubcategory, setEditingSubcategory] = useState<any | null>(
+    null
+  );
+  const [subcategoryCode, setSubcategoryCode] = useState("");
+  const [subcategoryDescription, setSubcategoryDescription] = useState("");
+
+  const router = useRouter();
+
+  const loadSubcategories = async () => {
+    try {
+      console.log(categoryId);
+      const res: any =
+        await ProductSubCategoriesService.postProductSubCategories(categoryId);
+      console.log("res: ", res);
+      setSubcategories(res);
+    } catch (error) {
+      console.error("Failed to fetch subcategories", error);
+      toast.error("Failed to fetch subcategories");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadSubcategories();
+  }, [categoryId]);
+
+  const openEditDialog = (subcategory: any) => {
+    setEditingSubcategory(subcategory);
+    setSubcategoryCode(subcategory.code);
+    setSubcategoryDescription(subcategory.description || "");
+    setDialogOpen(true);
+  };
+
+  const handleSaveSubcategory = async () => {
+    if (!subcategoryCode.trim()) {
+      toast.error("Subcategory code is required");
+      return;
+    }
+
+    try {
+      if (editingSubcategory) {
+        await ProductSubCategoriesService.patchProductCategorySubEdit({
+          id: editingSubcategory.id,
+          code: subcategoryCode,
+          description: subcategoryDescription,
+        });
+        toast.success("Subcategory updated successfully");
+      } else {
+        await ProductSubCategoriesService.postProductCategorySubCreate({
+          code: subcategoryCode,
+          description: subcategoryDescription,
+          category_id: categoryId,
+        });
+        toast.success("Subcategory created successfully");
+      }
+
+      setDialogOpen(false);
+      setEditingSubcategory(null);
+      setSubcategoryCode("");
+      setSubcategoryDescription("");
+      await loadSubcategories();
+    } catch (error) {
+      console.error("Failed to save subcategory", error);
+      toast.error("Failed to save subcategory");
+    }
+  };
+
+  const handleDeleteSubcategory = async () => {
+    if (!editingSubcategory) return;
+    try {
+      await ProductSubCategoriesService.deleteProductCategorySubDelete(
+        editingSubcategory.id
+      );
+      toast.success("Subcategory deleted");
+      setDialogOpen(false);
+      setEditingSubcategory(null);
+      await loadSubcategories();
+    } catch (error) {
+      console.error("Delete failed", error);
+      toast.error("Failed to delete subcategory");
+    }
+  };
+
+  const filteredSubcategories = useMemo(() => {
+    if (!searchTerm) return subcategories;
+
+    return subcategories.filter((subcategory) => {
+      const code = subcategory.code?.toLowerCase() || "";
+      const desc = subcategory.description?.toLowerCase() || "";
+      const term = searchTerm.toLowerCase();
+      return code.includes(term) || desc.includes(term);
+    });
+  }, [subcategories, searchTerm]);
+
+  return (
+    <div className="min-h-screen flex flex-col">
+      <main className="container py-8 flex-1">
+        <div className="flex justify-between items-center mb-4">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" onClick={() => router.back()}>
+              <ArrowLeft className="w-4 h-4" />
+            </Button>
+            <h1 className="text-2xl font-bold">
+              Subcategories of {categoryCodeParam}
+            </h1>
+          </div>
+          <Button
+            onClick={() => {
+              setEditingSubcategory(null);
+              setSubcategoryCode("");
+              setSubcategoryDescription("");
+              setDialogOpen(true);
+            }}
+          >
+            Create SubCategory
+          </Button>
+        </div>
+
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {editingSubcategory
+                  ? "Edit Subcategory"
+                  : "Create New Subcategory"}
+              </DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="subcategory-code" className="text-right">
+                  Code
+                </Label>
+                <Input
+                  id="subcategory-code"
+                  value={subcategoryCode}
+                  onChange={(e) => setSubcategoryCode(e.target.value)}
+                  className="col-span-3"
+                />
+              </div>
+              <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="subcategory-description" className="text-right">
+                  Description
+                </Label>
+                <Input
+                  id="subcategory-description"
+                  value={subcategoryDescription}
+                  onChange={(e) => setSubcategoryDescription(e.target.value)}
+                  className="col-span-3"
+                />
+              </div>
+              <div className="flex justify-between mt-4">
+                {editingSubcategory && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="destructive">Delete</Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>
+                          Are you sure you want to delete this subcategory?
+                        </AlertDialogTitle>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleDeleteSubcategory}>
+                          Confirm
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+                <Button className="ml-auto" onClick={handleSaveSubcategory}>
+                  {editingSubcategory ? "Save" : "Create"}
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
+
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>No.</TableHead>
+                <TableHead>Subcategory Code</TableHead>
+                <TableHead>Description</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.isArray(filteredSubcategories) &&
+              filteredSubcategories.length ? (
+                filteredSubcategories.map((subcategory, index) => (
+                  <TableRow
+                    key={subcategory.id}
+                    className="cursor-pointer hover:bg-muted/50"
+                    onClick={() => openEditDialog(subcategory)}
+                  >
+                    <TableCell>{index + 1}</TableCell>
+                    <TableCell>{subcategory.code}</TableCell>
+                    <TableCell>{subcategory.description}</TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell colSpan={3} className="text-center">
+                    No subcategories found.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </div>
+      </main>
+    </div>
+  );
+}

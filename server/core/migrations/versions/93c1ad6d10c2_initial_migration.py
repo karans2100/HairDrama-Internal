@@ -155,7 +155,9 @@ def upgrade():
     # ### end Alembic commands ###
 
     # adding default data
-    op.bulk_insert(userRole_table, [{"role": "Admin"}])
+    op.bulk_insert(
+        userRole_table, [{"role": "Admin"}], [{"role": "Manager"}], [{"role": "User"}]
+    )
     op.bulk_insert(
         users_table,
         [

@@ -231,7 +231,9 @@ def delete(user_id, user_role):
 
     try:
         if not product_category:
-            return APIResponse.respond({"message": "Product does not exist"}, 403)
+            return APIResponse.respond(
+                {"message": "Product Category does not exist"}, 403
+            )
         db.session.delete(product_category)
         db.session.commit()
         return APIResponse.respond(
