@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import useStore from "@/stores/authStore";
 import { toast } from "sonner";
 
@@ -28,6 +28,13 @@ export function LoginForm({
     email: "",
     password: "",
   });
+
+  useEffect(() => {
+    // If token exists, redirect to /products
+    if (token) {
+      router.push("/products");
+    }
+  }, [token, router]);
 
   const handleInputChange = (e: any) => {
     const { name, value } = e.target;
@@ -52,7 +59,6 @@ export function LoginForm({
       }
     } catch (err) {
       toast.error(`Login failed: ${err}`);
-      // Optional: you could show a toast or set a local error message here
     } finally {
       setIsLoading(false);
     }
@@ -103,7 +109,7 @@ export function LoginForm({
                 </Button>
               </div>
               <a
-                href="#"
+                href="/users/forgot-password"
                 className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
               >
                 Forgot your password?

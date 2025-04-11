@@ -609,7 +609,7 @@ export default function ProductsPage() {
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent className="flex flex-col justify-between min-h-[300px]">
+        <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -617,38 +617,22 @@ export default function ProductsPage() {
               product.
             </AlertDialogDescription>
           </AlertDialogHeader>
-
           <AlertDialogFooter>
-            // Replace the dialog footer section in DialogContent with this code
-            <div className="px-6 py-4 border-t sticky bottom-0 flex justify-between items-center">
-              <div>
-                {isEditing && (
-                  <Button
-                    variant="destructive"
-                    onClick={() =>
-                      editingProductId !== null &&
-                      confirmDelete(editingProductId)
-                    }
-                    className="flex items-center gap-2"
-                  >
-                    <Trash2 size={16} />
-                    Delete
-                  </Button>
-                )}
-              </div>
-              <div>
-                <Button
-                  variant="outline"
-                  onClick={() => setDialogOpen(false)}
-                  className="mr-2"
-                >
-                  Cancel
-                </Button>
-                <Button onClick={handleSaveProduct}>
-                  {isEditing ? "Save Changes" : "Create"}
-                </Button>
-              </div>
-            </div>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (editingProductId !== null) confirmDelete(editingProductId);
+              }}
+            >
+              <Trash2 size={16} className="mr-2" />
+              Delete
+            </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

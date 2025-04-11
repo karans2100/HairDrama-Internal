@@ -79,7 +79,6 @@ def create(user_id, user_role):
     payload = request.get_json()
     print(payload)
     code = payload["code"]
-    a = productSubCategory.get_by_code(code)
     if productSubCategory.get_by_code(code):
         return APIResponse.respond({"message": f"code: {code} already exists"}, 403)
     try:
@@ -103,62 +102,6 @@ def create(user_id, user_role):
 @check_jwt
 @role_required([1, 2])
 def edit(user_id, user_role):
-    """
-    Edit an existing product sub-category.
-
-    ---
-    tags:
-      - Product Sub-Categories
-    security:
-      - BearerAuth: []
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              id:
-                type: integer
-                description: The ID of the product sub-category to edit.
-              code:
-                type: string
-                description: The code of the product sub-category.
-              description:
-                type: string
-                description: The description of the product sub-category.
-              category_id:
-                type: integer
-                description: The ID of the parent category.
-    responses:
-      200:
-        description: Product sub-category updated successfully.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-      403:
-        description: Product sub-category does not exist.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-      500:
-        description: Internal server error.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-    """
     payload = request.get_json()
     product_sub_category_id = payload["id"]
     if not productSubCategory.get_by_id(product_sub_category_id):
@@ -189,53 +132,6 @@ def edit(user_id, user_role):
 @check_jwt
 @role_required([1, 2])
 def delete(user_id, user_role):
-    """
-    Delete a product sub-category.
-
-    ---
-    tags:
-      - Product Sub-Categories
-    security:
-      - BearerAuth: []
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              id:
-                type: integer
-                description: The ID of the product sub-category to delete.
-    responses:
-      200:
-        description: Product sub-category deleted successfully.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-      403:
-        description: Product sub-category does not exist.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-      500:
-        description: Internal server error.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-    """
     product_sub_category_id = request.get_json()["id"]
     product_sub_category = productSubCategory.get_by_id(product_sub_category_id)
     try:

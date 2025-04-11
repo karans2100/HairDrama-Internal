@@ -96,7 +96,7 @@ export default function CategoriesPage() {
       toast.error("Category code is required");
       return;
     }
-
+12
     try {
       if (editingCategory) {
         await ProductCategoriesService.patchProductCategoryEdit(

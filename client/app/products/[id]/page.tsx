@@ -1,80 +1,95 @@
+// app/products/[id]/page.tsx
 import { notFound } from "next/navigation";
-import Image from "next/image";
-import { ProductsService } from "@/middleware/";
-import { Card, CardContent } from "@/components/ui/card";
+import { ProductsService } from "@/middleware";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { PackageOpen } from "lucide-react";
 
-interface ProductDetailPageProps {
-  params: {
-    id: string;
-  };
-}
-
-export default async function ProductDetailPage({
+export default async function ProductViewPage({
   params,
-}: ProductDetailPageProps) {
-  const productId: any = Number(params.id);
+}: {
+  params: { id: string };
+}) {
+  const productId = Number(params.id);
+  if (isNaN(productId)) return notFound();
 
   const product = await ProductsService.getProductGet(productId);
-
   if (!product) return notFound();
 
   return (
-    <div className="max-w-4xl mx-auto py-8 px-4 space-y-6">
-      <h1 className="text-3xl font-bold">{product.name}</h1>
-      <Badge variant="outline">{product.category?.description}</Badge>
-      {product.sub_category?.description && (
-        <Badge variant="secondary">{product.sub_category.description}</Badge>
-      )}
-
-      {/* Image Carousel */}
-      <div className="grid grid-cols-2 gap-4 mt-4">
-        {product.images?.map((img: string, idx: number) => (
-          <Card key={idx} className="overflow-hidden">
-            <CardContent className="p-0">
-              <Image
-                src={img}
-                alt={`Product image ${idx + 1}`}
-                width={400}
-                height={400}
-                className="w-full h-64 object-cover"
-              />
-            </CardContent>
-          </Card>
-        ))}
+    <div className="container mx-auto py-10">
+      <div className="mb-8 flex items-center gap-3">
+        <PackageOpen className="h-7 w-7 text-primary" />
+        <h1 className="text-3xl font-bold">{product.name}</h1>
       </div>
 
-      {/* Product Details */}
-      <div className="grid grid-cols-2 gap-4 mt-6 text-base">
-        <div>
-          <p>
-            <span className="font-medium">MRP:</span> ₹{product.mrp}
-          </p>
-          <p>
-            <span className="font-medium">HSN:</span> {product.hsn}
-          </p>
-          <p>
-            <span className="font-medium">SKU:</span> {product.sku}
-          </p>
-        </div>
-        <div>
-          <p>
-            <span className="font-medium">Dimensions:</span>{" "}
-            {product.length_dimesnion}cm x {product.width_dimension}cm x{" "}
-            {product.height_dimension}cm
-          </p>
-          <p>
-            <span className="font-medium">Weight:</span> {product.weight}kg
-          </p>
-        </div>
-      </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* Image */}
+        <Card>
+          <CardContent className="p-6">
+            <img
+              src={product.image_url || "/placeholder.svg"}
+              alt={product.name}
+              className="rounded-xl w-full h-72 object-cover border"
+            />
+          </CardContent>
+        </Card>
 
-      {product.description && (
-        <div className="mt-6">
-          <h2 className="text-xl font-semibold mb-2">Description</h2>
-          <p className="text-muted-foreground">{product.description}</p>
-        </div>
-      )}
+        {/* Product Details */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Product Details</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3 text-sm text-muted-foreground">
+            <p>
+              <span className="font-medium text-foreground">SKU:</span>{" "}
+              {product.sku}
+            </p>
+            <p>
+              <span className="font-medium text-foreground">Barcode:</span>{" "}
+              {product.barcode}
+            </p>
+            <p>
+              <span className="font-medium text-foreground">Color:</span>{" "}
+              {product.color}
+            </p>
+            <p>
+              <span className="font-medium text-foreground">Material:</span>{" "}
+              {product.material}
+            </p>
+            <p>
+              <span className="font-medium text-foreground">MRP:</span> ₹
+              {product.mrp}
+            </p>
+            <p>
+              <span className="font-medium text-foreground">Weight:</span>{" "}
+              {product.weight ?? "-"} kg
+            </p>
+
+            <p>
+              <span className="font-medium text-foreground">Dimensions:</span>{" "}
+              {`${product.height_dimension ?? "-"} x ${
+                product.width_dimension ?? "-"
+              } x ${product.length_dimesnion ?? "-"}`}
+            </p>
+
+            <p>
+              <span className="font-medium text-foreground">Unit:</span>{" "}
+              {product.unit_of_measure}
+            </p>
+            <Separator />
+            <div className="flex flex-wrap gap-2">
+              <Badge variant="secondary">Brand ID: {product.brand}</Badge>
+              <Badge variant="secondary">Category ID: {product.category}</Badge>
+              <Badge variant="secondary">
+                Sub-category ID: {product.sub_category}
+              </Badge>
+              <Badge variant="secondary">HSN ID: {product.hsn}</Badge>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -1,7 +1,3 @@
-
-
-
-
 # Run required migrations
 flask db upgrade -d core/migrations
 

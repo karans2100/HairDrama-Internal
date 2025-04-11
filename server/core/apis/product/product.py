@@ -364,7 +364,8 @@ def get(user_id, user_role):
             message:
               type: string
     """
-    product_id = request.get_json()["id"]
+    product_id = request.args.get("id")
+    print("SSS", product_id)
     try:
         product = Product.get_by_id(product_id)
         if not product:

@@ -240,16 +240,15 @@ export class ProductsService {
    * @returns Product Product details retrieved successfully.
    * @throws ApiError
    */
-  public static getProductGet(body: {
+  public static getProductGet(
     /**
      * The ID of the product to retrieve.
      */
-    id?: number;
-  }): CancelablePromise<Product> {
+    id?: number
+  ): CancelablePromise<Product> {
     return __request(OpenAPI, {
       method: "GET",
-      url: "/product/get",
-      body: body,
+      url: `/product/get?id=${id}`,
       errors: {
         403: `Product does not exist.`,
         500: `Internal server error.`,
