@@ -23,3 +23,4 @@ export { ProductSubCategoriesService } from "./services/ProductSubCategoriesServ
 export { UserRolesService } from "./services/UserRolesService";
 export { UsersService } from "./services/UsersService";
 export { TokenService } from "./services/TokenService";
+export { ProductsImageService } from "./services/ProductsImageService";

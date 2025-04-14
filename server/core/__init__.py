@@ -17,6 +17,7 @@ app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY")
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///./store.sqlite3"
 app.config["SQLALCHEMY_ECHO"] = False  # TODO read what this is used for
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False  # TODO read what this is used for
+app.config["UPLOAD_FOLDER"] = os.getenv("UPLOAD_FOLDER")
 CORS(app)
 
 ma = Marshmallow(app)

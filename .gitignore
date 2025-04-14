@@ -8,6 +8,9 @@ venv/
 *.env
 *.venv
 
+# Images
+uploads
+
 # Flask
 instance/
 *.log

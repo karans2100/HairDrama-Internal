@@ -94,7 +94,7 @@ def delete(user_id, user_role):
 def all_sub_category(user_id, user_role):
     """List all product sub-categories."""
     try:
-        sub_categories = productSubCategory.get_all()
+        sub_categories = productSubCategory.get_all(request.get_json()["category_id"])
         if not sub_categories:
             return APIResponse.respond(
                 {"message": "no Sub Categories in database"}, 204

@@ -31,7 +31,7 @@ import {
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
 import { ProductSubCategoriesService } from "@/middleware";
-import { ArrowLeft } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import useSearchStore from "@/stores/searchStore";
 
 export default function SubcategoriesPage() {
@@ -43,7 +43,7 @@ export default function SubcategoriesPage() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingSubcategory, setEditingSubcategory] = useState<any | null>(
-    null
+    null,
   );
   const [subcategoryCode, setSubcategoryCode] = useState("");
   const [subcategoryDescription, setSubcategoryDescription] = useState("");
@@ -114,7 +114,7 @@ export default function SubcategoriesPage() {
     if (!editingSubcategory) return;
     try {
       await ProductSubCategoriesService.deleteProductCategorySubDelete(
-        editingSubcategory.id
+        editingSubcategory.id,
       );
       toast.success("Subcategory deleted");
       setDialogOpen(false);
@@ -143,7 +143,7 @@ export default function SubcategoriesPage() {
         <div className="flex justify-between items-center mb-4">
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" onClick={() => router.back()}>
-              <ArrowLeft className="w-4 h-4" />
+              <ChevronLeft className="w-4 h-4" />
             </Button>
             <h1 className="text-2xl font-bold">
               Subcategories of {categoryCodeParam}

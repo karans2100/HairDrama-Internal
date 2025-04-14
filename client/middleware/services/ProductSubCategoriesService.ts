@@ -32,14 +32,14 @@ export class ProductSubCategoriesService {
    * @throws ApiError
    */
   public static postProductSubCategories(
-    category_id: number
+    category_id: number,
   ): CancelablePromise<{
     length: any;
     products?: Array<ProductSubCategory>;
   }> {
     return __request(OpenAPI, {
       method: "POST",
-      url: "/product/category_sub/list",
+      url: "/product/category_sub/all",
       body: { category_id: category_id },
       errors: {
         500: `Internal server error.`,
@@ -75,7 +75,7 @@ export class ProductSubCategoriesService {
    * @throws ApiError
    */
   public static deleteProductCategorySubDelete(
-    id: number
+    id: number,
   ): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "DELETE",

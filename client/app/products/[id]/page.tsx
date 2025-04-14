@@ -47,11 +47,13 @@ export default function ProductViewPage() {
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [productImages, setProductImages] = useState<string[]>([]);
+
   const selectedCategory: any = categories.find(
-    (cat: any) => cat.id === product.category
+    (cat: any) => cat.id === product.category,
   );
   const selectedSubcategory: any = subCategories.find(
-    (sub: any) => sub.id === product.sub_category
+    (sub: any) => sub.id === product.sub_category,
   );
   const selectedBrand: any = brands.find((b: any) => b.id === product.brand);
   const selectedSize: any = sizes.find((s: any) => s.id === product.size);
@@ -83,7 +85,7 @@ export default function ProductViewPage() {
         if (data.category) {
           const subs =
             await ProductSubCategoriesService.postProductSubCategories(
-              data.category
+              data.category,
             );
           setSubCategories(subs || []);
         }
@@ -95,7 +97,7 @@ export default function ProductViewPage() {
   useEffect(() => {
     if (!formState?.category) return;
     ProductSubCategoriesService.postProductSubCategories(
-      formState.category
+      formState.category,
     ).then((subs: any) => setSubCategories(subs || []));
   }, [formState?.category]);
 
@@ -136,8 +138,8 @@ export default function ProductViewPage() {
     <div className="p-6 space-y-6">
       <div className="flex justify-between items-start">
         <h1 className="text-2xl font-bold">
-          <Button variant="ghost" onClick={() => router.back()}>
-            <ChevronLeft />
+          <Button variant="outline" size="icon" onClick={() => router.back()}>
+            <ChevronLeft className="w-4 h-4" />
           </Button>
           {isEditing ? (
             <Input
@@ -175,6 +177,13 @@ export default function ProductViewPage() {
       <Card>
         <CardHeader>
           <CardTitle>Product Details</CardTitle>
+          {product.images && product.images.length > 0 && (
+            <img
+              src={product.images[0]} // or use a preview image
+              alt="Product"
+              className="w-24 h-24 object-cover rounded-md"
+            />
+          )}
         </CardHeader>
         <CardContent className="space-y-4">
           <div>
@@ -296,12 +305,8 @@ export default function ProductViewPage() {
             <Label className="font-semibold">HSN:</Label>
             {isEditing ? (
               <Select
-                value={
-                  formState.hsnCode ? String(formState.hsnCode) : undefined
-                }
-                onValueChange={(value) =>
-                  handleChange("hsnCode", Number(value))
-                }
+                value={formState.hsn ? String(formState.hsn) : undefined}
+                onValueChange={(value) => handleChange("hsn", Number(value))}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Select HSN code" />
@@ -334,7 +339,16 @@ export default function ProductViewPage() {
 
           <div>
             <Label className="font-semibold">Images:</Label>{" "}
-            <em>[Placeholder for product images]</em>
+            <div className="flex flex-wrap gap-2">
+              {product.images?.map((img: string, idx: number) => (
+                <img
+                  key={idx}
+                  src={img}
+                  alt={`Product ${idx}`}
+                  className="w-20 h-20 object-cover rounded-md"
+                />
+              )) ?? <em>No images available</em>}
+            </div>
           </div>
         </CardContent>
       </Card>

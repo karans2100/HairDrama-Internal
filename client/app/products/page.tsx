@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import useStore from "@/stores/authStore";
 import useSearchStore from "@/stores/searchStore";
@@ -30,6 +30,7 @@ import {
   List,
   ChevronRight,
   ChevronDown,
+  ImagePlus,
 } from "lucide-react";
 import {
   Carousel,
@@ -58,6 +59,7 @@ import {
   ProductBrandsService,
   ProductSizesService,
   HsnCodesService,
+  ProductsImageService, // Import the new service
 } from "@/middleware";
 import { Product } from "@/middleware";
 import { ProductBrand } from "@/middleware/models/ProductBrand";
@@ -145,7 +147,7 @@ export default function ProductsPage() {
   ];
 
   const initialState = Object.fromEntries(
-    otherFields.map((field) => [field, numericFields.includes(field) ? 0 : ""])
+    otherFields.map((field) => [field, numericFields.includes(field) ? 0 : ""]),
   );
 
   const [formState, setFormState] = useState<any>({
@@ -156,6 +158,10 @@ export default function ProductsPage() {
     size: 0,
     hsnCode: 0,
   });
+
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const productIdRef = useRef<number | null>(null);
 
   const loadData = async () => {
     setIsLoading(true);
@@ -193,8 +199,21 @@ export default function ProductsPage() {
     }
 
     try {
-      await ProductsService.postProductCreate(formState);
-      toast.success("Product created successfully");
+      // Create the product first to get the ID
+      const newProduct = await ProductsService.postProductCreate(formState);
+      productIdRef.current = newProduct.id; // Store product ID
+
+      if (productIdRef.current && selectedImages.length > 0) {
+        // Upload images
+        await ProductsImageService.postProductImageImages(
+          String(productIdRef.current),
+          selectedImages,
+        );
+        toast.success("Product and images created successfully");
+      } else {
+        toast.success("Product created successfully");
+      }
+
       setDialogOpen(false);
       setFormState({
         ...initialState,
@@ -204,9 +223,12 @@ export default function ProductsPage() {
         size: 0,
         hsnCode: 0,
       });
+      setSelectedImages([]); // Clear selected images
+      setImagePreviews([]);
       await loadData();
     } catch (error: any) {
       toast.error("Failed to save product");
+      console.error("Error saving product or images:", error);
     }
   };
 
@@ -216,7 +238,7 @@ export default function ProductsPage() {
     return products.filter(
       (product) =>
         (product.name ?? "").toLowerCase().includes(term) ||
-        (product.sku ?? "").toLowerCase().includes(term)
+        (product.sku ?? "").toLowerCase().includes(term),
     );
   }, [products, searchTerm]);
 
@@ -276,7 +298,7 @@ export default function ProductsPage() {
   useEffect(() => {
     if (formState.category) {
       ProductSubCategoriesService.postProductSubCategories(
-        formState.category
+        formState.category,
       ).then((subs) => {
         setSubCategories(subs || []);
         setFormState((prev: any) => ({
@@ -303,6 +325,18 @@ export default function ProductsPage() {
       ...prev,
       [field]: processedValue,
     }));
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      const newImages: File[] = Array.from(files).slice(0, 5); // Limit to 5 files
+      setSelectedImages(newImages);
+
+      // Generate previews
+      const previews = newImages.map((file) => URL.createObjectURL(file));
+      setImagePreviews(previews);
+    }
   };
 
   const renderCardView = () => (
@@ -350,7 +384,7 @@ export default function ProductsPage() {
     const getSubCategoryName = (subCategoryId: string) => {
       if (subCategoryId === "uncategorized") return "Uncategorized";
       const subCategory = subCategories.find(
-        (s) => s.id === Number(subCategoryId)
+        (s) => s.id === Number(subCategoryId),
       );
       return subCategory?.code || subCategoryId;
     };
@@ -419,7 +453,7 @@ export default function ProductsPage() {
                         </Table>
                       </div>
                     </div>
-                  )
+                  ),
                 )}
               </div>
             </CollapsibleContent>
@@ -546,14 +580,43 @@ export default function ProductsPage() {
                     <div className="space-y-4">
                       <Carousel>
                         <CarouselContent>
-                          <CarouselItem>
-                            <div className="h-40 bg-gray-200 rounded-xl flex items-center justify-center text-gray-500">
-                              Image Preview
-                            </div>
-                          </CarouselItem>
+                          {imagePreviews.length > 0 ? (
+                            imagePreviews.map((preview, index) => (
+                              <CarouselItem key={index}>
+                                <div className="h-40 rounded-xl flex items-center justify-center">
+                                  <img
+                                    src={preview}
+                                    alt={`Preview ${index + 1}`}
+                                    className="object-contain h-full w-full rounded-xl"
+                                  />
+                                </div>
+                              </CarouselItem>
+                            ))
+                          ) : (
+                            <CarouselItem>
+                              <div className="h-40 bg-gray-200 rounded-xl flex items-center justify-center text-gray-500">
+                                Image Preview
+                              </div>
+                            </CarouselItem>
+                          )}
                         </CarouselContent>
                       </Carousel>
-                      <Button className="w-full">Upload Image</Button>
+                      <input
+                        type="file"
+                        id="imageInput"
+                        multiple
+                        accept="image/*"
+                        onChange={handleImageChange}
+                        className="hidden"
+                      />
+                      <label htmlFor="imageInput">
+                        <Button className="w-full" asChild>
+                          <div className="flex items-center gap-2">
+                            <ImagePlus size={16} />
+                            <span>Upload Images</span>
+                          </div>
+                        </Button>
+                      </label>
                     </div>
 
                     <div className="space-y-4">
@@ -722,7 +785,7 @@ export default function ProductsPage() {
             ))}
           </div>
         ) : noProducts ? (
-          <div className="text-center py-12 md:py-20 space-y-4">
+          <div className="text-center py-12md:py-20 space-y-4">
             <PackageX className="mx-auto h-8 w-8 md:h-10 md:w-10 text-gray-400" />
             <p className="text-muted-foreground text-base md:text-lg">
               No products in the database.
