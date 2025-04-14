@@ -1,5 +1,5 @@
 from core import app, db
-from core.apis.response import APIResponse
+from core.libs.response import APIResponse
 
 
 class HDCorpError(Exception):
@@ -11,13 +11,13 @@ class HDCorpError(Exception):
         self.status_code = status_code
 
     def to_dict(self):
-        """converts the exception message into a dictionary"""
+        """Converts the exception message into a dictionary."""
         res = dict()
         res["message"] = self.message
         return res
 
     def server_error(rollback_db, error):
-
+        """Returns an internal server error and rolls back the db it arg:rollback_db is true."""
         if rollback_db:
             db.session.rollback()
         app.logger.exception(error)

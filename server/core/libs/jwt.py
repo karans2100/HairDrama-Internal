@@ -2,7 +2,7 @@ import jwt
 from functools import wraps
 from flask import request
 from core.models import User
-from core.apis.response import APIResponse
+from core.libs.response import APIResponse
 from datetime import datetime, timedelta
 from core import app
 import os

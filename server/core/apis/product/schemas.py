@@ -2,6 +2,7 @@ from core import ma
 from core.models.product.product import Product
 from core.models.product.size import Size
 from core.models.product.brand import Brand
+from core.models.product.hsn import hsnCode
 
 
 class ProductSchema(ma.SQLAlchemySchema):
@@ -63,3 +64,17 @@ class ProductBrandSchema(ma.SQLAlchemyAutoSchema):
 
 product_brand_schema = ProductBrandSchema()
 product_brands_schema = ProductBrandSchema(many=True)
+
+
+class hsnCodeSchema(ma.SQLAlchemySchema):
+    class Meta:
+        model = hsnCode
+        load_instance = True
+
+    id = ma.auto_field()
+    code = ma.auto_field()
+    tax = ma.auto_field()
+
+
+hsn_code_schema = hsnCodeSchema()
+hsn_codes_schema = hsnCodeSchema(many=True)

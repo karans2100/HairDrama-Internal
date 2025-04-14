@@ -9,7 +9,7 @@ from core.libs.exceptions import HDCorpError
 
 from core.apis.user.user import user_resources
 from core.apis.user.role import user_role_resources
-from core.apis.hsn import hsn_resources
+from core.apis.product.hsn import hsn_resources
 from core.apis.product.product import product_resources
 from core.apis.product.size import product_size_resources
 from core.apis.product.category.category import product_category_resources
@@ -30,4 +30,5 @@ app.register_blueprint(
 
 @app.route("/", methods=["GET"])
 def ready():
+    """Ready method used to check if the server is up."""
     return jsonify({"status": "ready", "time": helpers.get_utc_now()})

@@ -1,9 +1,0 @@
-services:
-  masterdb:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: hairdrama 
-    restart: unless-stopped
-    ports:
-      - "5000:5000"

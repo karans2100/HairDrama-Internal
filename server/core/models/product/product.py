@@ -3,7 +3,7 @@ from core.libs import helpers
 from core.models.user.user import User
 from .brand import Brand
 from .size import Size
-from core.models.hsn import hsnCode
+from core.models.product.hsn import hsnCode
 from .category.sub_category import productSubCategory
 from .category.category import productCategory
 
@@ -64,18 +64,21 @@ class Product(db.Model):
 
     @classmethod
     def get_by_sku(cls, sku):
+        """Retrives the products based on sku."""
         return cls.query.filter(cls.sku == sku).first()
 
     @classmethod
     def get_by_barcode(cls, barcode):
+        """Retrives the products based on barcode."""
         return cls.query.filter(cls.barcode == barcode).first()
 
     @classmethod
     def get_all(cls):
+        """Retrives all the products."""
         return cls.query.all()
 
     @classmethod
     def filter(cls, *criterion):
-        """Retrieves the product by the given query criterion"""
+        """Retrieves the product by the given query criterion."""
         db_query = db.session.query(cls)
         return db_query.filter(*criterion)

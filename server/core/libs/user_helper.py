@@ -1,26 +1,20 @@
 from core import bcrypt
 from functools import wraps
-from core.apis.response import APIResponse
+from core.libs.response import APIResponse
 
 
 def hash_password(password: str):
-    """
-    create a hashed password
-    """
+    """Create a hashed password."""
     return bcrypt.generate_password_hash(password).decode("utf-8")
 
 
 def check_password(password: str, user_password_hash: str):
-    """
-    check password with user_password_hash which is retrived from db
-    """
+    """Check password with user_password_hash which is retrived from db."""
     return bcrypt.check_password_hash(user_password_hash, password)
 
 
 def role_required(required_role: list):
-    """
-    Decorator to restrict access based on user role.
-    """
+    """Decorator to restrict access based on user role."""
 
     def decorator(f):
         @wraps(f)

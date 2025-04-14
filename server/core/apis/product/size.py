@@ -1,5 +1,5 @@
 from flask import Blueprint, request
-from core.apis.response import APIResponse
+from core.libs.response import APIResponse
 from core.libs.exceptions import HDCorpError
 from core.models.product.size import Size
 from core import app, db
@@ -15,55 +15,7 @@ product_size_resources = Blueprint("product_size_resources", __name__)
 @check_jwt
 @role_required([1])
 def create(user_id, user_role):
-    """
-    Create a new product size.
-
-    ---
-    tags:
-      - Product Sizes
-    security:
-      - BearerAuth: []
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              name:
-                type: string
-                description: The name of the product size.
-    responses:
-      200:
-        description: Product size created successfully.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id:
-                  type: integer
-                name:
-                  type: string
-      403:
-        description: Size already exists.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-      500:
-        description: Internal server error.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-    """
+    """Create a new product size."""
     size_name = request.get_json()["name"]
 
     if Size.get_my_name(size_name):
@@ -84,53 +36,7 @@ def create(user_id, user_role):
 @check_jwt
 @role_required([1])
 def delete(user_id, user_role):
-    """
-    Delete a product size by ID.
-
-    ---
-    tags:
-      - Product Sizes
-    security:
-      - BearerAuth: []
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              id:
-                type: integer
-                description: The ID of the product size to delete.
-    responses:
-      200:
-        description: Product size deleted successfully.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-      403:
-        description: The size does not exist.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-      500:
-        description: Internal server error.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-    """
+    """Delete a product size by ID."""
     size_id = request.get_json()["id"]
     size = Size.get_by_id(size_id)
 
@@ -152,6 +58,7 @@ def delete(user_id, user_role):
 @product_size_resources.route("/list", methods=["GET"], strict_slashes=False)
 @check_jwt
 def list_size(user_id, user_role):
+    """List all Product Sizes."""
     try:
         sizes = Size.get_all()
 

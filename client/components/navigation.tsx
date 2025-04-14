@@ -15,7 +15,6 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
 import { ThemeToggle } from "./ui/theme-toggle";
 import { Menu, Search, User, LogOut, KeyRound } from "lucide-react";
 import useSearchStore from "@/stores/searchStore";

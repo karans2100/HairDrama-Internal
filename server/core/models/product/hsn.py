@@ -10,18 +10,21 @@ class hsnCode(db.Model):
 
     @classmethod
     def filter(cls, *criterion):
-        """Retrieves the HNS by the given query criterion"""
+        """Retrieves the HNS by the given query criterion."""
         db_query = db.session.query(cls)
         return db_query.filter(*criterion)
 
     @classmethod
     def get_by_id(cls, _id):
+        """Get hsn based on ID."""
         return cls.query.filter(cls.id == _id).first()
 
     @classmethod
     def get_by_code(cls, code):
+        """Get hsn based on code."""
         return cls.query.filter(cls.code == code).first()
 
     @classmethod
     def get_all(cls):
+        """Get all hsn."""
         return cls.query.all()

@@ -1,12 +1,11 @@
 from flask import Blueprint, request
-from core.apis.response import APIResponse
+from core.libs.response import APIResponse
 from core.libs.exceptions import HDCorpError
 from core.models.product.category.sub_category import productSubCategory
 from core import db
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
 from .schema import product_sub_category_schema, product_sub_categories_schema
-from core.apis.response import APIResponse
 from sqlalchemy import update
 
 
@@ -17,67 +16,8 @@ product_sub_category_resources = Blueprint("product_sub_category_resources", __n
 @check_jwt
 @role_required([1, 2])
 def create(user_id, user_role):
-    """
-    Create a new product sub-category.
-
-    ---
-    tags:
-      - Product Sub-Categories
-    security:
-      - BearerAuth: []
-    requestBody:
-      required: true
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              code:
-                type: string
-                description: The code of the product sub-category.
-              description:
-                type: string
-                description: The description of the product sub-category.
-              category_id:
-                type: integer
-                description: The ID of the parent category.
-    responses:
-      200:
-        description: Product sub-category created successfully.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                id:
-                  type: integer
-                code:
-                  type: string
-                description:
-                  type: string
-                category_id:
-                  type: integer
-      403:
-        description: Sub-category code already exists.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-      500:
-        description: Internal server error.
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                message:
-                  type: string
-    """
+    """Create a new product sub-category."""
     payload = request.get_json()
-    print(payload)
     code = payload["code"]
     if productSubCategory.get_by_code(code):
         return APIResponse.respond({"message": f"code: {code} already exists"}, 403)
@@ -102,6 +42,7 @@ def create(user_id, user_role):
 @check_jwt
 @role_required([1, 2])
 def edit(user_id, user_role):
+    """Edit a new product sub-category."""
     payload = request.get_json()
     product_sub_category_id = payload["id"]
     if not productSubCategory.get_by_id(product_sub_category_id):
@@ -132,6 +73,7 @@ def edit(user_id, user_role):
 @check_jwt
 @role_required([1, 2])
 def delete(user_id, user_role):
+    """Delete a product sub-category."""
     product_sub_category_id = request.get_json()["id"]
     product_sub_category = productSubCategory.get_by_id(product_sub_category_id)
     try:
@@ -147,27 +89,10 @@ def delete(user_id, user_role):
         HDCorpError.server_error(rollback_db=True, error=e)
 
 
-@product_sub_category_resources.route("/list", methods=["POST"], strict_slashes=False)
-@check_jwt
-def list_sub_category(user_id, user_role):
-    try:
-        sub_categories = productSubCategory.get_by_category(
-            request.get_json()["category_id"]
-        )
-        if not sub_categories:
-            return APIResponse.respond(
-                {"message": "no Sub Categories in database"}, 204
-            )
-        return APIResponse.respond(
-            product_sub_categories_schema.dump(sub_categories), 200
-        )
-    except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
-
-
 @product_sub_category_resources.route("/all", methods=["POST"], strict_slashes=False)
 @check_jwt
 def all_sub_category(user_id, user_role):
+    """List all product sub-categories."""
     try:
         sub_categories = productSubCategory.get_all()
         if not sub_categories:
