@@ -35,7 +35,7 @@ export class ProductsImageService {
    * @throws ApiError
    */
   public static getProductImageImages(
-    productId: string,
+    productId: number,
   ): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "GET",
@@ -54,7 +54,7 @@ export class ProductsImageService {
    * @throws ApiError
    */
   public static postProductImageImages(
-    productId: string,
+    productId: number,
     images: Array<Blob>,
   ): CancelablePromise<any> {
     return __request(OpenAPI, {

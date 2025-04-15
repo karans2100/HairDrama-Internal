@@ -18,7 +18,7 @@ export type Product = {
   /**
    * The brand of the product.
    */
-  brand?: string;
+  brand?: number;
   /**
    * The category of the product.
    */

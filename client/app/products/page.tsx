@@ -59,7 +59,7 @@ import {
   ProductBrandsService,
   ProductSizesService,
   HsnCodesService,
-  ProductsImageService, // Import the new service
+  ProductsImageService,
 } from "@/middleware";
 import { Product } from "@/middleware";
 import { ProductBrand } from "@/middleware/models/ProductBrand";
@@ -68,6 +68,7 @@ import { ProductCategory } from "@/middleware";
 import { HsnCode } from "@/middleware/models/HsnCode";
 import { z } from "zod";
 import { toast } from "sonner";
+import { OpenAPI } from "@/middleware";
 
 // Schema
 const ProductSchema = z.object({
@@ -103,7 +104,7 @@ export default function ProductsPage() {
   const [noProducts, setNoProducts] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"card" | "tree">("card");
+  const [viewMode, setViewMode] = useState<"card" | "table">("card");
   const [expandedCategories, setExpandedCategories] = useState<
     Record<string, boolean>
   >({});
@@ -161,7 +162,8 @@ export default function ProductsPage() {
 
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
-  const productIdRef = useRef<number | null>(null);
+  const productIdRef = useRef<number | null | undefined>(null);
+  const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
 
   const loadData = async () => {
     setIsLoading(true);
@@ -204,11 +206,22 @@ export default function ProductsPage() {
       productIdRef.current = newProduct.id; // Store product ID
 
       if (productIdRef.current && selectedImages.length > 0) {
-        // Upload images
-        await ProductsImageService.postProductImageImages(
-          String(productIdRef.current),
-          selectedImages,
-        );
+        // Upload images and get response
+        const imageUploadResponse =
+          await ProductsImageService.postProductImageImages(
+            productIdRef.current,
+            selectedImages,
+          );
+
+        // image_urls is already an array of strings (paths)
+        const uploadedImageUrls = imageUploadResponse.image_urls.join(",");
+
+        // Patch the product with the image URLs
+        await ProductsService.patchProductEdit({
+          id: productIdRef.current,
+          image_url: uploadedImageUrls,
+        });
+
         toast.success("Product and images created successfully");
       } else {
         toast.success("Product created successfully");
@@ -348,18 +361,19 @@ export default function ProductsPage() {
           onClick={() => product.id && handleViewProduct(product.id)}
         >
           <div className="p-3 md:p-4">
-            <div className="rounded-lg md:rounded-xl overflow-hidden bg-gray-100 h-32 md:h-48 flex items-center justify-center">
+            <div className="relative w-full aspect-[4/3] rounded-lg md:rounded-xl overflow-hidden bg-gray-100 flex items-center justify-center">
               {product.image_url ? (
                 <img
-                  src={product.image_url}
+                  src={getFullImageUrl(product.image_url.split(",")[0])}
                   alt={product.name}
-                  className="object-contain h-full w-full"
+                  className="absolute inset-0 w-full h-full object-cover"
                 />
               ) : (
-                <div className="text-gray-400 text-sm">No Image</div>
+                <div className="text-gray-400 text-sm z-10">No Image</div>
               )}
             </div>
           </div>
+
           <CardContent className="flex-1 space-y-1 pt-0 px-4">
             <h3 className="text-base md:text-lg font-semibold line-clamp-2">
               {product.name}
@@ -374,91 +388,59 @@ export default function ProductsPage() {
     </div>
   );
 
-  const renderTreeView = () => {
-    const getCategoryName = (categoryId: string) => {
-      if (categoryId === "uncategorized") return "Uncategorized";
-      const category = categories.find((c) => c.id === Number(categoryId));
-      return category?.code || categoryId;
+  const renderTableView = () => {
+    // Get category and brand names for the table
+    const getCategoryName = (categoryId: number | undefined) => {
+      if (!categoryId) return "N/A";
+      const category = categories.find((c) => c.id === categoryId);
+      return category?.code || "N/A";
     };
 
-    const getSubCategoryName = (subCategoryId: string) => {
-      if (subCategoryId === "uncategorized") return "Uncategorized";
-      const subCategory = subCategories.find(
-        (s) => s.id === Number(subCategoryId),
-      );
-      return subCategory?.code || subCategoryId;
+    const getBrandName = (brandId: number | undefined) => {
+      if (!brandId) return "N/A";
+      const brand = brands.find((b) => b.id === brandId);
+      return brand?.name || "N/A";
     };
 
     return (
-      <div className="space-y-2">
-        {Object.keys(groupedProducts).length === 0 && (
-          <div className="text-center py-8 text-muted-foreground">
-            No products match your search.
-          </div>
-        )}
-
-        {Object.entries(groupedProducts).map(([categoryId, subCategories]) => (
-          <Collapsible
-            key={categoryId}
-            open={expandedCategories[categoryId]}
-            onOpenChange={() => toggleCategory(categoryId)}
-            className="border rounded-lg"
-          >
-            <CollapsibleTrigger className="flex items-center justify-between w-full p-4 text-left font-medium bg-muted/50">
-              <span>{getCategoryName(categoryId)}</span>
-              {expandedCategories[categoryId] ? (
-                <ChevronDown size={16} />
-              ) : (
-                <ChevronRight size={16} />
-              )}
-            </CollapsibleTrigger>
-            <CollapsibleContent>
-              <div className="p-2">
-                {Object.entries(subCategories).map(
-                  ([subCategoryId, products]) => (
-                    <div key={subCategoryId} className="mb-2">
-                      <div className="px-2 py-1.5 font-medium text-sm text-muted-foreground">
-                        {getSubCategoryName(subCategoryId)}
-                      </div>
-                      <div className="rounded-md border overflow-hidden">
-                        <Table>
-                          <TableHeader>
-                            <TableRow>
-                              <TableHead>Name</TableHead>
-                              <TableHead>SKU</TableHead>
-                              <TableHead className="text-right">
-                                Price
-                              </TableHead>
-                            </TableRow>
-                          </TableHeader>
-                          <TableBody>
-                            {products.map((product) => (
-                              <TableRow
-                                key={product.id}
-                                className="cursor-pointer hover:bg-muted/50"
-                                onClick={() =>
-                                  product.id && handleViewProduct(product.id)
-                                }
-                              >
-                                <TableCell className="font-medium">
-                                  {product.name}
-                                </TableCell>
-                                <TableCell>{product.sku}</TableCell>
-                                <TableCell className="text-right">
-                                  ₹{product.mrp}
-                                </TableCell>
-                              </TableRow>
-                            ))}
-                          </TableBody>
-                        </Table>
-                      </div>
-                    </div>
-                  ),
-                )}
-              </div>
-            </CollapsibleContent>
-          </Collapsible>
-        ))}
+      <div className="rounded-md border overflow-hidden">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>SKU</TableHead>
+              <TableHead>Category</TableHead>
+              <TableHead>Brand</TableHead>
+              <TableHead className="text-right">Price</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {filteredProducts.length === 0 ? (
+              <TableRow>
+                <TableCell
+                  colSpan={5}
+                  className="text-center py-4 text-muted-foreground"
+                >
+                  No products match your search.
+                </TableCell>
+              </TableRow>
+            ) : (
+              filteredProducts.map((product) => (
+                <TableRow
+                  key={product.id}
+                  className="cursor-pointer hover:bg-muted/50"
+                  onClick={() => product.id && handleViewProduct(product.id)}
+                >
+                  <TableCell className="font-medium">{product.name}</TableCell>
+                  <TableCell>{product.sku}</TableCell>
+                  <TableCell>{getCategoryName(product.category)}</TableCell>
+                  <TableCell>{getBrandName(product.brand)}</TableCell>
+                  <TableCell className="text-right">₹{product.mrp}</TableCell>
+                </TableRow>
+              ))
+            )}
+          </TableBody>
+        </Table>
       </div>
     );
   };
@@ -477,15 +459,17 @@ export default function ProductsPage() {
                 }
               />
               <Switch
-                checked={viewMode === "tree"}
+                checked={viewMode === "table"}
                 onCheckedChange={(checked) =>
-                  setViewMode(checked ? "tree" : "card")
+                  setViewMode(checked ? "table" : "card")
                 }
               />
               <List
                 size={18}
                 className={
-                  viewMode === "tree" ? "text-primary" : "text-muted-foreground"
+                  viewMode === "table"
+                    ? "text-primary"
+                    : "text-muted-foreground"
                 }
               />
             </div>
@@ -797,7 +781,7 @@ export default function ProductsPage() {
         ) : viewMode === "card" ? (
           renderCardView()
         ) : (
-          renderTreeView()
+          renderTableView()
         )}
       </main>
       <Footer />

@@ -28,12 +28,8 @@ class Product(db.Model):
         unique=True,
         nullable=False,
     )
-    image_url = db.Column(
-        db.Text,
-        # comma seprated
-        unique=False,
-        # nullable=False,
-    )  # make user upload an image pass the local dir for that image to this field
+    # comma seprated
+    image_url = db.Column(db.Text)
     color = db.Column(db.Text, nullable=False)
     size = db.Column(db.Integer, db.ForeignKey(Size.id), nullable=False)
     hsn = db.Column(db.Integer, db.ForeignKey(hsnCode.id), nullable=False)

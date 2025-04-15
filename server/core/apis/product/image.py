@@ -15,7 +15,11 @@ product_image_resources = Blueprint("product_image_resources", __name__)
 )
 @check_jwt
 @role_required([1, 2])
-def upload_product_images(user_id, user_role, product_id):
+def upload_product_images(
+    user_id,
+    user_role,
+    product_id,
+):
     """Upload images for a specific product."""
     files = request.files.getlist("images")
     if len(files) > 5:
@@ -29,29 +33,30 @@ def upload_product_images(user_id, user_role, product_id):
             filename = secure_filename(file.filename)
             ext = filename.rsplit(".", 1)[1].lower()
             unique_name = f"{product_id}_{uuid4().hex}.{ext}"
-            filepath = os.path.join(current_app.config["UPLOAD_FOLDER"], unique_name)
+            filepath = f'core/{current_app.config["UPLOAD_FOLDER"]}/{unique_name}'
             file.save(filepath)
-            saved_urls.append(f"/server/uploads/{unique_name}")
+            saved_urls.append(f"/product/image/uploads/{unique_name}")
     return APIResponse.respond({"image_urls": saved_urls}, 201)
 
 
 @product_image_resources.route(
     "/<product_id>/images", methods=["GET"], strict_slashes=False
 )
-@check_jwt
-def get_product_images(user_id, user_role, product_id):
+def get_product_images(product_id):
     """Retrieve URLs of all images associated with a specific product."""
     image_urls = []
     for filename in os.listdir(current_app.config["UPLOAD_FOLDER"]):
         if filename.startswith(f"{product_id}_"):
-            image_urls.append(f"/server/uploads/{filename}")
+            image_urls.append(f"/product/image/uploads/{filename}")
     return APIResponse.respond({"image_urls": image_urls}, 200)
 
 
-@product_image_resources.route("/uploads/<filename>", strict_slashes=False)
-@check_jwt
-def serve_uploaded_file(user_id, user_role, filename):
+@product_image_resources.route(
+    "/uploads/<filename>", methods=["GET"], strict_slashes=False
+)
+def serve_uploaded_file(filename):
     """Serve an uploaded image file by filename."""
+    upload_folder = current_app.config["UPLOAD_FOLDER"]
     return send_from_directory(current_app.config["UPLOAD_FOLDER"], filename)
 
 
