@@ -2,7 +2,7 @@ from core import app, db
 from core.libs.response import APIResponse
 
 
-class HDCorpError(Exception):
+class HDCoError(Exception):
     status_code = 400
 
     def __init__(self, status_code, message):
@@ -20,5 +20,6 @@ class HDCorpError(Exception):
         """Returns an internal server error and rolls back the db it arg:rollback_db is true."""
         if rollback_db:
             db.session.rollback()
+            db.session.commit()
         app.logger.exception(error)
         return APIResponse.respond({"message": "Internal server error"}, 500)

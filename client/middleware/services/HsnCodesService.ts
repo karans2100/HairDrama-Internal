@@ -31,10 +31,14 @@ export class HsnCodesService {
    * @returns any HSN code created successfully.
    * @throws ApiError
    */
-  public static postHsnCreate(): CancelablePromise<any> {
+  public static postHsnCreate(body: {
+    code: string;
+    tax: number;
+  }): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "POST",
       url: "/hsn/create",
+      body: body,
       errors: {
         403: `HSN code already exists.`,
         500: `Internal server error.`,
@@ -47,10 +51,11 @@ export class HsnCodesService {
    * @returns any HSN code deleted successfully.
    * @throws ApiError
    */
-  public static deleteHsnDelete(): CancelablePromise<any> {
+  public static deleteHsnDelete(id: number): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/hsn/delete",
+      body: { id: id },
       errors: {
         403: `The HSN code does not exist.`,
         500: `Internal server error.`,

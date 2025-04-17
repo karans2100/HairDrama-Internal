@@ -1,6 +1,6 @@
 from flask import Blueprint, request
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.models.user.role import Role
 from core import app, db
 from core.libs.jwt import check_jwt
@@ -28,7 +28,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(role_schema.dump(role), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @user_role_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
@@ -49,7 +49,7 @@ def delete(user_id, user_role):
             200,
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @user_role_resources.route("/list", methods=["GET"], strict_slashes=False)
@@ -63,4 +63,4 @@ def list_all(user_id, user_role):
     try:
         return APIResponse.respond(roles_schema.dump(roles), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)

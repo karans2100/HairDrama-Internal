@@ -16,13 +16,6 @@ import {
 } from "@/middleware";
 import { ChevronLeft, Trash2 } from "lucide-react";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   AlertDialog,
   AlertDialogContent,
   AlertDialogHeader,
@@ -41,6 +34,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Combobox } from "@/components/ui/combobox";
 
 // Zod schema for product form
 const productSchema = z.object({
@@ -272,27 +266,21 @@ export default function ProductViewPage() {
               <div className="space-y-2">
                 <Label className="font-semibold">Category:</Label>
                 {isEditing ? (
-                  <Select
+                  <Combobox
+                    options={categories.map((cat: any) => ({
+                      label: cat.code,
+                      value: String(cat.id),
+                    }))}
                     value={
                       formState.category
                         ? String(formState.category)
                         : undefined
                     }
-                    onValueChange={(value) =>
+                    onChange={(value) =>
                       handleChange("category", Number(value))
                     }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((cat: any) => (
-                        <SelectItem key={cat.id} value={String(cat.id)}>
-                          {cat.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    placeholder="Select category"
+                  />
                 ) : (
                   selectedCategory?.code ?? "N/A"
                 )}
@@ -301,28 +289,22 @@ export default function ProductViewPage() {
               <div className="space-y-2">
                 <Label className="font-semibold">Subcategory:</Label>
                 {isEditing ? (
-                  <Select
+                  <Combobox
+                    options={subCategories.map((sub: any) => ({
+                      label: sub.code,
+                      value: String(sub.id),
+                    }))}
                     value={
                       formState.sub_category
                         ? String(formState.sub_category)
                         : undefined
                     }
-                    onValueChange={(value) =>
+                    onChange={(value) =>
                       handleChange("sub_category", Number(value))
                     }
+                    placeholder="Select sub category"
                     disabled={!formState.category || subCategories.length === 0}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select sub category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {subCategories.map((sub: any) => (
-                        <SelectItem key={sub.id} value={String(sub.id)}>
-                          {sub.code}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  />
                 ) : (
                   selectedSubcategory?.code ?? "N/A"
                 )}
@@ -331,25 +313,17 @@ export default function ProductViewPage() {
               <div className="space-y-2">
                 <Label className="font-semibold">Brand:</Label>
                 {isEditing ? (
-                  <Select
+                  <Combobox
+                    options={brands.map((brand: any) => ({
+                      label: brand.name,
+                      value: String(brand.id),
+                    }))}
                     value={
                       formState.brand ? String(formState.brand) : undefined
                     }
-                    onValueChange={(value) =>
-                      handleChange("brand", Number(value))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select brand" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {brands.map((brand: any) => (
-                        <SelectItem key={brand.id} value={String(brand.id)}>
-                          {brand.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(value) => handleChange("brand", Number(value))}
+                    placeholder="Select brand"
+                  />
                 ) : (
                   selectedBrand?.name ?? "N/A"
                 )}
@@ -358,23 +332,15 @@ export default function ProductViewPage() {
               <div className="space-y-2">
                 <Label className="font-semibold">Size:</Label>
                 {isEditing ? (
-                  <Select
+                  <Combobox
+                    options={sizes.map((size: any) => ({
+                      label: size.name,
+                      value: String(size.id),
+                    }))}
                     value={formState.size ? String(formState.size) : undefined}
-                    onValueChange={(value) =>
-                      handleChange("size", Number(value))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select size" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {sizes.map((size: any) => (
-                        <SelectItem key={size.id} value={String(size.id)}>
-                          {size.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(value) => handleChange("size", Number(value))}
+                    placeholder="Select size"
+                  />
                 ) : (
                   selectedSize?.name ?? "N/A"
                 )}
@@ -383,23 +349,17 @@ export default function ProductViewPage() {
               <div className="space-y-2">
                 <Label className="font-semibold">HSN:</Label>
                 {isEditing ? (
-                  <Select
-                    value={formState.hsn ? String(formState.hsn) : undefined}
-                    onValueChange={(value) =>
-                      handleChange("hsn", Number(value))
+                  <Combobox
+                    options={hsnCodes.map((hsn: any) => ({
+                      label: `${hsn.code} - ${hsn.tax}%`,
+                      value: String(hsn.id),
+                    }))}
+                    value={
+                      formState.hsnCode ? String(formState.hsnCode) : undefined
                     }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select HSN code" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {hsnCodes.map((hsn: any) => (
-                        <SelectItem key={hsn.id} value={String(hsn.id)}>
-                          {hsn.code} - {hsn.tax}%
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(value) => handleChange("hsnCode", Number(value))}
+                    placeholder="Select HSN code"
+                  />
                 ) : (
                   selectedHsn?.code ?? "N/A"
                 )}

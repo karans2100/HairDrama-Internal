@@ -46,12 +46,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-
+import { MultiSelect } from "@/components/ui/multi-select";
 import {
   ProductsService,
   ProductCategoriesService,
@@ -60,15 +55,21 @@ import {
   ProductSizesService,
   HsnCodesService,
   ProductsImageService,
+  ProductClassificationsService,
+  ProductFabricsService,
 } from "@/middleware";
 import { Product } from "@/middleware";
 import { ProductBrand } from "@/middleware/models/ProductBrand";
 import { ProductSize } from "@/middleware/models/ProductSize";
+import { ProductClassificationResponse } from "@/middleware/models/ProductClassification";
 import { ProductCategory } from "@/middleware";
 import { HsnCode } from "@/middleware/models/HsnCode";
 import { z } from "zod";
 import { toast } from "sonner";
 import { OpenAPI } from "@/middleware";
+import { Combobox } from "@/components/ui/combobox";
+import { Textarea } from "@/components/ui/textarea";
+import { ProductFabric } from "@/middleware/models/ProductFabric";
 
 // Schema
 const ProductSchema = z.object({
@@ -85,14 +86,23 @@ const ProductSchema = z.object({
   color: z.string().min(1, "Color is required"),
   size: z.number().min(1, "Size is required"),
   hsnCode: z.number().min(1, "HSN code is required"),
-  mrp: z.number().min(0, "MRP is required"),
+  fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
+  tagIds: z.array(z.number()).min(1, "At least one tag is required"),
   unit_of_measure: z.string().optional(),
+  classification: z.number().optional(),
   material: z.string().optional(),
   weight: z.number().optional(),
   height_dimension: z.number().optional(),
   width_dimension: z.number().optional(),
   length_dimesnion: z.number().optional(),
   image_url: z.string().optional(),
+  calculated_mrp: z.number().optional(),
+  landing_price: z.number().optional(),
+  cogs: z.number().optional(),
+  cost_price: z.number().optional(),
+  base_cost: z.number().optional(),
+  description: z.string().optional(),
+  remark: z.string().optional(),
 });
 
 export default function ProductsPage() {
@@ -104,7 +114,7 @@ export default function ProductsPage() {
   const [noProducts, setNoProducts] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [viewMode, setViewMode] = useState<"card" | "table">("card");
+  const [viewMode, setViewMode] = useState<"card" | "table">("table");
   const [expandedCategories, setExpandedCategories] = useState<
     Record<string, boolean>
   >({});
@@ -114,16 +124,24 @@ export default function ProductsPage() {
   const [brands, setBrands] = useState<ProductBrand[]>([]);
   const [sizes, setSizes] = useState<ProductSize[]>([]);
   const [hsnCodes, setHsnCodes] = useState<HsnCode[]>([]);
+  const [classification, setClassification] = useState<
+    ProductClassificationResponse[]
+  >([]);
   const [subCategories, setSubCategories] = useState<
     { id: number; code: string }[]
   >([]);
+  const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
 
   const numericFields = [
     "weight",
     "height_dimension",
     "width_dimension",
     "length_dimesnion",
-    "mrp",
+    "calculated_mrp",
+    "landing_price",
+    "cogs",
+    "cost_price",
+    "base_cost",
   ];
   const dropdownNumericFields = [
     "brand",
@@ -136,7 +154,6 @@ export default function ProductsPage() {
     "barcode",
     "color",
     "height_dimension",
-    "image_url",
     "length_dimesnion",
     "material",
     "mrp",
@@ -145,7 +162,10 @@ export default function ProductsPage() {
     "unit_of_measure",
     "weight",
     "width_dimension",
+    "description",
+    "remark",
   ];
+  const textboxFields = ["description", "remark"];
 
   const initialState = Object.fromEntries(
     otherFields.map((field) => [field, numericFields.includes(field) ? 0 : ""]),
@@ -158,6 +178,8 @@ export default function ProductsPage() {
     sub_category: null,
     size: 0,
     hsnCode: 0,
+    fabricIds: [],
+    tagIds: [],
   });
 
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -294,16 +316,20 @@ export default function ProductsPage() {
 
   useEffect(() => {
     const loadDropdowns = async () => {
-      const [cats, brs, szs, hsn] = await Promise.all([
+      const [cats, brs, szs, hsn, cls, fabs] = await Promise.all([
         ProductCategoriesService.getProductCategories(),
         ProductBrandsService.getBrands(),
         ProductSizesService.getSizes(),
         HsnCodesService.getCodes(),
+        ProductClassificationsService.getClassifications(),
+        ProductFabricsService.getProductFabrics(),
       ]);
       setCategories(cats || []);
       setBrands(brs || []);
       setSizes(szs || []);
       setHsnCodes(hsn || []);
+      setClassification(cls || []);
+      setFabrics(fabs || []);
     };
     loadDropdowns();
   }, []);
@@ -494,7 +520,7 @@ export default function ProductsPage() {
                   <div className="col-span-1 md:col-span-2 px-4 md:px-6 py-4 space-y-4">
                     {/* Basic fields in a responsive grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {["name", "sku", "barcode", "color"].map((field) => (
+                      {otherFields.map((field) => (
                         <div className="space-y-2" key={field}>
                           <Label htmlFor={field}>
                             {field
@@ -511,16 +537,9 @@ export default function ProductsPage() {
                         </div>
                       ))}
                     </div>
-
                     {/* Measurements in a responsive grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {[
-                        "mrp",
-                        "weight",
-                        "height_dimension",
-                        "width_dimension",
-                        "length_dimesnion",
-                      ].map((field) => (
+                      {numericFields.map((field) => (
                         <div className="space-y-2" key={field}>
                           <Label htmlFor={field}>
                             {field
@@ -538,17 +557,16 @@ export default function ProductsPage() {
                         </div>
                       ))}
                     </div>
-
-                    {/* Other fields */}
+                    {/* textbox fields */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {["unit_of_measure", "material"].map((field) => (
+                      {textboxFields.map((field) => (
                         <div className="space-y-2" key={field}>
                           <Label htmlFor={field}>
                             {field
                               .replace(/_/g, " ")
                               .replace(/\b\w/g, (l) => l.toUpperCase())}
                           </Label>
-                          <Input
+                          <Textarea
                             id={field}
                             value={formState[field]}
                             onChange={(e) =>
@@ -585,152 +603,159 @@ export default function ProductsPage() {
                           )}
                         </CarouselContent>
                       </Carousel>
-                      <input
-                        type="file"
-                        id="imageInput"
-                        multiple
-                        accept="image/*"
-                        onChange={handleImageChange}
-                        className="hidden"
-                      />
-                      <label htmlFor="imageInput">
-                        <Button className="w-full" asChild>
-                          <div className="flex items-center gap-2">
-                            <ImagePlus size={16} />
-                            <span>Upload Images</span>
-                          </div>
-                        </Button>
-                      </label>
+
+                      {/* Add a bit of spacing using pt-2 */}
+                      <div className="pt-2">
+                        <input
+                          type="file"
+                          id="imageInput"
+                          multiple
+                          accept="image/*"
+                          onChange={handleImageChange}
+                          className="hidden"
+                        />
+                        <label htmlFor="imageInput">
+                          <Button className="w-full" asChild>
+                            <div className="flex items-center gap-2">
+                              <ImagePlus size={16} />
+                              <span>Upload Images</span>
+                            </div>
+                          </Button>
+                        </label>
+                      </div>
                     </div>
 
                     <div className="space-y-4">
+                      <Label>Fabrics</Label>
+                      <MultiSelect
+                        options={fabrics.map((f) => ({
+                          label: f.name,
+                          value: f.id.toString(),
+                        }))}
+                        selected={formState.fabricIds.map((id) => ({
+                          label: fabrics.find((f) => f.id === id)?.name || "",
+                          value: id.toString(),
+                        }))}
+                        onChange={(selectedOptions) =>
+                          setFormState((prev) => ({
+                            ...prev,
+                            fabricIds: selectedOptions.map((option) =>
+                              Number(option.value),
+                            ),
+                          }))
+                        }
+                        placeholder="Select fabrics..."
+                      />
                       <div className="space-y-2">
                         <Label>Category</Label>
-                        <Select
+                        <Combobox
+                          options={categories.map((cat) => ({
+                            value: String(cat.id),
+                            label: cat.code,
+                          }))}
                           value={
-                            formState.category
-                              ? String(formState.category)
-                              : undefined
+                            formState.category ? String(formState.category) : ""
                           }
-                          onValueChange={(value) =>
+                          onChange={(value) =>
                             handleFormChange("category", value)
                           }
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {categories.map((cat) => (
-                              <SelectItem key={cat.id} value={String(cat.id)}>
-                                {cat.code}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          placeholder="Select category"
+                          searchPlaceholder="Search categories..."
+                          widthClass="w-full"
+                        />
                       </div>
 
                       <div className="space-y-2">
                         <Label>Sub Category</Label>
-                        <Select
+                        <Combobox
+                          options={subCategories.map((sub) => ({
+                            value: String(sub.id),
+                            label: sub.code,
+                          }))}
                           value={
                             formState.sub_category
                               ? String(formState.sub_category)
-                              : undefined
+                              : ""
                           }
-                          onValueChange={(value) =>
+                          onChange={(value) =>
                             handleFormChange("sub_category", value)
                           }
+                          placeholder="Select sub category"
+                          searchPlaceholder="Search subcategories..."
                           disabled={
                             !formState.category || subCategories.length === 0
                           }
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select sub category" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {subCategories.map((sub) => (
-                              <SelectItem key={sub.id} value={String(sub.id)}>
-                                {sub.code}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          widthClass="w-full"
+                        />
                       </div>
 
                       <div className="space-y-2">
                         <Label>Brand</Label>
-                        <Select
-                          value={
-                            formState.brand
-                              ? String(formState.brand)
-                              : undefined
-                          }
-                          onValueChange={(value) =>
-                            handleFormChange("brand", value)
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select brand" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {brands.map((brand) => (
-                              <SelectItem
-                                key={brand.id}
-                                value={String(brand.id)}
-                              >
-                                {brand.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Combobox
+                          options={brands.map((brand) => ({
+                            value: String(brand.id),
+                            label: brand.name,
+                          }))}
+                          value={formState.brand ? String(formState.brand) : ""}
+                          onChange={(value) => handleFormChange("brand", value)}
+                          placeholder="Select brand"
+                          searchPlaceholder="Search brands..."
+                          widthClass="w-full"
+                        />
                       </div>
 
                       <div className="space-y-2">
                         <Label>Size</Label>
-                        <Select
-                          value={
-                            formState.size ? String(formState.size) : undefined
-                          }
-                          onValueChange={(value) =>
-                            handleFormChange("size", value)
-                          }
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select size" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {sizes.map((size) => (
-                              <SelectItem key={size.id} value={String(size.id)}>
-                                {size.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Combobox
+                          options={sizes.map((size) => ({
+                            value: String(size.id),
+                            label: size.name,
+                          }))}
+                          value={formState.size ? String(formState.size) : ""}
+                          onChange={(value) => handleFormChange("size", value)}
+                          placeholder="Select size"
+                          searchPlaceholder="Search sizes..."
+                          widthClass="w-full"
+                        />
                       </div>
 
                       <div className="space-y-2">
                         <Label>HSN</Label>
-                        <Select
+                        <Combobox
+                          options={hsnCodes.map((hsn) => ({
+                            value: String(hsn.id),
+                            label: `${hsn.code} - ${hsn.tax}%`,
+                          }))}
                           value={
-                            formState.hsnCode
-                              ? String(formState.hsnCode)
-                              : undefined
+                            formState.hsnCode ? String(formState.hsnCode) : ""
                           }
-                          onValueChange={(value) =>
+                          onChange={(value) =>
                             handleFormChange("hsnCode", value)
                           }
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select HSN code" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {hsnCodes.map((hsn) => (
-                              <SelectItem key={hsn.id} value={String(hsn.id)}>
-                                {hsn.code} - {hsn.tax}%
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                          placeholder="Select HSN code"
+                          searchPlaceholder="Search HSN codes..."
+                          widthClass="w-full"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Classification</Label>
+                        <Combobox
+                          options={classification.map((cls) => ({
+                            value: String(cls.id),
+                            label: cls.name,
+                          }))}
+                          value={
+                            formState.classification
+                              ? String(formState.classification)
+                              : ""
+                          }
+                          onChange={(value) =>
+                            handleFormChange("classification", value)
+                          }
+                          placeholder="Select Classification"
+                          searchPlaceholder="Search Classification..."
+                          widthClass="w-full"
+                        />
                       </div>
                     </div>
                   </div>

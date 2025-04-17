@@ -13,6 +13,7 @@ repos:
         name: require-docstrings
         args:
           ["--add-ignore=D100,D101,D104,D105, D106,D107", "--convention=google"]
+        exclude: ^(server/migrations|)
 
   # nextjs:
   - repo: https://github.com/pre-commit/mirrors-prettier

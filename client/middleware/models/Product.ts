@@ -75,4 +75,14 @@ export type Product = {
    * The length dimension of the product.
    */
   length_dimesnion?: number;
+
+  calculated_mrp?: number;
+  landing_price?: number;
+  cogs?: number;
+  cost_price?: number;
+  base_cost?: number;
+  description?: string;
+  remark?: string;
+  created_by?: number;
+  updated_by?: number;
 };

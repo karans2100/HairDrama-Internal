@@ -1,12 +1,12 @@
 from flask import Blueprint, request
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.models.product.product import Product
 from core import db, app
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
 from .schemas import product_schema, products_schema
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from sqlalchemy import update
 
 product_resources = Blueprint("product_resources", __name__)
@@ -33,18 +33,25 @@ def create(user_id, user_role):
             brand=payload["brand"],
             category=payload["category"],
             sub_category=payload["sub_category"],
+            classification=payload["classification"],
             barcode=barcode,
             image_url=payload["image_url"],
             color=payload["color"],
             size=payload["size"],
             hsn=payload["hsnCode"],
-            mrp=payload["mrp"],
+            calculated_mrp=payload["calculated_mrp"],
+            landing_price=["landing_price"],
+            cogs=["cogs"],
+            cost_price=["cost_price"],
+            base_cost=["base_cose"],
             unit_of_measure=payload["unit_of_measure"],
             material=payload["material"],
             weight=payload["weight"],
             height_dimension=payload["height_dimension"],
             width_dimension=payload["width_dimension"],
             length_dimesnion=payload["length_dimesnion"],
+            description=payload["description"],
+            remark=payload["remark"],
             created_by=user_id,
             updated_by=user_id,
         )
@@ -52,7 +59,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(product_schema.dump(product), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
@@ -73,7 +80,7 @@ def edit(user_id, user_role):
         db.session.commit()
         return APIResponse.respond({"message": "Product updated successfully"}, 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
@@ -92,7 +99,7 @@ def delete(user_id, user_role):
             {"message": f"product: {product.name} is deleted"}, 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_resources.route("/get", methods=["GET"], strict_slashes=False)
@@ -106,7 +113,7 @@ def get(user_id, user_role):
             return APIResponse.respond({"message": "Product does not exist"}, 403)
         return APIResponse.respond(product_schema.dump(product), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)
 
 
 @product_resources.route("/", methods=["GET"], strict_slashes=False)
@@ -120,4 +127,4 @@ def list_products(user_id, user_role):
             return APIResponse.respond({"message": "no products in database"}, 204)
         return APIResponse.respond(products_schema.dump(products), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)

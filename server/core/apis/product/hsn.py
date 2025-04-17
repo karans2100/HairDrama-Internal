@@ -1,6 +1,6 @@
 from flask import Blueprint, request
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.models.product.hsn import hsnCode
 from core import app, db
 from core.libs.jwt import check_jwt
@@ -31,7 +31,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(hsn_code_schema.dump(hsn), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @hsn_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
@@ -52,7 +52,7 @@ def delete(user_id, user_role):
             {"message": f"the hsn code: {hsn.id} was deleted"}, 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @hsn_resources.route("/list", methods=["GET"], strict_slashes=False)
@@ -65,4 +65,4 @@ def list_hsn(user_id, user_role):
             return APIResponse.respond({"message": "no hsn codes in database"}, 204)
         return APIResponse.respond(hsn_codes_schema.dump(hsn), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)

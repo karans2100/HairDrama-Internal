@@ -1,11 +1,11 @@
 from flask import Blueprint, request
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.models.product.category import productCategory, productSubCategory
 from core import db
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
-from .schema import product_category_schema, product_categories_schema
+from .schemas import product_category_schema, product_categories_schema
 
 from sqlalchemy import update
 
@@ -32,7 +32,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(product_category_schema.dump(product_category), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_category_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
@@ -60,7 +60,7 @@ def edit(user_id, user_role):
             code=200,
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_category_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
@@ -89,7 +89,7 @@ def delete(user_id, user_role):
             {"message": f"product category: {product_category.code} is deleted"}, 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_category_resources.route("/list", methods=["GET"], strict_slashes=False)
@@ -103,4 +103,4 @@ def list_category(user_id, user_role):
             return APIResponse.respond({"message": "no Categories in database"}, 204)
         return APIResponse.respond(product_categories_schema.dump(categories), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)

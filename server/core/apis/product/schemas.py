@@ -3,6 +3,10 @@ from core.models.product.product import Product
 from core.models.product.size import Size
 from core.models.product.brand import Brand
 from core.models.product.hsn import hsnCode
+from core.models.product.fabric import Fabric
+from core.models.product.classification import Classification
+from core.models.product.product import ProductTag
+from core.models.product.product import ProductFabric
 
 
 class ProductSchema(ma.SQLAlchemySchema):
@@ -22,7 +26,11 @@ class ProductSchema(ma.SQLAlchemySchema):
     color = ma.auto_field()
     size = ma.auto_field()
     hsn = ma.auto_field()
-    mrp = ma.auto_field()
+    calculated_mrp = ma.auto_field()
+    landing_price = ma.auto_field()
+    cogs = ma.auto_field()
+    cost_price = ma.auto_field()
+    base_cost = ma.auto_field()
 
     unit_of_measure = ma.auto_field()
     material = ma.auto_field()
@@ -78,3 +86,48 @@ class hsnCodeSchema(ma.SQLAlchemySchema):
 
 hsn_code_schema = hsnCodeSchema()
 hsn_codes_schema = hsnCodeSchema(many=True)
+
+
+class ProductFabricSchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = Fabric
+        load_instance = True
+
+    id = ma.auto_field()
+    name = ma.auto_field()
+    code = ma.auto_field()
+    description = ma.auto_field()
+
+
+product_fabric_schema = ProductFabricSchema()
+product_fabrics_schema = ProductFabricSchema(many=True)
+
+
+class ProductClassificationSchema(ma.SQLAlchemySchema):
+    class Meta:
+        model = Classification
+        load_instance = True
+
+    id = ma.auto_field()
+    name = ma.auto_field()
+
+
+product_classification_schema = ProductClassificationSchema()
+product_classifications_schema = ProductClassificationSchema(many=True)
+
+
+class ProductTagsSchema(ma.SQLAlchemySchema):
+    class Meta:
+        model = ProductTag
+        load_instance = True
+
+    id = ma.auto_field()
+
+    product_id = ma.auto_field()
+    tag_id = ma.auto_field()
+
+
+# import these for creating db dumps
+
+product_tag_schema = ProductTagsSchema()
+product_tags_schema = ProductTagsSchema(many=True)

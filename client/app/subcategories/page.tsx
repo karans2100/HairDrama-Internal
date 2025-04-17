@@ -30,6 +30,8 @@ import {
   AlertDialogTrigger,
   AlertDialogAction,
 } from "@/components/ui/alert-dialog";
+import { Textarea } from "@/components/ui/textarea";
+
 import { ProductSubCategoriesService } from "@/middleware";
 import { ChevronLeft } from "lucide-react";
 import useSearchStore from "@/stores/searchStore";
@@ -182,15 +184,19 @@ export default function SubcategoriesPage() {
                   className="col-span-3"
                 />
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="subcategory-description" className="text-right">
+              <div className="grid grid-cols-4 items-start gap-4">
+                <Label
+                  htmlFor="subcategory-description"
+                  className="text-right pt-2"
+                >
                   Description
                 </Label>
-                <Input
+                <Textarea
                   id="subcategory-description"
                   value={subcategoryDescription}
                   onChange={(e) => setSubcategoryDescription(e.target.value)}
                   className="col-span-3"
+                  rows={4}
                 />
               </div>
               <div className="flex justify-between mt-4">
@@ -242,7 +248,13 @@ export default function SubcategoriesPage() {
                   >
                     <TableCell>{index + 1}</TableCell>
                     <TableCell>{subcategory.code}</TableCell>
-                    <TableCell>{subcategory.description}</TableCell>
+                    <TableCell>
+                      <div className="max-w-[12rem] sm:max-w-xs md:max-w-sm lg:max-w-md">
+                        <span className="line-clamp-2 hover:line-clamp-none transition-all duration-200 whitespace-pre-wrap break-words">
+                          {subcategory.description}
+                        </span>
+                      </div>
+                    </TableCell>
                   </TableRow>
                 ))
               ) : (

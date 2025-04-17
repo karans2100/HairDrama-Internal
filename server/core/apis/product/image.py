@@ -2,7 +2,7 @@ from flask import Blueprint, current_app, send_from_directory, request
 import os
 from werkzeug.utils import secure_filename
 from uuid import uuid4
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.libs.response import APIResponse
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
@@ -26,17 +26,19 @@ def upload_product_images(
         return APIResponse.respond(
             {"error": "You can upload up to 5 images per product"}, 400
         )
-
-    saved_urls = []
-    for file in files:
-        if file and allowed_file(file.filename):
-            filename = secure_filename(file.filename)
-            ext = filename.rsplit(".", 1)[1].lower()
-            unique_name = f"{product_id}_{uuid4().hex}.{ext}"
-            filepath = f'core/{current_app.config["UPLOAD_FOLDER"]}/{unique_name}'
-            file.save(filepath)
-            saved_urls.append(f"/product/image/uploads/{unique_name}")
-    return APIResponse.respond({"image_urls": saved_urls}, 201)
+    try:
+        saved_urls = []
+        for file in files:
+            if file and allowed_file(file.filename):
+                filename = secure_filename(file.filename)
+                ext = filename.rsplit(".", 1)[1].lower()
+                unique_name = f"{product_id}_{uuid4().hex}.{ext}"
+                filepath = f'core/{current_app.config["UPLOAD_FOLDER"]}/{unique_name}'
+                file.save(filepath)
+                saved_urls.append(f"/product/image/uploads/{unique_name}")
+        return APIResponse.respond({"image_urls": saved_urls}, 201)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
 
 
 @product_image_resources.route(

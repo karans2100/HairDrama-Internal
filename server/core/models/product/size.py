@@ -22,7 +22,7 @@ class Size(db.Model):
         return cls.query.filter(cls.id == _id).first()
 
     @classmethod
-    def get_my_name(cls, name):
+    def get_by_name(cls, name):
         return cls.query.filter(cls.name == name).first()
 
     @classmethod

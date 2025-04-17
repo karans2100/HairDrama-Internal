@@ -1,6 +1,6 @@
 from flask import Blueprint, request
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.models.user import User
 from .schemas import user_schema, users_schema
 from core import db, app
@@ -31,7 +31,7 @@ def login():
         return APIResponse.respond({"message": "Incorrect email of password"}, 401)
 
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)
 
 
 @user_resources.route("/create", methods=["POST"], strict_slashes=False)
@@ -54,7 +54,7 @@ def create(user_id, user_role):
         return APIResponse.respond(user_schema.dump(user), 200)
 
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @user_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
@@ -73,7 +73,7 @@ def delete(user_id, user_role):
             {"message": f"The user({user.email})'s account was deleted"}, 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @user_resources.route("/list", methods=["GET"], strict_slashes=False)
@@ -87,7 +87,7 @@ def list_all(user_id, user_role):
     try:
         return APIResponse.respond(users_schema.dump(users), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)
 
 
 @user_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
@@ -110,7 +110,7 @@ def edit(user_id, user_role):
             code=200,
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @user_resources.route("/checkjwt", methods=["POST"], strict_slashes=False)
@@ -123,4 +123,4 @@ def check_jwt(user_id, user_role):
                 {"email": User.get_by_id(user_id).email, "user_role": user_role}, 200
             )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)

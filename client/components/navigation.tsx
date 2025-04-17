@@ -83,6 +83,31 @@ export function Navigation() {
                     >
                       Users
                     </Link>
+                    <Link
+                      href="/brands"
+                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                    >
+                      Brands
+                    </Link>
+                    <Link
+                      href="/fabrics"
+                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                    >
+                      Fabrics
+                    </Link>
+
+                    <Link
+                      href="/sizes"
+                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                    >
+                      Sizes
+                    </Link>
+                    <Link
+                      href="/hsn"
+                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                    >
+                      HSN
+                    </Link>
                   </>
                 )}
               </nav>
@@ -120,6 +145,30 @@ export function Navigation() {
                         className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                       >
                         Users
+                      </Link>
+                      <Link
+                        href="/brands"
+                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                      >
+                        Brands
+                      </Link>
+                      <Link
+                        href="/fabrics"
+                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                      >
+                        Fabrics
+                      </Link>
+                      <Link
+                        href="/hsn"
+                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                      >
+                        HSN
+                      </Link>
+                      <Link
+                        href="/sizes"
+                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                      >
+                        Sizes
                       </Link>
                     </>
                   )}

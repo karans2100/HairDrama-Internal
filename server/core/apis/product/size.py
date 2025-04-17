@@ -1,6 +1,6 @@
 from flask import Blueprint, request
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.models.product.size import Size
 from core import app, db
 from core.libs.jwt import check_jwt
@@ -18,7 +18,7 @@ def create(user_id, user_role):
     """Create a new product size."""
     size_name = request.get_json()["name"]
 
-    if Size.get_my_name(size_name):
+    if Size.get_by_name(size_name):
         return APIResponse.respond({"message": "Size already exisits"}, 403)
 
     try:
@@ -29,7 +29,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(product_size_schema.dump(size), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_size_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
@@ -52,7 +52,7 @@ def delete(user_id, user_role):
             {"message": f"the size: {size.name} was deleted"}, 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_size_resources.route("/list", methods=["GET"], strict_slashes=False)
@@ -66,4 +66,4 @@ def list_size(user_id, user_role):
             return APIResponse.respond({"message": "no Sizes in database"}, 204)
         return APIResponse.respond(product_sizes_schema.dump(sizes), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)

@@ -31,10 +31,13 @@ export class ProductSizesService {
    * @returns any Product size created successfully.
    * @throws ApiError
    */
-  public static postProductSizeCreate(): CancelablePromise<any> {
+  public static postProductSizeCreate(body: {
+    name: string;
+  }): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "POST",
       url: "/product/size/create",
+      body: body,
       errors: {
         403: `Size already exists.`,
         500: `Internal server error.`,
@@ -47,10 +50,11 @@ export class ProductSizesService {
    * @returns any Product size deleted successfully.
    * @throws ApiError
    */
-  public static deleteProductSizeDelete(): CancelablePromise<any> {
+  public static deleteProductSizeDelete(id: number): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/product/size/delete",
+      body: { id: id },
       errors: {
         403: `The size does not exist.`,
         500: `Internal server error.`,

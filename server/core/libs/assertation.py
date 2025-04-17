@@ -1,8 +1,8 @@
-from .exceptions import HDCorpError
+from .exceptions import HDCoError
 
 
 def base_assert(error_code, msg):
-    raise HDCorpError(status_code=error_code, message=msg)
+    raise HDCoError(status_code=error_code, message=msg)
 
 
 def assert_auth(cond, msg="UNAUTHORIZED"):

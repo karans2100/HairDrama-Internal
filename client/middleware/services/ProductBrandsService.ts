@@ -31,10 +31,13 @@ export class ProductBrandsService {
    * @returns any Product brand created successfully.
    * @throws ApiError
    */
-  public static postProductBrandCreate(): CancelablePromise<any> {
+  public static postProductBrandCreate(body: {
+    name: string;
+  }): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "POST",
       url: "/product/brand/create",
+      body: body,
       errors: {
         403: `Brand already exists.`,
         500: `Internal server error.`,
@@ -47,10 +50,11 @@ export class ProductBrandsService {
    * @returns any Product brand deleted successfully.
    * @throws ApiError
    */
-  public static deleteProductBrandDelete(): CancelablePromise<any> {
+  public static deleteProductBrandDelete(id: number): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/product/brand/delete",
+      body: { id: id },
       errors: {
         403: `The brand does not exist.`,
         500: `Internal server error.`,

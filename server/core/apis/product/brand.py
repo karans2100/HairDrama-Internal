@@ -1,6 +1,6 @@
 from flask import Blueprint, request
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.models.product.brand import Brand
 from core import app, db
 from core.libs.jwt import check_jwt
@@ -17,8 +17,7 @@ product_brand_resources = Blueprint("product_brand_resources", __name__)
 def create(user_id, user_role):
     """Create a new product brand, based on request."""
     brand_name = request.get_json()["name"]
-
-    if Brand.get_my_name(brand_name):
+    if Brand.get_by_name(brand_name):
         return APIResponse.respond({"message": "brand already exisits"}, 403)
 
     try:
@@ -29,7 +28,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(product_brand_schema.dump(brand), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_brand_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
@@ -52,7 +51,7 @@ def delete(user_id, user_role):
             {"message": f"the brand: {brand.name} was deleted"}, 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_brand_resources.route("/list", methods=["GET"], strict_slashes=False)
@@ -65,4 +64,4 @@ def list_brand(user_id, user_role):
             return APIResponse.respond({"message": "no brands in database"}, 204)
         return APIResponse.respond(product_brands_schema.dump(brands), 200)
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)

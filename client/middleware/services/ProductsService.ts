@@ -100,6 +100,14 @@ export class ProductsService {
      * The width dimension of the product.
      */
     width_dimension?: number;
+
+    calculated_mrp?: number;
+    landing_price?: number;
+    cogs?: number;
+    cost_price?: number;
+    base_cost?: number;
+    description?: string;
+    remark?: string;
   }): CancelablePromise<{
     id?: number;
     name?: string;
@@ -244,7 +252,7 @@ export class ProductsService {
     /**
      * The ID of the product to retrieve.
      */
-    id?: number
+    id?: number,
   ): CancelablePromise<Product> {
     return __request(OpenAPI, {
       method: "GET",

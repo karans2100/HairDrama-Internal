@@ -7,6 +7,9 @@ from core.apis.product.brand import product_brand_resources
 from core.apis.product.category.category import product_category_resources
 from core.apis.product.category.sub_category import product_sub_category_resources
 from core.apis.product.image import product_image_resources
+from core.apis.product.fabric import product_fabric_resources
+from core.apis.product.classification import product_classification_resources
+from core.apis.product.tag import product_tag_resources
 
 ALL_API_ROUTES = [
     (user_resources, "/user"),
@@ -18,4 +21,7 @@ ALL_API_ROUTES = [
     (product_category_resources, "/product/category"),
     (product_sub_category_resources, "/product/category_sub"),
     (product_image_resources, "/product/image"),
+    (product_fabric_resources, "/product/fabric"),
+    (product_tag_resources, "/product/tag"),
+    (product_classification_resources, "/product/classification"),
 ]

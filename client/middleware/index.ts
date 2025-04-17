@@ -24,3 +24,6 @@ export { UserRolesService } from "./services/UserRolesService";
 export { UsersService } from "./services/UsersService";
 export { TokenService } from "./services/TokenService";
 export { ProductsImageService } from "./services/ProductsImageService";
+export { ProductFabricsService } from "./services/ProductFabricsService";
+export { ProductClassificationsService } from "./services/ProductClassificationService";
+export { ProductTagsService } from "./services/ProductTagsService";

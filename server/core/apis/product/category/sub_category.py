@@ -1,11 +1,11 @@
 from flask import Blueprint, request
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCorpError
+from core.libs.exceptions import HDCoError
 from core.models.product.category.sub_category import productSubCategory
 from core import db
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
-from .schema import product_sub_category_schema, product_sub_categories_schema
+from .schemas import product_sub_category_schema, product_sub_categories_schema
 from sqlalchemy import update
 
 
@@ -35,7 +35,7 @@ def create(user_id, user_role):
             product_sub_category_schema.dump(product_sub_category), 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_sub_category_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
@@ -64,7 +64,7 @@ def edit(user_id, user_role):
             {"message": "Product sub category updated successfully"}, 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_sub_category_resources.route(
@@ -86,7 +86,7 @@ def delete(user_id, user_role):
             200,
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=True, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 
 @product_sub_category_resources.route("/all", methods=["POST"], strict_slashes=False)
@@ -94,7 +94,10 @@ def delete(user_id, user_role):
 def all_sub_category(user_id, user_role):
     """List all product sub-categories."""
     try:
-        sub_categories = productSubCategory.get_all(request.get_json()["category_id"])
+        sub_categories = productSubCategory.get_by_category(
+            request.get_json()["category_id"]
+        )
+        print("subs: ", sub_categories)
         if not sub_categories:
             return APIResponse.respond(
                 {"message": "no Sub Categories in database"}, 204
@@ -103,4 +106,4 @@ def all_sub_category(user_id, user_role):
             product_sub_categories_schema.dump(sub_categories), 200
         )
     except Exception as e:
-        HDCorpError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=False, error=e)

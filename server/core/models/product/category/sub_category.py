@@ -31,7 +31,7 @@ class productSubCategory(db.Model):
         return db_query.filter(*criterion)
 
     @classmethod
-    def get_all(cls, category_id):
+    def get_all(cls):
         return cls.query.all()
 
     @classmethod

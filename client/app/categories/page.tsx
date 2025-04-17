@@ -44,6 +44,7 @@ import {
   AlertDialogAction,
   AlertDialogDescription,
 } from "@/components/ui/alert-dialog";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<any[]>([]);
@@ -96,13 +97,13 @@ export default function CategoriesPage() {
       toast.error("Category code is required");
       return;
     }
-12
+    12;
     try {
       if (editingCategory) {
         await ProductCategoriesService.patchProductCategoryEdit(
           editingCategory.id,
           categoryCode,
-          categoryDescription
+          categoryDescription,
         );
         toast.success("Category updated successfully");
       } else {
@@ -129,7 +130,7 @@ export default function CategoriesPage() {
     try {
       console.log("id:", editingCategory.id);
       await ProductCategoriesService.deleteProductCategoryDelete(
-        editingCategory.id
+        editingCategory.id,
       );
       toast.success("Category deleted");
       setDialogOpen(false);
@@ -139,7 +140,7 @@ export default function CategoriesPage() {
       // console.error("Delete failed", error);
       if (error.status === 403) {
         toast.error(
-          "Failed: This category has subcategories, delete them before deleting the category"
+          "Failed: This category has subcategories, delete them before deleting the category",
         );
       } else {
         toast.error(`${error}`);
@@ -167,8 +168,15 @@ export default function CategoriesPage() {
     {
       accessorKey: "description",
       header: "Description",
-      cell: ({ row }) => <span>{row.getValue("description")}</span>,
+      cell: ({ row }) => (
+        <div className="max-w-[12rem] sm:max-w-xs md:max-w-sm lg:max-w-md">
+          <span className="line-clamp-2 hover:line-clamp-none transition-all duration-200 whitespace-pre-wrap break-words">
+            {row.getValue("description")}
+          </span>
+        </div>
+      ),
     },
+
     {
       id: "actions",
       header: "Actions",
@@ -230,15 +238,19 @@ export default function CategoriesPage() {
                   className="col-span-3"
                 />
               </div>
-              <div className="grid grid-cols-4 items-center gap-4">
-                <Label htmlFor="category-description" className="text-right">
+              <div className="grid grid-cols-4 items-start gap-4">
+                <Label
+                  htmlFor="category-description"
+                  className="text-right mt-2"
+                >
                   Description
                 </Label>
-                <Input
+                <Textarea
                   id="category-description"
                   value={categoryDescription}
                   onChange={(e) => setCategoryDescription(e.target.value)}
                   className="col-span-3"
+                  rows={4}
                 />
               </div>
               <div className="flex justify-between mt-4">
@@ -319,7 +331,7 @@ export default function CategoriesPage() {
                       <TableHead key={header.id}>
                         {flexRender(
                           header.column.columnDef.header,
-                          header.getContext()
+                          header.getContext(),
                         )}
                       </TableHead>
                     ))}
@@ -334,7 +346,7 @@ export default function CategoriesPage() {
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() =>
                         router.push(
-                          `/subcategories/?code=${row.original.code}&id=${row.original.id}`
+                          `/subcategories/?code=${row.original.code}&id=${row.original.id}`,
                         )
                       }
                     >
@@ -342,7 +354,7 @@ export default function CategoriesPage() {
                         <TableCell key={cell.id}>
                           {flexRender(
                             cell.column.columnDef.cell,
-                            cell.getContext()
+                            cell.getContext(),
                           )}
                         </TableCell>
                       ))}
