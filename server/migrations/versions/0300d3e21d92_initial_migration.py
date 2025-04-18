@@ -1,6 +1,6 @@
 """Initial migration.
 
-Revision ID: 63d20dff984e
+Revision ID: 0300d3e21d92
 Revises:
 Create Date: 2025-04-17 18:33:37.344259
 
@@ -8,10 +8,14 @@ Create Date: 2025-04-17 18:33:37.344259
 
 from alembic import op
 import sqlalchemy as sa
+from sqlalchemy.sql import table, column
+from sqlalchemy import String, Integer
 
+from core.libs.user_helper import hash_password
+from core.libs.helpers import get_utc_now
 
 # revision identifiers, used by Alembic.
-revision = "63d20dff984e"
+revision = "0300d3e21d92"
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -249,6 +253,60 @@ def upgrade():
         sa.PrimaryKeyConstraint("id"),
     )
     # ### end Alembic commands ###
+
+    # Create the roles
+    role_table = table(
+        "userRole",
+        column("id", Integer),
+        column("role", String),
+    )
+
+    op.bulk_insert(
+        role_table,
+        [
+            {"id": 1, "role": "Admin"},
+            {"id": 2, "role": "Manager"},
+            {"id": 3, "role": "User"},
+        ],
+    )
+
+    # Create the default admin user
+    user_table = table(
+        "users",
+        column("id", Integer),
+        column("email", String),
+        column("password", String),
+        column("role", Integer),
+        column("created_at", sa.TIMESTAMP(timezone=True)),
+    )
+
+    op.bulk_insert(
+        user_table,
+        [
+            {
+                "id": 1,  # You might want to handle ID generation differently in a real app
+                "email": "admin@admin.com",
+                "password": hash_password("asdf"),
+                "role": 1,
+                "created_at": get_utc_now(),
+            }
+        ],
+    )
+
+    # Create the classifications
+    classification_table = table(
+        "Classifications",
+        column("id", Integer),
+        column("name", String),
+    )
+
+    op.bulk_insert(
+        classification_table,
+        [
+            {"name": "BoM"},
+            {"name": "Simple"},
+        ],
+    )
 
 
 def downgrade():

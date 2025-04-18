@@ -15,8 +15,8 @@ class Tag(db.Model):
         nullable=False,
         onupdate=helpers.get_utc_now,
     )
-    created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
-    updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
+    created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    updated_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
 
     @classmethod
     def filter(cls, *criterion):

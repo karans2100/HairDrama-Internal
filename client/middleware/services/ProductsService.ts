@@ -69,10 +69,6 @@ export class ProductsService {
      */
     material?: string;
     /**
-     * The MRP of the product.
-     */
-    mrp?: number;
-    /**
      * The name of the product.
      */
     name?: string;
@@ -196,10 +192,6 @@ export class ProductsService {
      * The material of the product.
      */
     material?: string;
-    /**
-     * The MRP of the product.
-     */
-    mrp?: number;
     /**
      * The name of the product.
      */

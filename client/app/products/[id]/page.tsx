@@ -13,6 +13,8 @@ import {
   ProductSizesService,
   ProductSubCategoriesService,
   ProductsService,
+  ProductClassificationsService,
+  ProductFabricsService,
 } from "@/middleware";
 import { ChevronLeft, Trash2 } from "lucide-react";
 import {
@@ -35,6 +37,8 @@ import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Combobox } from "@/components/ui/combobox";
+import { MultiSelect } from "@/components/ui/multi-select";
+import { ProductFabric } from "@/middleware/models/ProductFabric";
 
 // Zod schema for product form
 const productSchema = z.object({
@@ -51,6 +55,8 @@ const productSchema = z.object({
   color: z.string().min(1, "Color is required"),
   size: z.number().min(1, "Size is required"),
   hsnCode: z.number().min(1, "HSN code is required"),
+  classification: z.number().optional(),
+  fabricIds: z.array(z.number()).default([]),
   mrp: z.number().min(0, "MRP is required"),
   unit_of_measure: z.string().optional(),
   material: z.string().optional(),
@@ -75,6 +81,10 @@ export default function ProductViewPage() {
   const [brands, setBrands] = useState([]);
   const [sizes, setSizes] = useState([]);
   const [hsnCodes, setHsnCodes] = useState([]);
+  const [classifications, setClassifications] = useState([]);
+  const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
+  const [selectedFabrics, setSelectedFabrics] = useState<number[]>([]);
+  const [productFabrics, setProductFabrics] = useState<any[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -101,24 +111,58 @@ export default function ProductViewPage() {
   const selectedBrand: any = brands.find((b: any) => b.id === product?.brand);
   const selectedSize: any = sizes.find((s: any) => s.id === product?.size);
   const selectedHsn: any = hsnCodes.find((h: any) => h.id === product?.hsn);
+  const selectedClassification: any = classifications.find(
+    (c: any) => c.id === product?.classification,
+  );
+
   const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
-  const imageUrls =
-    product?.image_url
-      ?.split(",")
-      .map((path: string) => getFullImageUrl(path.trim())) || [];
+  const imageUrls = product?.image_url
+    ? product.image_url
+        .split(",")
+        .filter((path: string) => path.trim() !== "")
+        .map((path: string) => getFullImageUrl(path.trim()))
+    : [];
 
   const loadDropdowns = async () => {
-    const [cats, brs, szs, hsn] = await Promise.all([
+    const [cats, brs, szs, hsn, cls, fabs] = await Promise.all([
       ProductCategoriesService.getProductCategories(),
       ProductBrandsService.getBrands(),
       ProductSizesService.getSizes(),
       HsnCodesService.getCodes(),
+      ProductClassificationsService.getClassifications(),
+      ProductFabricsService.getProductFabrics(),
     ]);
     setCategories(cats || []);
     setBrands(brs || []);
     setSizes(szs || []);
     setHsnCodes(hsn || []);
+    setClassifications(cls || []);
+    setFabrics(fabs || []);
   };
+
+  const loadProductFabrics = async (productId: number) => {
+    try {
+      const response =
+        await ProductFabricsService.getProductFabricList(productId);
+      console.log("Product fabric response:", response);
+
+      if (response && Array.isArray(response.fabrics)) {
+        setProductFabrics(response.fabrics);
+        const fabricIds = response.fabrics.map((fabric: any) => fabric.id);
+        setSelectedFabrics(fabricIds);
+        setFormState((prev: any) => ({
+          ...prev,
+          fabricIds: fabricIds,
+        }));
+      }
+    } catch (error) {
+      console.error("Failed to load product fabrics", error);
+      toast.error("Failed to load product fabrics", error);
+      setProductFabrics([]);
+      setSelectedFabrics([]);
+    }
+  };
+
   useEffect(() => {
     if (!id) return;
 
@@ -136,6 +180,9 @@ export default function ProductViewPage() {
             );
           setSubCategories(subs || []);
         }
+
+        // Load fabrics after setting product data
+        await loadProductFabrics(id);
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -152,9 +199,14 @@ export default function ProductViewPage() {
     setFormState((prev: any) => ({ ...prev, [field]: value }));
   };
 
+  const handleFabricsChange = (selected: Option[]) => {
+    setSelectedFabrics(selected.map((opt) => opt.value)); // value is already a string
+  };
+
   const handleEditToggle = () => setIsEditing(true);
   const handleCancel = () => {
     setFormState(product);
+    loadProductFabrics(id); // Reset to original fabrics
     setIsEditing(false);
   };
 
@@ -163,10 +215,16 @@ export default function ProductViewPage() {
       // Validate form state before saving
       productSchema.parse(formState); // This will throw if invalid
 
-      const updated = await ProductsService.patchProductEdit(formState);
+      const updated = await ProductsService.patchProductEdit({
+        ...formState,
+        fabricIds: selectedFabrics,
+      });
       setProduct(updated);
       setFormState(updated);
+      // Reload fabrics after update
+      await loadProductFabrics(id);
       setIsEditing(false);
+      toast.success("Product updated successfully");
     } catch (err: any) {
       console.error("Failed to save product:", err);
       toast.error(err.message || "Failed to save product");
@@ -177,13 +235,21 @@ export default function ProductViewPage() {
     try {
       await ProductsService.deleteProductDelete({ id: id });
       router.push("/products");
+      toast.success("Product deleted successfully");
     } catch (error: any) {
-      toast.error("Failed to delete product:", error);
+      toast.error("Failed to delete product");
+      console.error("Delete error:", error);
     }
   };
 
   if (loading) return <div className="p-6">Loading...</div>;
   if (!product || !formState) return null;
+
+  // Prepare fabric options for MultiSelect
+  const fabricOptions = fabrics.map((fabric: any) => ({
+    label: fabric.name,
+    value: String(fabric.id),
+  }));
 
   return (
     <div className="p-6 space-y-6">
@@ -282,7 +348,9 @@ export default function ProductViewPage() {
                     placeholder="Select category"
                   />
                 ) : (
-                  selectedCategory?.code ?? "N/A"
+                  <p className="text-muted-foreground">
+                    {selectedCategory?.code ?? "N/A"}
+                  </p>
                 )}
               </div>
 
@@ -306,7 +374,9 @@ export default function ProductViewPage() {
                     disabled={!formState.category || subCategories.length === 0}
                   />
                 ) : (
-                  selectedSubcategory?.code ?? "N/A"
+                  <p className="text-muted-foreground">
+                    {selectedSubcategory?.code ?? "N/A"}
+                  </p>
                 )}
               </div>
 
@@ -325,7 +395,9 @@ export default function ProductViewPage() {
                     placeholder="Select brand"
                   />
                 ) : (
-                  selectedBrand?.name ?? "N/A"
+                  <p className="text-muted-foreground">
+                    {selectedBrand?.name ?? "N/A"}
+                  </p>
                 )}
               </div>
 
@@ -342,7 +414,9 @@ export default function ProductViewPage() {
                     placeholder="Select size"
                   />
                 ) : (
-                  selectedSize?.name ?? "N/A"
+                  <p className="text-muted-foreground">
+                    {selectedSize?.name ?? "N/A"}
+                  </p>
                 )}
               </div>
 
@@ -361,7 +435,56 @@ export default function ProductViewPage() {
                     placeholder="Select HSN code"
                   />
                 ) : (
-                  selectedHsn?.code ?? "N/A"
+                  <p className="text-muted-foreground">
+                    {selectedHsn?.code ?? "N/A"}
+                  </p>
+                )}
+              </div>
+
+              {/* Classification field */}
+              <div className="space-y-2">
+                <Label className="font-semibold">Classification:</Label>
+                {isEditing ? (
+                  <Combobox
+                    options={classifications.map((cls: any) => ({
+                      label: cls.name,
+                      value: String(cls.id),
+                    }))}
+                    value={
+                      formState.classification
+                        ? String(formState.classification)
+                        : undefined
+                    }
+                    onChange={(value) =>
+                      handleChange("classification", Number(value))
+                    }
+                    placeholder="Select classification"
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {selectedClassification?.name ?? "N/A"}
+                  </p>
+                )}
+              </div>
+
+              {/* Fabrics MultiSelect */}
+              <div className="space-y-2">
+                <Label className="font-semibold">Fabrics:</Label>
+                {isEditing ? (
+                  <MultiSelect
+                    selected={fabricOptions.filter((opt) =>
+                      selectedFabrics.includes(opt.value),
+                    )}
+                    options={fabricOptions}
+                    onChange={handleFabricsChange}
+                    placeholder="Select fabrics"
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {productFabrics && productFabrics.length > 0
+                      ? productFabrics.map((f: any) => f.name).join(", ")
+                      : "No fabrics selected"}
+                  </p>
                 )}
               </div>
             </CardContent>
@@ -369,23 +492,34 @@ export default function ProductViewPage() {
 
           {/* Right Side: Carousel */}
           <div className="w-full lg:w-[400px] space-y-2">
-            {imageUrls.length > 0 && (
+            {imageUrls.length > 0 ? (
               <div className="relative w-full">
                 <Carousel>
                   <CarouselContent>
-                    {imageUrls.map((url: string) => (
-                      <CarouselItem key={url} className="relative">
-                        <img src={url} alt="Product image" className="w-full" />
+                    {imageUrls.map((url: string, index: number) => (
+                      <CarouselItem
+                        key={`${url}-${index}`}
+                        className="relative"
+                      >
+                        <img
+                          src={url}
+                          alt={`Product image ${index + 1}`}
+                          className="w-full h-auto object-contain"
+                        />
                       </CarouselItem>
                     ))}
                   </CarouselContent>
-                  <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2">
-                    <ChevronLeft className="w-8 h-8 text-white" />
-                  </CarouselPrevious>
-                  <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2">
-                    <ChevronLeft className="w-8 h-8 text-white" />
-                  </CarouselNext>
+                  {imageUrls.length > 1 && (
+                    <>
+                      <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2" />
+                      <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2" />
+                    </>
+                  )}
                 </Carousel>
+              </div>
+            ) : (
+              <div className="flex items-center justify-center h-48 bg-muted rounded-md">
+                <p className="text-muted-foreground">No images available</p>
               </div>
             )}
           </div>

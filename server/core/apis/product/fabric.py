@@ -3,11 +3,12 @@ from core.libs.response import APIResponse
 from core.libs.exceptions import HDCoError
 from core.models.product.fabric import Fabric
 from core.models.product.product import Product
+from core.models.product.product import ProductFabric
 from core import db
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
 from .schemas import product_fabric_schema, product_fabrics_schema
-
+from sqlalchemy.orm import joinedload
 from sqlalchemy import update
 
 product_fabric_resources = Blueprint("product_fabric_resources", __name__)
@@ -126,7 +127,7 @@ def assign_fabrics(user_id, user_role):
         return APIResponse.respond({"error": "One or more fabric_ids are invalid"}, 400)
 
     # adding new fabrics to the product
-    product.fabrics.extned(fabrics)
+    product.fabrics = fabrics
     db.session.commit()
 
     return APIResponse.respond(
@@ -153,7 +154,7 @@ def remove_fabrics(user_id, user_role):
     # Remove only the fabrics listed
     original_count = len(product.fabrics)
     product.fabrics = [f for f in product.fabrics if f.id not in fabric_ids]
-
+    print(product.fabrics)
     if len(product.fabrics) == original_count:
         return APIResponse.respond(
             {"message": "No fabrics removed (none matched)"}, 200
@@ -170,13 +171,15 @@ def remove_fabrics(user_id, user_role):
 )
 @check_jwt
 def get_fabrics_for_product(user_id, user_role, product_id):
-    product = Product.query.get(product_id)
-
+    # product = Product.query.get(product_id)
+    product = Product.query.options(
+        joinedload(Product.fabric_links).joinedload(ProductFabric.fabric)
+    ).get(product_id)
     if not product:
         return APIResponse.respond({"error": "Product not found"}, 404)
 
     fabrics = [{"id": fabric.id, "name": fabric.name} for fabric in product.fabrics]
-
+    print(ProductFabric.get_by_product(product_id))
     return APIResponse.respond(
         {"product_id": product.id, "product_name": product.name, "fabrics": fabrics},
         200,

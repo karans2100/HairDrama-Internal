@@ -87,7 +87,7 @@ const ProductSchema = z.object({
   size: z.number().min(1, "Size is required"),
   hsnCode: z.number().min(1, "HSN code is required"),
   fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
-  tagIds: z.array(z.number()).min(1, "At least one tag is required"),
+  // tagIds: z.array(z.number()).min(1, "At least one tag is required"),
   unit_of_measure: z.string().optional(),
   classification: z.number().optional(),
   material: z.string().optional(),
@@ -149,21 +149,15 @@ export default function ProductsPage() {
     "sub_category",
     "size",
     "hsnCode",
+    "classification",
   ];
   const otherFields = [
     "barcode",
     "color",
-    "height_dimension",
-    "length_dimesnion",
     "material",
-    "mrp",
     "name",
     "sku",
     "unit_of_measure",
-    "weight",
-    "width_dimension",
-    "description",
-    "remark",
   ];
   const textboxFields = ["description", "remark"];
 
@@ -178,6 +172,7 @@ export default function ProductsPage() {
     sub_category: null,
     size: 0,
     hsnCode: 0,
+    classification: 0,
     fabricIds: [],
     tagIds: [],
   });
@@ -224,6 +219,7 @@ export default function ProductsPage() {
 
     try {
       // Create the product first to get the ID
+      console.log(formState);
       const newProduct = await ProductsService.postProductCreate(formState);
       productIdRef.current = newProduct.id; // Store product ID
 
@@ -257,6 +253,8 @@ export default function ProductsPage() {
         sub_category: null,
         size: 0,
         hsnCode: 0,
+        classification: 0,
+        fabricIds: [],
       });
       setSelectedImages([]); // Clear selected images
       setImagePreviews([]);
@@ -407,7 +405,9 @@ export default function ProductsPage() {
             <p className="text-xs md:text-sm text-muted-foreground">
               SKU: {product.sku}
             </p>
-            <p className="text-sm md:text-base font-bold">₹{product.mrp}</p>
+            <p className="text-sm md:text-base font-bold">
+              ₹{product.calculated_mrp}
+            </p>
           </CardContent>
         </Card>
       ))}
@@ -461,7 +461,9 @@ export default function ProductsPage() {
                   <TableCell>{product.sku}</TableCell>
                   <TableCell>{getCategoryName(product.category)}</TableCell>
                   <TableCell>{getBrandName(product.brand)}</TableCell>
-                  <TableCell className="text-right">₹{product.mrp}</TableCell>
+                  <TableCell className="text-right">
+                    ₹{product.calculated_mrp}
+                  </TableCell>
                 </TableRow>
               ))
             )}
@@ -529,7 +531,7 @@ export default function ProductsPage() {
                           </Label>
                           <Input
                             id={field}
-                            value={formState[field]}
+                            value={formState[field] ?? ""}
                             onChange={(e) =>
                               handleFormChange(field, e.target.value)
                             }
@@ -537,7 +539,7 @@ export default function ProductsPage() {
                         </div>
                       ))}
                     </div>
-                    {/* Measurements in a responsive grid */}
+                    {/* numericFields in a responsive grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       {numericFields.map((field) => (
                         <div className="space-y-2" key={field}>
@@ -549,7 +551,7 @@ export default function ProductsPage() {
                           <Input
                             id={field}
                             type="number"
-                            value={formState[field]}
+                            value={formState[field] ?? 0}
                             onChange={(e) =>
                               handleFormChange(field, e.target.value)
                             }
@@ -568,7 +570,7 @@ export default function ProductsPage() {
                           </Label>
                           <Textarea
                             id={field}
-                            value={formState[field]}
+                            value={formState[field] ?? ""}
                             onChange={(e) =>
                               handleFormChange(field, e.target.value)
                             }

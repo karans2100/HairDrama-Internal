@@ -24,6 +24,11 @@ class ProductFabric(db.Model):
     product = db.relationship("Product", back_populates="fabric_links")
     fabric = db.relationship("Fabric", back_populates="product_links")
 
+    @classmethod
+    def get_by_product(cls, product_id):
+        """Retrieves the fabrics by its id."""
+        return cls.query.filter(cls.product_id == product_id).all()
+
 
 class ProductTag(db.Model):
     __tablename__ = "product_tags"

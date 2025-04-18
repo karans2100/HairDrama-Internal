@@ -125,7 +125,7 @@ export class ProductFabricsService {
     product_id: number,
   ): CancelablePromise<any> {
     return __request(OpenAPI, {
-      method: "POST",
+      method: "GET",
       url: `/product/fabric/${product_id}`,
       errors: {
         403: `Product Fabric or Fabrics does not exist.`,

@@ -48,10 +48,6 @@ export type Product = {
    */
   hsn?: number;
   /**
-   * The MRP of the product.
-   */
-  mrp?: number;
-  /**
    * The unit of measure for the product.
    */
   unit_of_measure?: string;
