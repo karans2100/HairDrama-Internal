@@ -6,13 +6,13 @@ from core.models.product.hsn import hsnCode
 from core.models.product.fabric import Fabric
 from core.models.product.classification import Classification
 from core.models.product.product import ProductTag
-from core.models.product.product import ProductFabric
 
 
 class ProductSchema(ma.SQLAlchemySchema):
     class Meta:
         model = Product
         load_instance = True
+        classification = ma.auto_field()
 
     id = ma.auto_field()
     sku = ma.auto_field()
@@ -23,9 +23,12 @@ class ProductSchema(ma.SQLAlchemySchema):
     barcode = ma.auto_field()
     image_url = ma.auto_field()
 
+    fabrics = ma.auto_field()
+    tags = ma.auto_field()
     color = ma.auto_field()
     size = ma.auto_field()
     hsn = ma.auto_field()
+    classification = ma.auto_field()
     calculated_mrp = ma.auto_field()
     landing_price = ma.auto_field()
     cogs = ma.auto_field()

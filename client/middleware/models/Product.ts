@@ -47,6 +47,7 @@ export type Product = {
    * The HSN code of the product.
    */
   hsn?: number;
+  classification?: number;
   /**
    * The unit of measure for the product.
    */

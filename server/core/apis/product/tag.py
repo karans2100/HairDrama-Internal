@@ -19,17 +19,12 @@ product_tag_resources = Blueprint("product_tag_resources", __name__)
 def create(user_id, user_role):
     """Create a new tag."""
     payload = request.get_json()
-    code = payload["code"]
     name = payload["name"]
-    if Tag.get_by_code(code):
-        return APIResponse.respond({"message": f"code: {code} already exists"}, 403)
-    elif Tag.get_by_name(name):
+    if Tag.get_by_name(name):
         return APIResponse.respond({"message": f"name: {name} already exists"}, 403)
     try:
         product_tag = Tag(
-            code=code,
             name=name,
-            description=payload["description"],
             created_by=user_id,
             updated_by=user_id,
         )
@@ -92,7 +87,7 @@ def delete(user_id, user_role):
 def list_tag(user_id, user_role):
     """List all tags."""
     try:
-        tag = tag.get_all()
+        tag = Tag.get_all()
         if not tag:
             return APIResponse.respond({"message": "no tag in database"}, 204)
         return APIResponse.respond(product_tags_schema.dump(tag), 200)

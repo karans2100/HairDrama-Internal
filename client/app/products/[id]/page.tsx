@@ -1,5 +1,5 @@
 "use client";
-
+// TODO add tags support
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -55,15 +55,23 @@ const productSchema = z.object({
   color: z.string().min(1, "Color is required"),
   size: z.number().min(1, "Size is required"),
   hsnCode: z.number().min(1, "HSN code is required"),
-  classification: z.number().optional(),
-  fabricIds: z.array(z.number()).default([]),
-  mrp: z.number().min(0, "MRP is required"),
+  fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
+  // tagIds: z.array(z.number()).min(1, "At least one tag is required"),
   unit_of_measure: z.string().optional(),
+  classification: z.number().min(1, "Classification is required"),
   material: z.string().optional(),
   weight: z.number().optional(),
   height_dimension: z.number().optional(),
   width_dimension: z.number().optional(),
   length_dimesnion: z.number().optional(),
+  image_url: z.string().optional(),
+  calculated_mrp: z.number().optional(),
+  landing_price: z.number().optional(),
+  cogs: z.number().optional(),
+  cost_price: z.number().optional(),
+  base_cost: z.number().optional(),
+  description: z.string().optional(),
+  remark: z.string().optional(),
 });
 
 type ProductForm = z.infer<typeof productSchema>;
@@ -91,15 +99,21 @@ export default function ProductViewPage() {
   const formFieldConfigs = [
     { name: "sku", label: "SKU", type: "text" },
     { name: "name", label: "Name", type: "text" },
+    { name: "description", label: "Description", type: "text" },
     { name: "barcode", label: "Barcode", type: "text" },
     { name: "color", label: "Color", type: "text" },
-    { name: "mrp", label: "MRP", type: "number" },
+    { name: "calcauated_mrp", label: "Calcauated Mrp", type: "number" },
+    { name: "landing_price", label: "Langing Price", type: "number" },
+    { name: "cogs", label: "Cogs", type: "number" },
+    { name: "cost_price", label: "Cost Price", type: "number" },
+    { name: "base_price", label: "Base Price", type: "number" },
     { name: "unit_of_measure", label: "Unit of Measure", type: "text" },
     { name: "material", label: "Material", type: "text" },
     { name: "weight", label: "Weight", type: "number" },
     { name: "height_dimension", label: "Height", type: "number" },
     { name: "width_dimension", label: "Width", type: "number" },
     { name: "length_dimesnion", label: "Length", type: "number" },
+    { name: "remark", label: "Remark", type: "text" },
   ];
 
   const selectedCategory: any = categories.find(
@@ -169,6 +183,7 @@ export default function ProductViewPage() {
     ProductsService.getProductGet(Number(id))
       .then(async (data) => {
         if (!data) return router.replace("/404");
+        console.log(data);
         setProduct(data);
         setFormState(data);
         await loadDropdowns();
@@ -428,10 +443,8 @@ export default function ProductViewPage() {
                       label: `${hsn.code} - ${hsn.tax}%`,
                       value: String(hsn.id),
                     }))}
-                    value={
-                      formState.hsnCode ? String(formState.hsnCode) : undefined
-                    }
-                    onChange={(value) => handleChange("hsnCode", Number(value))}
+                    value={formState.hsn ? String(formState.hsn) : undefined}
+                    onChange={(value) => handleChange("hsn", Number(value))}
                     placeholder="Select HSN code"
                   />
                 ) : (
@@ -447,7 +460,7 @@ export default function ProductViewPage() {
                 {isEditing ? (
                   <Combobox
                     options={classifications.map((cls: any) => ({
-                      label: cls.name,
+                      label: cls.name, // or cls.code if you prefer
                       value: String(cls.id),
                     }))}
                     value={
@@ -462,7 +475,7 @@ export default function ProductViewPage() {
                   />
                 ) : (
                   <p className="text-muted-foreground">
-                    {selectedClassification?.name ?? "N/A"}
+                    {selectedClassification?.name ?? "No data found"}
                   </p>
                 )}
               </div>
@@ -472,11 +485,17 @@ export default function ProductViewPage() {
                 <Label className="font-semibold">Fabrics:</Label>
                 {isEditing ? (
                   <MultiSelect
-                    selected={fabricOptions.filter((opt) =>
-                      selectedFabrics.includes(opt.value),
-                    )}
                     options={fabricOptions}
-                    onChange={handleFabricsChange}
+                    selected={fabricOptions.filter((opt) =>
+                      selectedFabrics.includes(Number(opt.value)),
+                    )}
+                    onChange={(selected) => {
+                      const fabricIds = selected.map((item) =>
+                        Number(item.value),
+                      );
+                      setSelectedFabrics(fabricIds);
+                      handleChange("fabricIds", fabricIds);
+                    }}
                     placeholder="Select fabrics"
                   />
                 ) : (

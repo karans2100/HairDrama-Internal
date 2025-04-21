@@ -7,7 +7,7 @@ from core.libs.user_helper import role_required
 from .schemas import product_schema, products_schema
 from core.libs.response import APIResponse
 from core.libs.exceptions import HDCoError
-from sqlalchemy import insert, update
+from sqlalchemy import update
 
 product_resources = Blueprint("product_resources", __name__)
 
@@ -34,9 +34,6 @@ def create(user_id, user_role):
         return APIResponse.respond({"message": f"sku: {sku} already exists"}, 403)
 
     try:
-        print(type(user_id))
-        # payload["created_by"] = user_id
-        # payload["updated_by"] = user_id
         product = Product(
             updated_by=user_id,
             created_by=user_id,
@@ -133,8 +130,10 @@ def get(user_id, user_role):
     product_id = request.args.get("id")
     try:
         product = Product.get_by_id(product_id)
+        print("class: ", product.classification)
         if not product:
             return APIResponse.respond({"message": "Product does not exist"}, 403)
+        print(product_schema.dump(product))
         return APIResponse.respond(product_schema.dump(product), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)

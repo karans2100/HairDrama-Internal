@@ -30,6 +30,7 @@ interface MultiSelectProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
+  create?: boolean; // <- Enables creation if true
 }
 
 export const MultiSelect: React.FC<MultiSelectProps> = ({
@@ -39,9 +40,13 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   placeholder = "Select options...",
   className,
   disabled = false,
+  create = false,
 }) => {
   const [open, setOpen] = React.useState(false);
   const [triggerWidth, setTriggerWidth] = React.useState<number>();
+  const [searchTerm, setSearchTerm] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+
   const triggerRef = React.useRef<HTMLButtonElement>(null);
 
   React.useEffect(() => {
@@ -60,6 +65,38 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
 
   const removeItem = (item: Option) => {
     onChange(selected.filter((i) => i.value !== item.value));
+  };
+
+  const filteredOptions = options.filter((option) =>
+    option.label.toLowerCase().includes(searchTerm.toLowerCase()),
+  );
+
+  const handleCreateTag = async () => {
+    if (!create || !searchTerm.trim()) return;
+
+    try {
+      setLoading(true);
+
+      // Dynamically import to keep the component generic
+      const { ProductTagsService } = await import("@/middleware");
+
+      const response = await ProductTagsService.postProductTagCreate({
+        name: searchTerm,
+      });
+      console.log("new tag:", response);
+      const newTag = {
+        label: searchTerm,
+        value: response?.id?.toString() ?? searchTerm,
+      };
+
+      onChange([...selected, newTag]);
+      setOpen(false);
+      setSearchTerm("");
+    } catch (error) {
+      console.error("Error creating tag:", error);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -107,35 +144,58 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
       </PopoverTrigger>
       <PopoverContent
         className="p-0 max-h-72 overflow-auto"
-        style={{ width: triggerWidth }}
+        style={{ width: triggerRef.current?.offsetWidth }}
         align="start"
         sideOffset={4}
       >
         <Command>
-          <CommandInput placeholder="Search options..." className="h-9" />
-          <CommandEmpty>No results found.</CommandEmpty>
-          <CommandGroup>
-            {options.map((option) => {
-              const isSelected = selected.some(
-                (item) => item.value === option.value,
-              );
-              return (
-                <CommandItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={() => handleSelect(option)}
-                >
-                  <Check
-                    className={cn(
-                      "mr-2 h-4 w-4",
-                      isSelected ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  {option.label}
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
+          <CommandInput
+            placeholder="Search options..."
+            className="h-9"
+            onValueChange={setSearchTerm}
+          />
+          {filteredOptions.length === 0 ? (
+            <CommandEmpty>
+              <div className="p-2">
+                <p className="text-sm text-muted-foreground mb-1">
+                  No results found.
+                </p>
+                {create && searchTerm && (
+                  <Button
+                    variant="ghost"
+                    className="w-full justify-start text-left text-sm"
+                    disabled={loading}
+                    onClick={handleCreateTag}
+                  >
+                    Create "{searchTerm}"
+                  </Button>
+                )}
+              </div>
+            </CommandEmpty>
+          ) : (
+            <CommandGroup>
+              {filteredOptions.map((option) => {
+                const isSelected = selected.some(
+                  (item) => item.value === option.value,
+                );
+                return (
+                  <CommandItem
+                    key={option.value}
+                    value={option.label.toLowerCase()}
+                    onSelect={() => handleSelect(option)}
+                  >
+                    <Check
+                      className={cn(
+                        "mr-2 h-4 w-4",
+                        isSelected ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    {option.label}
+                  </CommandItem>
+                );
+              })}
+            </CommandGroup>
+          )}
         </Command>
       </PopoverContent>
     </Popover>

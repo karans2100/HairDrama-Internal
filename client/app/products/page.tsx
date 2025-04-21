@@ -1,5 +1,5 @@
 "use client";
-
+// TODO add tags support
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import useStore from "@/stores/authStore";
@@ -17,25 +17,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  PackageX,
-  LayoutGrid,
-  List,
-  ChevronRight,
-  ChevronDown,
-  ImagePlus,
-} from "lucide-react";
+import { PackageX, LayoutGrid, List, ImagePlus } from "lucide-react";
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
 } from "@/components/ui/carousel";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -57,6 +45,7 @@ import {
   ProductsImageService,
   ProductClassificationsService,
   ProductFabricsService,
+  // ProductTagsService,
 } from "@/middleware";
 import { Product } from "@/middleware";
 import { ProductBrand } from "@/middleware/models/ProductBrand";
@@ -64,6 +53,7 @@ import { ProductSize } from "@/middleware/models/ProductSize";
 import { ProductClassificationResponse } from "@/middleware/models/ProductClassification";
 import { ProductCategory } from "@/middleware";
 import { HsnCode } from "@/middleware/models/HsnCode";
+// import { ProductTag } from "@/middleware/models/ProductTag";
 import { z } from "zod";
 import { toast } from "sonner";
 import { OpenAPI } from "@/middleware";
@@ -99,7 +89,6 @@ const ProductSchema = z.object({
   calculated_mrp: z.number().optional(),
   landing_price: z.number().optional(),
   cogs: z.number().optional(),
-  cost_price: z.number().optional(),
   base_cost: z.number().optional(),
   description: z.string().optional(),
   remark: z.string().optional(),
@@ -131,6 +120,7 @@ export default function ProductsPage() {
     { id: number; code: string }[]
   >([]);
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
+  // const [tags, setTags] = useState<ProductTag[]>([]);
 
   const numericFields = [
     "weight",
@@ -174,7 +164,7 @@ export default function ProductsPage() {
     hsnCode: 0,
     classification: 0,
     fabricIds: [],
-    tagIds: [],
+    // tagIds: [],
   });
 
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -212,6 +202,7 @@ export default function ProductsPage() {
 
   const handleSaveProduct = async () => {
     const result = ProductSchema.safeParse(formState);
+    console.log("Parse: ", result);
     if (!result.success) {
       toast.error(result.error.errors[0].message);
       return;
@@ -219,7 +210,7 @@ export default function ProductsPage() {
 
     try {
       // Create the product first to get the ID
-      console.log(formState);
+      console.log("final: ", formState);
       const newProduct = await ProductsService.postProductCreate(formState);
       productIdRef.current = newProduct.id; // Store product ID
 
@@ -255,6 +246,7 @@ export default function ProductsPage() {
         hsnCode: 0,
         classification: 0,
         fabricIds: [],
+        // tagIds: [],
       });
       setSelectedImages([]); // Clear selected images
       setImagePreviews([]);
@@ -275,35 +267,6 @@ export default function ProductsPage() {
     );
   }, [products, searchTerm]);
 
-  // Group products by category and subcategory for tree view
-  const groupedProducts = useMemo(() => {
-    const grouped: Record<string, Record<string, Product[]>> = {};
-
-    filteredProducts.forEach((product) => {
-      const categoryId = product.category?.toString() || "uncategorized";
-      const subCategoryId = product.sub_category?.toString() || "uncategorized";
-
-      if (!grouped[categoryId]) {
-        grouped[categoryId] = {};
-      }
-
-      if (!grouped[categoryId][subCategoryId]) {
-        grouped[categoryId][subCategoryId] = [];
-      }
-
-      grouped[categoryId][subCategoryId].push(product);
-    });
-
-    return grouped;
-  }, [filteredProducts]);
-
-  const toggleCategory = (categoryId: string) => {
-    setExpandedCategories((prev) => ({
-      ...prev,
-      [categoryId]: !prev[categoryId],
-    }));
-  };
-
   useEffect(() => {
     loadData();
   }, []);
@@ -314,13 +277,22 @@ export default function ProductsPage() {
 
   useEffect(() => {
     const loadDropdowns = async () => {
-      const [cats, brs, szs, hsn, cls, fabs] = await Promise.all([
+      const [
+        cats,
+        brs,
+        szs,
+        hsn,
+        cls,
+        fabs,
+        // tags
+      ] = await Promise.all([
         ProductCategoriesService.getProductCategories(),
         ProductBrandsService.getBrands(),
         ProductSizesService.getSizes(),
         HsnCodesService.getCodes(),
         ProductClassificationsService.getClassifications(),
         ProductFabricsService.getProductFabrics(),
+        // ProductTagsService.getProductTags(),
       ]);
       setCategories(cats || []);
       setBrands(brs || []);
@@ -328,6 +300,7 @@ export default function ProductsPage() {
       setHsnCodes(hsn || []);
       setClassification(cls || []);
       setFabrics(fabs || []);
+      // setTags(tags || []);
     };
     loadDropdowns();
   }, []);
@@ -375,7 +348,6 @@ export default function ProductsPage() {
       setImagePreviews(previews);
     }
   };
-
   const renderCardView = () => (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
       {filteredProducts.map((product) => (
@@ -582,49 +554,57 @@ export default function ProductsPage() {
 
                   <div className="col-span-1 px-4 md:px-6 py-4 md:border-l space-y-4">
                     <div className="space-y-4">
-                      <Carousel>
-                        <CarouselContent>
-                          {imagePreviews.length > 0 ? (
-                            imagePreviews.map((preview, index) => (
-                              <CarouselItem key={index}>
-                                <div className="h-40 rounded-xl flex items-center justify-center">
-                                  <img
-                                    src={preview}
-                                    alt={`Preview ${index + 1}`}
-                                    className="object-contain h-full w-full rounded-xl"
-                                  />
-                                </div>
-                              </CarouselItem>
-                            ))
-                          ) : (
-                            <CarouselItem>
-                              <div className="h-40 bg-gray-200 rounded-xl flex items-center justify-center text-gray-500">
-                                Image Preview
-                              </div>
-                            </CarouselItem>
-                          )}
-                        </CarouselContent>
-                      </Carousel>
+                      {imagePreviews.length > 0 ? (
+                        <div className="relative w-full">
+                          <Carousel>
+                            <CarouselContent>
+                              {imagePreviews.map((preview, index) => (
+                                <CarouselItem key={index} className="relative">
+                                  <div className="h-40 rounded-xl flex items-center justify-center">
+                                    <img
+                                      src={preview}
+                                      alt={`Preview ${index + 1}`}
+                                      className="object-contain h-full w-full rounded-xl"
+                                    />
+                                  </div>
+                                </CarouselItem>
+                              ))}
+                            </CarouselContent>
+                            {imagePreviews.length > 1 && (
+                              <>
+                                <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2" />
+                                <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2" />
+                              </>
+                            )}
+                          </Carousel>
+                        </div>
+                      ) : (
+                        <div className="flex items-center justify-center h-48 bg-muted rounded-md">
+                          <p className="text-muted-foreground">
+                            No images available
+                          </p>
+                        </div>
+                      )}
+                    </div>
 
-                      {/* Add a bit of spacing using pt-2 */}
-                      <div className="pt-2">
-                        <input
-                          type="file"
-                          id="imageInput"
-                          multiple
-                          accept="image/*"
-                          onChange={handleImageChange}
-                          className="hidden"
-                        />
-                        <label htmlFor="imageInput">
-                          <Button className="w-full" asChild>
-                            <div className="flex items-center gap-2">
-                              <ImagePlus size={16} />
-                              <span>Upload Images</span>
-                            </div>
-                          </Button>
-                        </label>
-                      </div>
+                    {/* Add a bit of spacing using pt-2 */}
+                    <div className="pt-2">
+                      <input
+                        type="file"
+                        id="imageInput"
+                        multiple
+                        accept="image/*"
+                        onChange={handleImageChange}
+                        className="hidden"
+                      />
+                      <label htmlFor="imageInput">
+                        <Button className="w-full" asChild>
+                          <div className="flex items-center gap-2">
+                            <ImagePlus size={16} />
+                            <span>Upload Images</span>
+                          </div>
+                        </Button>
+                      </label>
                     </div>
 
                     <div className="space-y-4">
@@ -648,6 +628,30 @@ export default function ProductsPage() {
                         }
                         placeholder="Select fabrics..."
                       />
+                      {/* <div className="space-y-4">
+                        <Label>Tags</Label>
+                        <MultiSelect
+                          options={tags.map((t) => ({
+                            label: t.name,
+                            value: t.id.toString(),
+                          }))}
+                          selected={formState.tagIds.map((id) => ({
+                            label: tags.find((f) => t.id === id)?.name || "",
+                            value: id.toString(),
+                          }))}
+                          onChange={(selectedOptions) =>
+                            setFormState((prev) => ({
+                              ...prev,
+                              tagIds: selectedOptions.map((option) =>
+                                Number(option.value)
+                              ),
+                            }))
+                          }
+                          create={true}
+                          placeholder="Select Tags..."
+                        />
+                      </div> */}
+
                       <div className="space-y-2">
                         <Label>Category</Label>
                         <Combobox
