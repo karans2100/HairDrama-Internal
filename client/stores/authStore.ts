@@ -111,10 +111,8 @@ const useStore = create<AuthStore>()(
 
           // Call backend to validate the token
           const response = await UsersService.postUserCheckjwt();
-          console.log("JWT Check response:", response);
 
           if (response && response?.email) {
-            console.log("Validation check: Token valid, user data received.");
             // Update user state with fresh data from backend
             set({
               user: { email: response.email, role: response.user_role },
@@ -125,9 +123,6 @@ const useStore = create<AuthStore>()(
 
             return true;
           } else {
-            console.log(
-              "Validation check: Backend rejected token or returned invalid data."
-            );
             tokenService.clearToken();
             set({
               user: null,
@@ -163,9 +158,6 @@ const useStore = create<AuthStore>()(
               error
             );
           } else if (state?.token) {
-            console.log(
-              "State rehydrated. Found token. Triggering validation."
-            );
             // Automatically validate the token once it's loaded from storage
             // Use setTimeout to avoid issues with calling set during hydration
             setTimeout(() => state?.validationToken(), 0);

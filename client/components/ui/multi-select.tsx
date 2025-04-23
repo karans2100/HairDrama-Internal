@@ -30,7 +30,6 @@ interface MultiSelectProps {
   placeholder?: string;
   className?: string;
   disabled?: boolean;
-  create?: boolean; // <- Enables creation if true
 }
 
 export const MultiSelect: React.FC<MultiSelectProps> = ({
@@ -40,12 +39,10 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   placeholder = "Select options...",
   className,
   disabled = false,
-  create = false,
 }) => {
   const [open, setOpen] = React.useState(false);
   const [triggerWidth, setTriggerWidth] = React.useState<number>();
   const [searchTerm, setSearchTerm] = React.useState("");
-  const [loading, setLoading] = React.useState(false);
 
   const triggerRef = React.useRef<HTMLButtonElement>(null);
 
@@ -68,36 +65,8 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
   };
 
   const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(searchTerm.toLowerCase()),
+    option.label.toLowerCase().includes(searchTerm.toLowerCase())
   );
-
-  const handleCreateTag = async () => {
-    if (!create || !searchTerm.trim()) return;
-
-    try {
-      setLoading(true);
-
-      // Dynamically import to keep the component generic
-      const { ProductTagsService } = await import("@/middleware");
-
-      const response = await ProductTagsService.postProductTagCreate({
-        name: searchTerm,
-      });
-      console.log("new tag:", response);
-      const newTag = {
-        label: searchTerm,
-        value: response?.id?.toString() ?? searchTerm,
-      };
-
-      onChange([...selected, newTag]);
-      setOpen(false);
-      setSearchTerm("");
-    } catch (error) {
-      console.error("Error creating tag:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -111,7 +80,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
           className={cn(
             "w-full justify-between h-10 px-3 py-2 text-sm",
             selected.length > 0 ? "h-auto min-h-10" : "h-10",
-            className,
+            className
           )}
         >
           <div className="flex flex-wrap gap-1 mr-2">
@@ -160,23 +129,13 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                 <p className="text-sm text-muted-foreground mb-1">
                   No results found.
                 </p>
-                {create && searchTerm && (
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-left text-sm"
-                    disabled={loading}
-                    onClick={handleCreateTag}
-                  >
-                    Create "{searchTerm}"
-                  </Button>
-                )}
               </div>
             </CommandEmpty>
           ) : (
             <CommandGroup>
               {filteredOptions.map((option) => {
                 const isSelected = selected.some(
-                  (item) => item.value === option.value,
+                  (item) => item.value === option.value
                 );
                 return (
                   <CommandItem
@@ -187,7 +146,7 @@ export const MultiSelect: React.FC<MultiSelectProps> = ({
                     <Check
                       className={cn(
                         "mr-2 h-4 w-4",
-                        isSelected ? "opacity-100" : "opacity-0",
+                        isSelected ? "opacity-100" : "opacity-0"
                       )}
                     />
                     {option.label}
