@@ -8,7 +8,6 @@ from sqlalchemy.engine import Engine
 from dotenv import load_dotenv
 from flask_marshmallow import Marshmallow
 from flask_bcrypt import Bcrypt
-from flasgger import Swagger
 import os
 
 load_dotenv()
@@ -26,23 +25,6 @@ db = SQLAlchemy(app)
 import core.models
 
 migrate = Migrate(app, db)
-swagger = Swagger(
-    app,
-    config={
-        "headers": [],
-        "specs": [
-            {
-                "endpoint": "apispec",
-                "route": "/apispec.json",
-                "rule_filter": lambda rule: True,  # all rules
-                "model_filter": lambda tag: True,  # all models
-            }
-        ],
-        "static_url_path": "/flasgger_static",
-        "swagger_ui": True,
-        "specs_route": "/swagger/",
-    },
-)
 
 
 # to enforce fk in sqllite3

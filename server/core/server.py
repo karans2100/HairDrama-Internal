@@ -1,8 +1,6 @@
 from flask import jsonify
-from flasgger import Swagger
 from core import app, db
 from core.libs import helpers
-from core.libs.exceptions import HDCoError
 from core.apis import ALL_API_ROUTES
 
 # Register all routes

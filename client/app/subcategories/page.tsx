@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,26 +38,38 @@ import useSearchStore from "@/stores/searchStore";
 
 export default function SubcategoriesPage() {
   const { searchTerm } = useSearchStore();
-  const searchParams = useSearchParams();
-  const categoryId = Number(searchParams.get("id"));
-  const categoryCodeParam = searchParams.get("code");
   const [subcategories, setSubcategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingSubcategory, setEditingSubcategory] = useState<any | null>(
-    null,
+    null
   );
   const [subcategoryCode, setSubcategoryCode] = useState("");
   const [subcategoryDescription, setSubcategoryDescription] = useState("");
 
+  const [categoryId, setCategoryId] = useState<number | null>(null);
+  const [categoryCodeParam, setCategoryCodeParam] = useState<string>("");
+
   const router = useRouter();
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("id");
+    const code = params.get("code");
+
+    if (id) {
+      setCategoryId(Number(id));
+    }
+    if (code) {
+      setCategoryCodeParam(code);
+    }
+  }, []);
+
   const loadSubcategories = async () => {
+    if (!categoryId) return;
     try {
-      console.log(categoryId);
       const res: any =
         await ProductSubCategoriesService.postProductSubCategories(categoryId);
-      console.log("res: ", res);
       setSubcategories(res);
     } catch (error) {
       console.error("Failed to fetch subcategories", error);
@@ -68,7 +80,9 @@ export default function SubcategoriesPage() {
   };
 
   useEffect(() => {
-    loadSubcategories();
+    if (categoryId !== null) {
+      loadSubcategories();
+    }
   }, [categoryId]);
 
   const openEditDialog = (subcategory: any) => {
@@ -79,7 +93,7 @@ export default function SubcategoriesPage() {
   };
 
   const handleSaveSubcategory = async () => {
-    if (!subcategoryCode.trim()) {
+    if (!subcategoryCode.trim() || categoryId === null) {
       toast.error("Subcategory code is required");
       return;
     }
@@ -116,7 +130,7 @@ export default function SubcategoriesPage() {
     if (!editingSubcategory) return;
     try {
       await ProductSubCategoriesService.deleteProductCategorySubDelete(
-        editingSubcategory.id,
+        editingSubcategory.id
       );
       toast.success("Subcategory deleted");
       setDialogOpen(false);
@@ -130,7 +144,6 @@ export default function SubcategoriesPage() {
 
   const filteredSubcategories = useMemo(() => {
     if (!searchTerm) return subcategories;
-
     return subcategories.filter((subcategory) => {
       const code = subcategory.code?.toLowerCase() || "";
       const desc = subcategory.description?.toLowerCase() || "";

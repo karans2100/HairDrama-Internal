@@ -1,0 +1,35 @@
+services:
+  # Flask Backend
+  backend:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+    container_name: flask-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - FLASK_ENV=production
+      - FLASK_SECRET_KEY=HFnUN7O3kJHwDAjPuUYoZ-P3L_8yKAsgYiwz_eNT6ZQ=
+      - UPLOAD_FOLDER=uploads
+
+    networks:
+      - app-network
+
+  # Next.js Frontend
+  frontend:
+    build:
+      context: ./client
+      dockerfile: Dockerfile
+    container_name: nextjs-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    networks:
+      - app-network
+    depends_on:
+      - backend
+# Networks
+networks:
+  app-network:
+    driver: bridge
