@@ -130,10 +130,8 @@ def get(user_id, user_role):
     product_id = request.args.get("id")
     try:
         product = Product.get_by_id(product_id)
-        print("class: ", product.classification)
         if not product:
             return APIResponse.respond({"message": "Product does not exist"}, 403)
-        print(product_schema.dump(product))
         return APIResponse.respond(product_schema.dump(product), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)

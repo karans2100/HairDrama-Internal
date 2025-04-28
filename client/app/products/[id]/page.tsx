@@ -1,10 +1,10 @@
 "use client";
-// TODO add tags support
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { MultiSelectTag } from "@/components/ui/tags";
 import {
   HsnCodesService,
   OpenAPI,
@@ -15,6 +15,7 @@ import {
   ProductsService,
   ProductClassificationsService,
   ProductFabricsService,
+  ProductTagsService,
 } from "@/middleware";
 import { ChevronLeft, Trash2 } from "lucide-react";
 import {
@@ -39,6 +40,7 @@ import { z } from "zod";
 import { Combobox } from "@/components/ui/combobox";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { ProductFabric } from "@/middleware/models/ProductFabric";
+import { ProductTag } from "@/middleware/models/ProductTag";
 
 // Zod schema for product form
 const productSchema = z.object({
@@ -56,7 +58,7 @@ const productSchema = z.object({
   size: z.number().min(1, "Size is required"),
   hsnCode: z.number().min(1, "HSN code is required"),
   fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
-  // tagIds: z.array(z.number()).min(1, "At least one tag is required"),
+  tagIds: z.array(z.number()).min(1, "At least one tag is required"),
   unit_of_measure: z.string().optional(),
   classification: z.number().min(1, "Classification is required"),
   material: z.string().optional(),
@@ -93,6 +95,9 @@ export default function ProductViewPage() {
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
   const [selectedFabrics, setSelectedFabrics] = useState<number[]>([]);
   const [productFabrics, setProductFabrics] = useState<any[]>([]);
+  const [availableTags, setAvailableTags] = useState<ProductTag[]>([]);
+  const [selectedTags, setSelectedTags] = useState<number[]>([]);
+  const [productTags, setProductTags] = useState<ProductTag[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -117,16 +122,16 @@ export default function ProductViewPage() {
   ];
 
   const selectedCategory: any = categories.find(
-    (cat: any) => cat.id === product?.category,
+    (cat: any) => cat.id === product?.category
   );
   const selectedSubcategory: any = subCategories.find(
-    (sub: any) => sub.id === product?.sub_category,
+    (sub: any) => sub.id === product?.sub_category
   );
   const selectedBrand: any = brands.find((b: any) => b.id === product?.brand);
   const selectedSize: any = sizes.find((s: any) => s.id === product?.size);
   const selectedHsn: any = hsnCodes.find((h: any) => h.id === product?.hsn);
   const selectedClassification: any = classifications.find(
-    (c: any) => c.id === product?.classification,
+    (c: any) => c.id === product?.classification
   );
 
   const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
@@ -138,13 +143,14 @@ export default function ProductViewPage() {
     : [];
 
   const loadDropdowns = async () => {
-    const [cats, brs, szs, hsn, cls, fabs] = await Promise.all([
+    const [cats, brs, szs, hsn, cls, fabs, tags] = await Promise.all([
       ProductCategoriesService.getProductCategories(),
       ProductBrandsService.getBrands(),
       ProductSizesService.getSizes(),
       HsnCodesService.getCodes(),
       ProductClassificationsService.getClassifications(),
       ProductFabricsService.getProductFabrics(),
+      ProductTagsService.getProductTags(),
     ]);
     setCategories(cats || []);
     setBrands(brs || []);
@@ -152,13 +158,14 @@ export default function ProductViewPage() {
     setHsnCodes(hsn || []);
     setClassifications(cls || []);
     setFabrics(fabs || []);
+    setAvailableTags(tags || []);
   };
 
   const loadProductFabrics = async (productId: number) => {
     try {
-      const response =
-        await ProductFabricsService.getProductFabricList(productId);
-      console.log("Product fabric response:", response);
+      const response = await ProductFabricsService.getProductFabricList(
+        productId
+      );
 
       if (response && Array.isArray(response.fabrics)) {
         setProductFabrics(response.fabrics);
@@ -177,13 +184,32 @@ export default function ProductViewPage() {
     }
   };
 
+  const loadProductTags = async (productId: number) => {
+    try {
+      const response = await ProductTagsService.getProductTagList(productId);
+
+      if (response && Array.isArray(response.tags)) {
+        setProductTags(response.tags);
+        const tagIds = response.tags.map((tag: any) => tag.id);
+        setSelectedTags(tagIds);
+        setFormState((prev: any) => ({
+          ...prev,
+          tagIds: tagIds,
+        }));
+      }
+    } catch (error) {
+      console.error("Failed to load product tags", error);
+      toast.error("Failed to load product tags", error);
+      setProductTags([]);
+      setSelectedTags([]);
+    }
+  };
   useEffect(() => {
     if (!id) return;
 
     ProductsService.getProductGet(Number(id))
       .then(async (data) => {
         if (!data) return router.replace("/404");
-        console.log(data);
         setProduct(data);
         setFormState(data);
         await loadDropdowns();
@@ -191,13 +217,14 @@ export default function ProductViewPage() {
         if (data.category) {
           const subs =
             await ProductSubCategoriesService.postProductSubCategories(
-              data.category,
+              data.category
             );
           setSubCategories(subs || []);
         }
 
         // Load fabrics after setting product data
         await loadProductFabrics(id);
+        await loadProductTags(id);
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -206,22 +233,18 @@ export default function ProductViewPage() {
   useEffect(() => {
     if (!formState?.category) return;
     ProductSubCategoriesService.postProductSubCategories(
-      formState.category,
+      formState.category
     ).then((subs: any) => setSubCategories(subs || []));
   }, [formState?.category]);
 
   const handleChange = (field: keyof ProductForm, value: any) => {
     setFormState((prev: any) => ({ ...prev, [field]: value }));
   };
-
-  const handleFabricsChange = (selected: Option[]) => {
-    setSelectedFabrics(selected.map((opt) => opt.value)); // value is already a string
-  };
-
   const handleEditToggle = () => setIsEditing(true);
   const handleCancel = () => {
     setFormState(product);
     loadProductFabrics(id); // Reset to original fabrics
+    loadProductTags(id);
     setIsEditing(false);
   };
 
@@ -233,11 +256,13 @@ export default function ProductViewPage() {
       const updated = await ProductsService.patchProductEdit({
         ...formState,
         fabricIds: selectedFabrics,
+        tagIds: selectedTags,
       });
       setProduct(updated);
       setFormState(updated);
       // Reload fabrics after update
       await loadProductFabrics(id);
+      await loadProductTags(id);
       setIsEditing(false);
       toast.success("Product updated successfully");
     } catch (err: any) {
@@ -326,7 +351,7 @@ export default function ProductViewPage() {
                         field.name as keyof ProductForm,
                         field.type === "number"
                           ? Number(e.target.value)
-                          : e.target.value,
+                          : e.target.value
                       )
                     }
                   />
@@ -487,11 +512,11 @@ export default function ProductViewPage() {
                   <MultiSelect
                     options={fabricOptions}
                     selected={fabricOptions.filter((opt) =>
-                      selectedFabrics.includes(Number(opt.value)),
+                      selectedFabrics.includes(Number(opt.value))
                     )}
                     onChange={(selected) => {
                       const fabricIds = selected.map((item) =>
-                        Number(item.value),
+                        Number(item.value)
                       );
                       setSelectedFabrics(fabricIds);
                       handleChange("fabricIds", fabricIds);
@@ -503,6 +528,39 @@ export default function ProductViewPage() {
                     {productFabrics && productFabrics.length > 0
                       ? productFabrics.map((f: any) => f.name).join(", ")
                       : "No fabrics selected"}
+                  </p>
+                )}
+              </div>
+              <div className="space-y-2">
+                <Label className="font-semibold">Tags:</Label>
+                {isEditing ? (
+                  <MultiSelectTag
+                    selected={availableTags
+                      .filter((tag) => selectedTags.includes(tag.id))
+                      .map((tag) => ({
+                        value: tag.id,
+                        label: tag.name,
+                      }))}
+                    onChange={(newSelected) => {
+                      // Get the ids from the selected options
+                      const newSelectedIds = newSelected.map(
+                        (tag) => tag.value
+                      );
+                      // Update the selectedTags state
+                      setSelectedTags(newSelectedIds);
+                      // Pass the updated tag ids to the handleChange function
+                      handleChange("tagIds", newSelectedIds);
+                    }}
+                    options={availableTags.map((tag) => ({
+                      value: tag.id,
+                      label: tag.name,
+                    }))}
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {productTags.length > 0
+                      ? productTags.map((t: any) => t.name).join(", ")
+                      : "No tags selected"}
                   </p>
                 )}
               </div>

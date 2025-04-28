@@ -7,8 +7,6 @@ from core.models.product.hsn import hsnCode
 from .category.sub_category import productSubCategory
 from .category.category import productCategory
 from .classification import Classification
-from .fabric import Fabric
-from .tag import Tag
 from sqlalchemy.ext.associationproxy import association_proxy
 
 # TODO add tags(m2m) fabric(m2m)

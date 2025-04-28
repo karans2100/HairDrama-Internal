@@ -6,6 +6,7 @@ from core.models.product.hsn import hsnCode
 from core.models.product.fabric import Fabric
 from core.models.product.classification import Classification
 from core.models.product.product import ProductTag
+from core.models.product.tag import Tag
 
 
 class ProductSchema(ma.SQLAlchemySchema):
@@ -125,7 +126,6 @@ class ProductTagsSchema(ma.SQLAlchemySchema):
         load_instance = True
 
     id = ma.auto_field()
-
     product_id = ma.auto_field()
     tag_id = ma.auto_field()
 
@@ -134,3 +134,15 @@ class ProductTagsSchema(ma.SQLAlchemySchema):
 
 product_tag_schema = ProductTagsSchema()
 product_tags_schema = ProductTagsSchema(many=True)
+
+
+class TagSchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = Tag
+        load_instance = True
+
+    id = ma.auto_field()
+    name = ma.auto_field()
+
+tag_schema = TagSchema()
+tags_schema = TagSchema(many=True)

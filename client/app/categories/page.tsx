@@ -128,7 +128,6 @@ export default function CategoriesPage() {
   const handleDeleteCategory = async () => {
     if (!editingCategory) return;
     try {
-      console.log("id:", editingCategory.id);
       await ProductCategoriesService.deleteProductCategoryDelete(
         editingCategory.id,
       );

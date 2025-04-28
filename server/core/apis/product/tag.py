@@ -2,12 +2,12 @@ from flask import Blueprint, request
 from core.libs.response import APIResponse
 from core.libs.exceptions import HDCoError
 from core.models.product.tag import Tag
-from core.models.product.product import Product
+from core.models.product.product import Product, ProductTag
 from core import db
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
-from .schemas import product_tag_schema, product_tags_schema
-
+from .schemas import product_tag_schema, product_tags_schema, tag_schema, tags_schema, product_schema
+from sqlalchemy.orm import joinedload
 from sqlalchemy import update
 
 product_tag_resources = Blueprint("product_tag_resources", __name__)
@@ -29,7 +29,8 @@ def create(user_id, user_role):
             updated_by=user_id,
         )
         db.session.add(product_tag)
-        return APIResponse.respond(product_tag_schema.dump(product_tag), 200)
+        db.session.commit()
+        return APIResponse.respond(tag_schema.dump(product_tag), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
 
@@ -90,7 +91,8 @@ def list_tag(user_id, user_role):
         tag = Tag.get_all()
         if not tag:
             return APIResponse.respond({"message": "no tag in database"}, 204)
-        return APIResponse.respond(product_tags_schema.dump(tag), 200)
+        print(tags_schema.dump(tag))
+        return APIResponse.respond(tags_schema.dump(tag), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
 
@@ -163,8 +165,11 @@ def remove_tags(user_id, user_role):
 @check_jwt
 def get_tags_for_product(user_id, user_role, product_id):
     """List all tags to m2m field product-tags."""
-    product = Product.query.get(product_id)
-
+    # product = Product.query.get(product_id)
+    product = Product.query.options(
+        joinedload(Product.tag_links).joinedload(ProductTag.tag)
+    ).get(product_id)
+    print(product_schema.dump(product))
     if not product:
         return APIResponse.respond({"error": "Product not found"}, 404)
 

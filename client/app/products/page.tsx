@@ -1,10 +1,9 @@
 "use client";
-// TODO add tags support
 import { useEffect, useState, useMemo, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import useStore from "@/stores/authStore";
 import useSearchStore from "@/stores/searchStore";
-
+import { MultiSelectTag } from "@/components/ui/tags";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -45,7 +44,6 @@ import {
   ProductsImageService,
   ProductClassificationsService,
   ProductFabricsService,
-  // ProductTagsService,
 } from "@/middleware";
 import { Product } from "@/middleware";
 import { ProductBrand } from "@/middleware/models/ProductBrand";
@@ -53,7 +51,7 @@ import { ProductSize } from "@/middleware/models/ProductSize";
 import { ProductClassificationResponse } from "@/middleware/models/ProductClassification";
 import { ProductCategory } from "@/middleware";
 import { HsnCode } from "@/middleware/models/HsnCode";
-// import { ProductTag } from "@/middleware/models/ProductTag";
+import { ProductTag } from "@/middleware/models/ProductTag";
 import { z } from "zod";
 import { toast } from "sonner";
 import { OpenAPI } from "@/middleware";
@@ -77,7 +75,7 @@ const ProductSchema = z.object({
   size: z.number().min(1, "Size is required"),
   hsnCode: z.number().min(1, "HSN code is required"),
   fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
-  // tagIds: z.array(z.number()).min(1, "At least one tag is required"),
+  tagIds: z.array(z.number()).min(1, "At least one tag is required"),
   unit_of_measure: z.string().optional(),
   classification: z.number().optional(),
   material: z.string().optional(),
@@ -120,8 +118,7 @@ export default function ProductsPage() {
     { id: number; code: string }[]
   >([]);
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
-  // const [tags, setTags] = useState<ProductTag[]>([]);
-
+  const [tags, setTags] = useState<ProductTag[]>([]);
   const numericFields = [
     "weight",
     "height_dimension",
@@ -152,7 +149,7 @@ export default function ProductsPage() {
   const textboxFields = ["description", "remark"];
 
   const initialState = Object.fromEntries(
-    otherFields.map((field) => [field, numericFields.includes(field) ? 0 : ""]),
+    otherFields.map((field) => [field, numericFields.includes(field) ? 0 : ""])
   );
 
   const [formState, setFormState] = useState<any>({
@@ -164,7 +161,7 @@ export default function ProductsPage() {
     hsnCode: 0,
     classification: 0,
     fabricIds: [],
-    // tagIds: [],
+    tagIds: [],
   });
 
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -202,30 +199,24 @@ export default function ProductsPage() {
 
   const handleSaveProduct = async () => {
     const result = ProductSchema.safeParse(formState);
-    console.log("Parse: ", result);
     if (!result.success) {
       toast.error(result.error.errors[0].message);
       return;
     }
 
     try {
-      // Create the product first to get the ID
-      console.log("final: ", formState);
       const newProduct = await ProductsService.postProductCreate(formState);
-      productIdRef.current = newProduct.id; // Store product ID
+      productIdRef.current = newProduct.id;
 
       if (productIdRef.current && selectedImages.length > 0) {
-        // Upload images and get response
         const imageUploadResponse =
           await ProductsImageService.postProductImageImages(
             productIdRef.current,
-            selectedImages,
+            selectedImages
           );
 
-        // image_urls is already an array of strings (paths)
         const uploadedImageUrls = imageUploadResponse.image_urls.join(",");
 
-        // Patch the product with the image URLs
         await ProductsService.patchProductEdit({
           id: productIdRef.current,
           image_url: uploadedImageUrls,
@@ -246,7 +237,7 @@ export default function ProductsPage() {
         hsnCode: 0,
         classification: 0,
         fabricIds: [],
-        // tagIds: [],
+        tagIds: [],
       });
       setSelectedImages([]); // Clear selected images
       setImagePreviews([]);
@@ -263,7 +254,7 @@ export default function ProductsPage() {
     return products.filter(
       (product) =>
         (product.name ?? "").toLowerCase().includes(term) ||
-        (product.sku ?? "").toLowerCase().includes(term),
+        (product.sku ?? "").toLowerCase().includes(term)
     );
   }, [products, searchTerm]);
 
@@ -277,22 +268,13 @@ export default function ProductsPage() {
 
   useEffect(() => {
     const loadDropdowns = async () => {
-      const [
-        cats,
-        brs,
-        szs,
-        hsn,
-        cls,
-        fabs,
-        // tags
-      ] = await Promise.all([
+      const [cats, brs, szs, hsn, cls, fabs] = await Promise.all([
         ProductCategoriesService.getProductCategories(),
         ProductBrandsService.getBrands(),
         ProductSizesService.getSizes(),
         HsnCodesService.getCodes(),
         ProductClassificationsService.getClassifications(),
         ProductFabricsService.getProductFabrics(),
-        // ProductTagsService.getProductTags(),
       ]);
       setCategories(cats || []);
       setBrands(brs || []);
@@ -300,7 +282,6 @@ export default function ProductsPage() {
       setHsnCodes(hsn || []);
       setClassification(cls || []);
       setFabrics(fabs || []);
-      // setTags(tags || []);
     };
     loadDropdowns();
   }, []);
@@ -308,7 +289,7 @@ export default function ProductsPage() {
   useEffect(() => {
     if (formState.category) {
       ProductSubCategoriesService.postProductSubCategories(
-        formState.category,
+        formState.category
       ).then((subs) => {
         setSubCategories(subs || []);
         setFormState((prev: any) => ({
@@ -335,6 +316,14 @@ export default function ProductsPage() {
       ...prev,
       [field]: processedValue,
     }));
+
+    // Update the formState when tags change
+    if (field === "tagIds") {
+      setFormState((prev: any) => ({
+        ...prev,
+        tagIds: value,
+      }));
+    }
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -606,7 +595,24 @@ export default function ProductsPage() {
                         </Button>
                       </label>
                     </div>
+                    <div className="space-y-4">
+                      <label>Tags</label>
+                      <MultiSelectTag
+                        selected={tags}
+                        onChange={(newTags) => {
+                          const values = newTags.map((item) =>
+                            Number(item.value)
+                          );
 
+                          setTags(newTags);
+                          handleFormChange("tagIds", values); // Update the form state with selected tags
+                        }}
+                        options={tags.map((tag) => ({
+                          value: tag.id,
+                          label: tag.name,
+                        }))}
+                      />
+                    </div>
                     <div className="space-y-4">
                       <Label>Fabrics</Label>
                       <MultiSelect
@@ -622,7 +628,7 @@ export default function ProductsPage() {
                           setFormState((prev) => ({
                             ...prev,
                             fabricIds: selectedOptions.map((option) =>
-                              Number(option.value),
+                              Number(option.value)
                             ),
                           }))
                         }

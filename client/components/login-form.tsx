@@ -51,11 +51,9 @@ export function LoginForm({
 
       // Then validate token & fetch user profile
       const isValid = await useStore.getState().validationToken();
-      console.log("login-form", isValid);
       if (isValid) {
         router.push("/products");
       } else {
-        console.log("Token invalid after login.");
       }
     } catch (err) {
       toast.error(`Login failed: ${err}`);

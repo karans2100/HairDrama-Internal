@@ -1,6 +1,5 @@
 from core import db
 from core.libs import helpers
-from core.models.user import User
 
 
 class Tag(db.Model):

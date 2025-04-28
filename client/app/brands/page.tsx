@@ -67,7 +67,6 @@ export default function BrandsPage() {
     }
     try {
       const res = await ProductBrandsService.getBrands();
-      console.log("brands:", res);
       setBrands(res ?? []);
     } catch (error) {
       console.error("Failed to fetch brands", error);
@@ -92,7 +91,6 @@ export default function BrandsPage() {
       const asdf = await ProductBrandsService.postProductBrandCreate({
         name: brandName,
       });
-      console.log(asdf);
       toast.success("Brand created successfully");
       setBrandName("");
       setDialogOpen(false);

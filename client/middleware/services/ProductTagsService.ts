@@ -14,12 +14,6 @@ export class ProductTagsService {
       },
     });
   }
-  /**
-   * Create a new product category.
-   * <br/>
-   * @returns any Product category created successfully.
-   * @throws ApiError
-   */
   public static postProductTagCreate(body: {
     name: string;
   }): CancelablePromise<any> {
@@ -33,12 +27,6 @@ export class ProductTagsService {
       },
     });
   }
-  /**
-   * Delete a product Fabric.
-   * <br/>
-   * @returns any Product Fabric deleted successfully.
-   * @throws ApiError
-   */
   public static deleteProductTagDelete(id: number): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "DELETE",
@@ -65,7 +53,7 @@ export class ProductTagsService {
       },
     });
   }
-  public static patchProducttagRemove(body: {
+  public static patchProductTagRemove(body: {
     id: number;
     product_id: number;
     tag_ids: [];
@@ -80,9 +68,9 @@ export class ProductTagsService {
       },
     });
   }
-  public static getProducttagList(product_id: number): CancelablePromise<any> {
+  public static getProductTagList(product_id: number): CancelablePromise<any> {
     return __request(OpenAPI, {
-      method: "POST",
+      method: "GET",
       url: `/product/tag/${product_id}`,
       errors: {
         403: `Product tag or tags does not exist.`,

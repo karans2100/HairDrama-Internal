@@ -154,7 +154,6 @@ def remove_fabrics(user_id, user_role):
     # Remove only the fabrics listed
     original_count = len(product.fabrics)
     product.fabrics = [f for f in product.fabrics if f.id not in fabric_ids]
-    print(product.fabrics)
     if len(product.fabrics) == original_count:
         return APIResponse.respond(
             {"message": "No fabrics removed (none matched)"}, 200
@@ -179,7 +178,7 @@ def get_fabrics_for_product(user_id, user_role, product_id):
         return APIResponse.respond({"error": "Product not found"}, 404)
 
     fabrics = [{"id": fabric.id, "name": fabric.name} for fabric in product.fabrics]
-    print(ProductFabric.get_by_product(product_id))
+    print(product.fabrics)
     return APIResponse.respond(
         {"product_id": product.id, "product_name": product.name, "fabrics": fabrics},
         200,
