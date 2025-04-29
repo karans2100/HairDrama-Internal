@@ -53,31 +53,30 @@ export const MultiSelectTag: React.FC<MultiSelectTagProps> = ({
     }
   }, [open]);
 
-React.useEffect(() => {
-  const fetchTags = async () => {
-    setLoading(true);
-    try {
-      const res = await ProductTagsService.getProductTags();
+  React.useEffect(() => {
+    const fetchTags = async () => {
+      setLoading(true);
+      try {
+        const res = await ProductTagsService.getProductTags();
 
-      const products = Array.isArray(res) ? res : [];
+        const products = Array.isArray(res) ? res : [];
 
-      const mappedOptions = products.map((tag) => ({
-        label: tag.name,
-        value: tag.id.toString(),
-      }));
+        const mappedOptions = products.map((tag) => ({
+          label: tag.name,
+          value: tag.id.toString(),
+        }));
 
-      setOptions(mappedOptions);
-    } catch (error) {
-      console.error("Error fetching product tags:", error);
-      setOptions([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+        setOptions(mappedOptions);
+      } catch (error) {
+        console.error("Error fetching product tags:", error);
+        setOptions([]);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  fetchTags();
-}, []);
-
+    fetchTags();
+  }, []);
 
   const handleSelect = (option: Option) => {
     if (selected.some((item) => item.value === option.value)) {
@@ -92,7 +91,7 @@ React.useEffect(() => {
   };
 
   const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(searchTerm.toLowerCase())
+    option.label.toLowerCase().includes(searchTerm.toLowerCase()),
   );
 
   const handleCreate = async () => {
@@ -129,7 +128,7 @@ React.useEffect(() => {
           className={cn(
             "w-full justify-between h-10 px-3 py-2 text-sm",
             selected.length > 0 ? "h-auto min-h-10" : "h-10",
-            className
+            className,
           )}
         >
           <div className="flex flex-wrap gap-1 mr-2">
@@ -201,7 +200,7 @@ React.useEffect(() => {
             <CommandGroup>
               {filteredOptions.map((option) => {
                 const isSelected = selected.some(
-                  (item) => item.value === option.value
+                  (item) => item.value === option.value,
                 );
                 return (
                   <CommandItem
@@ -212,7 +211,7 @@ React.useEffect(() => {
                     <Check
                       className={cn(
                         "mr-2 h-4 w-4",
-                        isSelected ? "opacity-100" : "opacity-0"
+                        isSelected ? "opacity-100" : "opacity-0",
                       )}
                     />
                     {option.label}

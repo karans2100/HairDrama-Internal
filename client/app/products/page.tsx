@@ -149,7 +149,7 @@ export default function ProductsPage() {
   const textboxFields = ["description", "remark"];
 
   const initialState = Object.fromEntries(
-    otherFields.map((field) => [field, numericFields.includes(field) ? 0 : ""])
+    otherFields.map((field) => [field, numericFields.includes(field) ? 0 : ""]),
   );
 
   const [formState, setFormState] = useState<any>({
@@ -212,7 +212,7 @@ export default function ProductsPage() {
         const imageUploadResponse =
           await ProductsImageService.postProductImageImages(
             productIdRef.current,
-            selectedImages
+            selectedImages,
           );
 
         const uploadedImageUrls = imageUploadResponse.image_urls.join(",");
@@ -254,7 +254,7 @@ export default function ProductsPage() {
     return products.filter(
       (product) =>
         (product.name ?? "").toLowerCase().includes(term) ||
-        (product.sku ?? "").toLowerCase().includes(term)
+        (product.sku ?? "").toLowerCase().includes(term),
     );
   }, [products, searchTerm]);
 
@@ -289,7 +289,7 @@ export default function ProductsPage() {
   useEffect(() => {
     if (formState.category) {
       ProductSubCategoriesService.postProductSubCategories(
-        formState.category
+        formState.category,
       ).then((subs) => {
         setSubCategories(subs || []);
         setFormState((prev: any) => ({
@@ -601,7 +601,7 @@ export default function ProductsPage() {
                         selected={tags}
                         onChange={(newTags) => {
                           const values = newTags.map((item) =>
-                            Number(item.value)
+                            Number(item.value),
                           );
 
                           setTags(newTags);
@@ -628,7 +628,7 @@ export default function ProductsPage() {
                           setFormState((prev) => ({
                             ...prev,
                             fabricIds: selectedOptions.map((option) =>
-                              Number(option.value)
+                              Number(option.value),
                             ),
                           }))
                         }

@@ -144,5 +144,6 @@ class TagSchema(ma.SQLAlchemyAutoSchema):
     id = ma.auto_field()
     name = ma.auto_field()
 
+
 tag_schema = TagSchema()
 tags_schema = TagSchema(many=True)

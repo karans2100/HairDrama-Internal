@@ -122,16 +122,16 @@ export default function ProductViewPage() {
   ];
 
   const selectedCategory: any = categories.find(
-    (cat: any) => cat.id === product?.category
+    (cat: any) => cat.id === product?.category,
   );
   const selectedSubcategory: any = subCategories.find(
-    (sub: any) => sub.id === product?.sub_category
+    (sub: any) => sub.id === product?.sub_category,
   );
   const selectedBrand: any = brands.find((b: any) => b.id === product?.brand);
   const selectedSize: any = sizes.find((s: any) => s.id === product?.size);
   const selectedHsn: any = hsnCodes.find((h: any) => h.id === product?.hsn);
   const selectedClassification: any = classifications.find(
-    (c: any) => c.id === product?.classification
+    (c: any) => c.id === product?.classification,
   );
 
   const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
@@ -163,9 +163,8 @@ export default function ProductViewPage() {
 
   const loadProductFabrics = async (productId: number) => {
     try {
-      const response = await ProductFabricsService.getProductFabricList(
-        productId
-      );
+      const response =
+        await ProductFabricsService.getProductFabricList(productId);
 
       if (response && Array.isArray(response.fabrics)) {
         setProductFabrics(response.fabrics);
@@ -217,7 +216,7 @@ export default function ProductViewPage() {
         if (data.category) {
           const subs =
             await ProductSubCategoriesService.postProductSubCategories(
-              data.category
+              data.category,
             );
           setSubCategories(subs || []);
         }
@@ -233,7 +232,7 @@ export default function ProductViewPage() {
   useEffect(() => {
     if (!formState?.category) return;
     ProductSubCategoriesService.postProductSubCategories(
-      formState.category
+      formState.category,
     ).then((subs: any) => setSubCategories(subs || []));
   }, [formState?.category]);
 
@@ -351,7 +350,7 @@ export default function ProductViewPage() {
                         field.name as keyof ProductForm,
                         field.type === "number"
                           ? Number(e.target.value)
-                          : e.target.value
+                          : e.target.value,
                       )
                     }
                   />
@@ -512,11 +511,11 @@ export default function ProductViewPage() {
                   <MultiSelect
                     options={fabricOptions}
                     selected={fabricOptions.filter((opt) =>
-                      selectedFabrics.includes(Number(opt.value))
+                      selectedFabrics.includes(Number(opt.value)),
                     )}
                     onChange={(selected) => {
                       const fabricIds = selected.map((item) =>
-                        Number(item.value)
+                        Number(item.value),
                       );
                       setSelectedFabrics(fabricIds);
                       handleChange("fabricIds", fabricIds);
@@ -544,7 +543,7 @@ export default function ProductViewPage() {
                     onChange={(newSelected) => {
                       // Get the ids from the selected options
                       const newSelectedIds = newSelected.map(
-                        (tag) => tag.value
+                        (tag) => tag.value,
                       );
                       // Update the selectedTags state
                       setSelectedTags(newSelectedIds);

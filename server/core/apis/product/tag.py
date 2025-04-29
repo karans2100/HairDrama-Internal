@@ -6,7 +6,11 @@ from core.models.product.product import Product, ProductTag
 from core import db
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
-from .schemas import product_tag_schema, product_tags_schema, tag_schema, tags_schema, product_schema
+from .schemas import (
+    tag_schema,
+    tags_schema,
+    product_schema,
+)
 from sqlalchemy.orm import joinedload
 from sqlalchemy import update
 
