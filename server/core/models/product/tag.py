@@ -7,9 +7,9 @@ class Tag(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     product_links = db.relationship("ProductTag", back_populates="tag")
-    name = db.Column(db.Text, nullable=False, unique=True)
+    name = db.Column(db.String(255), nullable=False, unique=True)
     created_at = db.Column(
-        db.TIMESTAMP(timezone=True),
+        db.DateTime,
         default=helpers.get_utc_now,
         nullable=False,
         onupdate=helpers.get_utc_now,

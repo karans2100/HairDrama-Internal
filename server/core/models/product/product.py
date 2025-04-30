@@ -1,15 +1,13 @@
 from core import db
-from core.libs import helpers
 from core.models.user.user import User
 from .brand import Brand
+from core.libs import helpers
 from .size import Size
 from core.models.product.hsn import hsnCode
 from .category.sub_category import productSubCategory
 from .category.category import productCategory
 from .classification import Classification
 from sqlalchemy.ext.associationproxy import association_proxy
-
-# TODO add tags(m2m) fabric(m2m)
 
 
 class ProductFabric(db.Model):
@@ -44,10 +42,10 @@ class Product(db.Model):
     __tablename__ = "products"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
-    sku = db.Column(db.Text, unique=True, nullable=False)
-    name = db.Column(db.Text, nullable=False)
-    description = db.Column(db.Text, nullable=True)
-    remark = db.Column(db.Text, nullable=True)
+    sku = db.Column(db.String(50), unique=True, nullable=False)
+    name = db.Column(db.String(300), nullable=False)
+    description = db.Column(db.String(1000), nullable=True)
+    remark = db.Column(db.String(1000), nullable=True)
     brand = db.Column(db.Integer, db.ForeignKey(Brand.id), nullable=False)
     classification = db.Column(
         db.Integer, db.ForeignKey(Classification.id), nullable=False
@@ -57,7 +55,7 @@ class Product(db.Model):
         db.Integer, db.ForeignKey(productSubCategory.id), nullable=False
     )
     barcode = db.Column(
-        db.Text(13),
+        db.String(13),
         unique=True,
         nullable=False,
     )
@@ -74,9 +72,9 @@ class Product(db.Model):
     tags = association_proxy("tag_links", "tag")
 
     image_url = db.Column(
-        db.Text
+        db.String(5000)
     )  # comma seprated endpoints to all the image locations
-    color = db.Column(db.Text, nullable=False)
+    color = db.Column(db.String(100), nullable=False)
     size = db.Column(db.Integer, db.ForeignKey(Size.id), nullable=False)
     hsn = db.Column(db.Integer, db.ForeignKey(hsnCode.id), nullable=False)
     calculated_mrp = db.Column(db.Float, nullable=False)
@@ -84,8 +82,8 @@ class Product(db.Model):
     cogs = db.Column(db.Float, nullable=False)
     cost_price = db.Column(db.Float, nullable=False)
     base_cost = db.Column(db.Float, nullable=False)
-    unit_of_measure = db.Column(db.Text)
-    material = db.Column(db.Text)
+    unit_of_measure = db.Column(db.String(100))
+    material = db.Column(db.String(255))
     weight = db.Column(db.Float)
     height_dimension = db.Column(db.Float)
     width_dimension = db.Column(db.Float)

@@ -1,11 +1,10 @@
 from core import db
 
-
 class hsnCode(db.Model):
     __tablename__ = "hsnCode"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
-    code = db.Column(db.Text, nullable=False, unique=True)
+    code = db.Column(db.String(255), nullable=False, unique=True)
     tax = db.Column(db.Float, nullable=False)
 
     @classmethod

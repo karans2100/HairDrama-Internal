@@ -1,18 +1,16 @@
 from core import db
 from core.libs import helpers
-from core.models.user import User
-
 
 class Fabric(db.Model):
     __tablename__ = "fabrics"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     product_links = db.relationship("ProductFabric", back_populates="fabric")
-    name = db.Column(db.Text, nullable=False, unique=True)
-    code = db.Column(db.String, nullable=False, unique=True)
-    description = db.Column(db.Text, nullable=False)
+    name = db.Column(db.String(255), nullable=False, unique=True)
+    code = db.Column(db.String(255), nullable=False, unique=True)
+    description = db.Column(db.String(1000), nullable=False)
     created_at = db.Column(
-        db.TIMESTAMP(timezone=True),
+        db.DateTime,                                    
         default=helpers.get_utc_now,
         nullable=False,
         onupdate=helpers.get_utc_now,

@@ -2,14 +2,10 @@ from core import db
 
 
 class Size(db.Model):
-    """
-    this table holds the sized of products i.e. (small(S), medium(M), large(L), etc)
-    """
-
     __tablename__ = "productSize"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
-    name = db.Column(db.Text, nullable=False, unique=True)
+    name = db.Column(db.String(255), nullable=False, unique=True)
 
     @classmethod
     def filter(cls, *criterion):

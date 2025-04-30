@@ -2,34 +2,42 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_migrate import Migrate
 from flask_cors import CORS
-from sqlite3 import Connection as SQLite3Connection
-from sqlalchemy import event
-from sqlalchemy.engine import Engine
-from dotenv import load_dotenv
 from flask_marshmallow import Marshmallow
 from flask_bcrypt import Bcrypt
+from dotenv import load_dotenv
 import os
+import urllib
 
+# Load environment variables from .env file
 load_dotenv()
-app = Flask(__name__)
-app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY")
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///./store.sqlite3"
-app.config["SQLALCHEMY_ECHO"] = False  # TODO read what this is used for
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False  # TODO read what this is used for
-app.config["UPLOAD_FOLDER"] = os.getenv("UPLOAD_FOLDER")
-CORS(app)
 
+app = Flask(__name__)
+
+# Basic app configuration
+app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY")
+app.config["UPLOAD_FOLDER"] = os.getenv("UPLOAD_FOLDER")
+app.config["SQLALCHEMY_ECHO"] = False  # Set True for debugging SQL queries
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False  # Suppress warning
+
+# MS SQL Server configuration
+db_user = os.getenv("MSSQL_USERNAME")
+db_pass = os.getenv("MSSQL_PASSWORD")
+db_server = os.getenv("MSSQL_SERVER")
+db_name = os.getenv("MSSQL_DATABASE")
+db_driver = os.getenv("MSSQL_DRIVER", "ODBC Driver 17 for SQL Server")
+
+# Build the connection string with TrustServerCertificate
+params = urllib.parse.quote_plus(
+    f"DRIVER={db_driver};SERVER={db_server};DATABASE={db_name};"
+    f"UID={db_user};PWD={db_pass};TrustServerCertificate=yes"
+)
+app.config["SQLALCHEMY_DATABASE_URI"] = f"mssql+pyodbc:///?odbc_connect={params}"
+# Initialize extensions
+CORS(app)
 ma = Marshmallow(app)
 bcrypt = Bcrypt(app)
 db = SQLAlchemy(app)
-import core.models
-
 migrate = Migrate(app, db)
 
-
-# to enforce fk in sqllite3
-@event.listens_for(Engine, "connect")
-def _set_sqlite_pragma(dbapi_connection, connection_record):
-    if isinstance(dbapi_connection, SQLite3Connection):
-        cursor = dbapi_connection.cursor()
-        cursor.execute("PRAGMA foreign_keys=ON;")
+# Import models after initializing db
+import core.models

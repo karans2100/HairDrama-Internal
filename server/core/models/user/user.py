@@ -6,11 +6,11 @@ from core.libs import helpers
 class User(db.Model):
     __tablename__ = "users"
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
-    email = db.Column(db.Text, nullable=False, unique=True)
-    password = db.Column(db.Text, nullable=False)
+    email = db.Column(db.String(255), nullable=False, unique=True)
+    password = db.Column(db.String(500), nullable=False)
     role = db.Column(db.Integer, db.ForeignKey(Role.id), nullable=False)  # use fk
     created_at = db.Column(
-        db.TIMESTAMP(timezone=True),
+        db.DateTime,
         default=helpers.get_utc_now(),
         nullable=False,
         onupdate=helpers.get_utc_now(),

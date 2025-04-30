@@ -1,12 +1,10 @@
 from core import db
 
-
 class Classification(db.Model):
     __tablename__ = "Classifications"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
-    name = db.Column(db.Text, nullable=False, unique=True)
-
+    name = db.Column(db.String(256), nullable=False, unique=True)
     @classmethod
     def filter(cls, *criterion):
         """Retrieves the Classification by the given query criterion."""
