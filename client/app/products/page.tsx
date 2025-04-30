@@ -413,7 +413,7 @@ export default function ProductsPage() {
               </TableRow>
             ) : (
               filteredProducts.map((product) => (
-                <TableRow
+                <TbleRow
                   key={product.id}
                   className="cursor-pointer hover:bg-muted/50"
                   onClick={() => product.id && handleViewProduct(product.id)}
@@ -634,30 +634,6 @@ export default function ProductsPage() {
                         }
                         placeholder="Select fabrics..."
                       />
-                      {/* <div className="space-y-4">
-                        <Label>Tags</Label>
-                        <MultiSelect
-                          options={tags.map((t) => ({
-                            label: t.name,
-                            value: t.id.toString(),
-                          }))}
-                          selected={formState.tagIds.map((id) => ({
-                            label: tags.find((f) => t.id === id)?.name || "",
-                            value: id.toString(),
-                          }))}
-                          onChange={(selectedOptions) =>
-                            setFormState((prev) => ({
-                              ...prev,
-                              tagIds: selectedOptions.map((option) =>
-                                Number(option.value)
-                              ),
-                            }))
-                          }
-                          create={true}
-                          placeholder="Select Tags..."
-                        />
-                      </div> */}
-
                       <div className="space-y-2">
                         <Label>Category</Label>
                         <Combobox
