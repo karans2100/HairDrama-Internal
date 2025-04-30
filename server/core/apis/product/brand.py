@@ -2,7 +2,7 @@ from flask import Blueprint, request
 from core.libs.response import APIResponse
 from core.libs.exceptions import HDCoError
 from core.models.product.brand import Brand
-from core import app, db
+from core import db
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
 from .schemas import product_brand_schema, product_brands_schema

@@ -3,11 +3,11 @@ import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { MultiSelectTag } from "@/components/ui/tags";
 import {
   HsnCodesService,
-  OpenAPI,
   ProductBrandsService,
   ProductCategoriesService,
   ProductSizesService,
@@ -45,6 +45,7 @@ import { ProductTag } from "@/middleware/models/ProductTag";
 // Zod schema for product form
 const productSchema = z.object({
   sku: z.string().min(1, "SKU is required"),
+  id: z.number(),
   name: z.string().min(1, "Name is required"),
   brand: z.number().min(1, "Brand is required"),
   category: z.number().min(1, "Category is required"),
@@ -56,7 +57,7 @@ const productSchema = z.object({
   barcode: z.string().min(1, "Barcode is required"),
   color: z.string().min(1, "Color is required"),
   size: z.number().min(1, "Size is required"),
-  hsnCode: z.number().min(1, "HSN code is required"),
+  hsn: z.number().min(1, "HSN code is required"),
   fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
   tagIds: z.array(z.number()).min(1, "At least one tag is required"),
   unit_of_measure: z.string().optional(),
@@ -68,6 +69,7 @@ const productSchema = z.object({
   length_dimesnion: z.number().optional(),
   image_url: z.string().optional(),
   calculated_mrp: z.number().optional(),
+  mrp: z.number().min(1, "MRP is required"),
   landing_price: z.number().optional(),
   cogs: z.number().optional(),
   cost_price: z.number().optional(),
@@ -85,7 +87,38 @@ export default function ProductViewPage() {
   const id = Number(productParamsid);
 
   const [product, setProduct] = useState<any | null>(null);
-  const [formState, setFormState] = useState<ProductForm | null>(null);
+  const defaultFormState: ProductForm = {
+    sku: "",
+    id: id,
+    name: "",
+    brand: 0,
+    category: 0,
+    sub_category: 0,
+    barcode: "",
+    color: "",
+    size: 0,
+    hsn: 0,
+    fabricIds: [],
+    tagIds: [],
+    unit_of_measure: "",
+    classification: 0,
+    material: "",
+    weight: 0,
+    height_dimension: 0,
+    width_dimension: 0,
+    length_dimesnion: 0,
+    image_url: "",
+    calculated_mrp: 0,
+    mrp: 0,
+    landing_price: 0,
+    cogs: 0,
+    cost_price: 0,
+    base_cost: 0,
+    description: "",
+    remark: "",
+  };
+
+  const [formState, setFormState] = useState<ProductForm>(defaultFormState);
   const [categories, setCategories] = useState([]);
   const [subCategories, setSubCategories] = useState([]);
   const [brands, setBrands] = useState([]);
@@ -108,6 +141,7 @@ export default function ProductViewPage() {
     { name: "barcode", label: "Barcode", type: "text" },
     { name: "color", label: "Color", type: "text" },
     { name: "calcauated_mrp", label: "Calcauated Mrp", type: "number" },
+    { name: "mrp", label: "Mrp", type: "number" },
     { name: "landing_price", label: "Langing Price", type: "number" },
     { name: "cogs", label: "Cogs", type: "number" },
     { name: "cost_price", label: "Cost Price", type: "number" },
@@ -134,12 +168,14 @@ export default function ProductViewPage() {
     (c: any) => c.id === product?.classification,
   );
 
-  const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
+  // as we have shopify urls and not local endpoints
+  // const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
+  const getFullImageUrl = (path: string) => `${path}`;
   const imageUrls = product?.image_url
     ? product.image_url
-        .split(",")
-        .filter((path: string) => path.trim() !== "")
-        .map((path: string) => getFullImageUrl(path.trim()))
+      .split(",")
+      .filter((path: string) => path.trim() !== "")
+      .map((path: string) => getFullImageUrl(path.trim()))
     : [];
 
   const loadDropdowns = async () => {
@@ -205,7 +241,6 @@ export default function ProductViewPage() {
   };
   useEffect(() => {
     if (!id) return;
-
     ProductsService.getProductGet(Number(id))
       .then(async (data) => {
         if (!data) return router.replace("/404");
@@ -249,19 +284,25 @@ export default function ProductViewPage() {
 
   const handleSave = async () => {
     try {
-      // Validate form state before saving
-      productSchema.parse(formState); // This will throw if invalid
-
-      const updated = await ProductsService.patchProductEdit({
+      // Validate current form state before saving
+      const parsedForm = productSchema.parse({
         ...formState,
         fabricIds: selectedFabrics,
         tagIds: selectedTags,
       });
+      // Send to backend
+      const updated = await ProductsService.patchProductEdit(parsedForm);
+      // Update product display and form state with fully populated structure
       setProduct(updated);
+
+      // Merge updated with defaultFormState to avoid any undefined/null issues
       setFormState(updated);
-      // Reload fabrics after update
+
+      // Reload related data
       await loadProductFabrics(id);
       await loadProductTags(id);
+
+      // Exit edit mode
       setIsEditing(false);
       toast.success("Product updated successfully");
     } catch (err: any) {
@@ -269,7 +310,6 @@ export default function ProductViewPage() {
       toast.error(err.message || "Failed to save product");
     }
   };
-
   const handleDelete = async () => {
     try {
       await ProductsService.deleteProductDelete({ id: id });
@@ -281,7 +321,38 @@ export default function ProductViewPage() {
     }
   };
 
-  if (loading) return <div className="p-6">Loading...</div>;
+  if (loading) {
+    return (
+      <div className="p-6 space-y-6">
+        <div className="flex justify-between items-center">
+          <Skeleton className="h-8 w-32" />
+          <div className="flex gap-2">
+            <Skeleton className="h-8 w-20" />
+            <Skeleton className="h-8 w-20" />
+          </div>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <Skeleton className="h-6 w-48" />
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="grid grid-cols-2 gap-4">
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-10 w-full" />
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+
+        <div className="flex gap-4">
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-8 w-24" />
+        </div>
+      </div>
+    );
+  }
   if (!product || !formState) return null;
 
   // Prepare fabric options for MultiSelect

@@ -10,6 +10,7 @@ from core.apis.product.image import product_image_resources
 from core.apis.product.fabric import product_fabric_resources
 from core.apis.product.classification import product_classification_resources
 from core.apis.product.tag import product_tag_resources
+from core.apis.product.barcode import product_barcode_resources
 
 ALL_API_ROUTES = [
     (user_resources, "/user"),
@@ -24,4 +25,5 @@ ALL_API_ROUTES = [
     (product_fabric_resources, "/product/fabric"),
     (product_tag_resources, "/product/tag"),
     (product_classification_resources, "/product/classification"),
+    (product_barcode_resources, "/product/barcode")
 ]
