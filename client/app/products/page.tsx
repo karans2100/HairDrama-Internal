@@ -45,6 +45,7 @@ import {
   ProductClassificationsService,
   ProductFabricsService,
 } from "@/middleware";
+import { BulkUploadDialog, UploadFileDialog } from "@/components/ui/bulk-upload"
 import { Product } from "@/middleware";
 import { ProductBrand } from "@/middleware/models/ProductBrand";
 import { ProductSize } from "@/middleware/models/ProductSize";
@@ -73,7 +74,7 @@ const ProductSchema = z.object({
   barcode: z.string().min(1, "Barcode is required"),
   color: z.string().min(1, "Color is required"),
   size: z.number().min(1, "Size is required"),
-  hsnCode: z.number().min(1, "HSN code is required"),
+  hsn: z.number().min(1, "HSN code is required"),
   fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
   tagIds: z.array(z.number()).min(1, "At least one tag is required"),
   unit_of_measure: z.string().optional(),
@@ -85,6 +86,7 @@ const ProductSchema = z.object({
   length_dimesnion: z.number().optional(),
   image_url: z.string().optional(),
   calculated_mrp: z.number().optional(),
+  mrp: z.number().min(0, "Mrp is required"),
   landing_price: z.number().optional(),
   cogs: z.number().optional(),
   base_cost: z.number().optional(),
@@ -96,7 +98,7 @@ export default function ProductsPage() {
   const router = useRouter();
   const validationToken = useStore((state) => state.validationToken);
   const searchTerm = useSearchStore((state) => state.searchTerm);
-
+  const [UploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [noProducts, setNoProducts] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -120,6 +122,7 @@ export default function ProductsPage() {
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
   const [tags, setTags] = useState<ProductTag[]>([]);
   const numericFields = [
+    "mrp",
     "weight",
     "height_dimension",
     "width_dimension",
@@ -135,7 +138,7 @@ export default function ProductsPage() {
     "category",
     "sub_category",
     "size",
-    "hsnCode",
+    "hsn",
     "classification",
   ];
   const otherFields = [
@@ -158,7 +161,7 @@ export default function ProductsPage() {
     category: 0,
     sub_category: null,
     size: 0,
-    hsnCode: 0,
+    hsn: 0,
     classification: 0,
     fabricIds: [],
     tagIds: [],
@@ -167,7 +170,10 @@ export default function ProductsPage() {
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const productIdRef = useRef<number | null | undefined>(null);
-  const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
+
+  // as we have shopify urls and not local endpoints
+  // const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
+  const getFullImageUrl = (path: string) => `${path}`;
 
   const loadData = async () => {
     setIsLoading(true);
@@ -197,7 +203,21 @@ export default function ProductsPage() {
     }
   };
 
+  const handleFileUpload = async (file: File) => {
+    try {
+      const res = await ProductsService.postProductBulkImport(file);
+      console.log(res)
+      toast.success("Products were imported successfully");
+
+      await loadData();
+    } catch (error) {
+      console.error(error);
+      toast.error("Failed to import products");
+    }
+  };
+
   const handleSaveProduct = async () => {
+    console.log("form: ", formState)
     const result = ProductSchema.safeParse(formState);
     if (!result.success) {
       toast.error(result.error.errors[0].message);
@@ -234,7 +254,7 @@ export default function ProductsPage() {
         category: 0,
         sub_category: null,
         size: 0,
-        hsnCode: 0,
+        hsn: 0,
         classification: 0,
         fabricIds: [],
         tagIds: [],
@@ -367,7 +387,7 @@ export default function ProductsPage() {
               SKU: {product.sku}
             </p>
             <p className="text-sm md:text-base font-bold">
-              ₹{product.calculated_mrp}
+              ₹{product.mrp}
             </p>
           </CardContent>
         </Card>
@@ -413,7 +433,7 @@ export default function ProductsPage() {
               </TableRow>
             ) : (
               filteredProducts.map((product) => (
-                <TbleRow
+                <TableRow
                   key={product.id}
                   className="cursor-pointer hover:bg-muted/50"
                   onClick={() => product.id && handleViewProduct(product.id)}
@@ -423,7 +443,7 @@ export default function ProductsPage() {
                   <TableCell>{getCategoryName(product.category)}</TableCell>
                   <TableCell>{getBrandName(product.brand)}</TableCell>
                   <TableCell className="text-right">
-                    ₹{product.calculated_mrp}
+                    ₹ {product.mrp}
                   </TableCell>
                 </TableRow>
               ))
@@ -463,301 +483,305 @@ export default function ProductsPage() {
               />
             </div>
           </div>
+          <div className="flex items-center gap-2">
+            <Button onClick={() => setUploadDialogOpen(true)}>Open Upload Dialog</Button>
+            <UploadFileDialog onUpload={handleFileUpload} open={UploadDialogOpen} setOpen={setUploadDialogOpen} />
 
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button>Create Product</Button>
-            </DialogTrigger>
-            <DialogContent
-              aria-describedby=""
-              className="max-w-full sm:max-w-[90vw] md:max-w-5xl p-0 h-[90vh] md:h-auto"
-            >
-              <div className="border-b px-4 md:px-6 py-3 md:py-4 flex items-center justify-between">
-                <DialogTitle className="text-base md:text-lg font-semibold">
-                  Create New Product
-                </DialogTitle>
-              </div>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+              <DialogTrigger asChild>
+                <Button>Create Product</Button>
+              </DialogTrigger>
+              <DialogContent
+                aria-describedby=""
+                className="max-w-full sm:max-w-[90vw] md:max-w-5xl p-0 h-[90vh] md:h-auto"
+              >
+                <div className="border-b px-4 md:px-6 py-3 md:py-4 flex items-center justify-between">
+                  <DialogTitle className="text-base md:text-lg font-semibold">
+                    Create New Product
+                  </DialogTitle>
+                </div>
 
-              <div className="overflow-y-auto max-h-[calc(90vh-8rem)] md:max-h-[70vh]">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="col-span-1 md:col-span-2 px-4 md:px-6 py-4 space-y-4">
-                    {/* Basic fields in a responsive grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {otherFields.map((field) => (
-                        <div className="space-y-2" key={field}>
-                          <Label htmlFor={field}>
-                            {field
-                              .replace(/_/g, " ")
-                              .replace(/\b\w/g, (l) => l.toUpperCase())}
-                          </Label>
-                          <Input
-                            id={field}
-                            value={formState[field] ?? ""}
-                            onChange={(e) =>
-                              handleFormChange(field, e.target.value)
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    {/* numericFields in a responsive grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {numericFields.map((field) => (
-                        <div className="space-y-2" key={field}>
-                          <Label htmlFor={field}>
-                            {field
-                              .replace(/_/g, " ")
-                              .replace(/\b\w/g, (l) => l.toUpperCase())}
-                          </Label>
-                          <Input
-                            id={field}
-                            type="number"
-                            value={formState[field] ?? 0}
-                            onChange={(e) =>
-                              handleFormChange(field, e.target.value)
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                    {/* textbox fields */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      {textboxFields.map((field) => (
-                        <div className="space-y-2" key={field}>
-                          <Label htmlFor={field}>
-                            {field
-                              .replace(/_/g, " ")
-                              .replace(/\b\w/g, (l) => l.toUpperCase())}
-                          </Label>
-                          <Textarea
-                            id={field}
-                            value={formState[field] ?? ""}
-                            onChange={(e) =>
-                              handleFormChange(field, e.target.value)
-                            }
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="col-span-1 px-4 md:px-6 py-4 md:border-l space-y-4">
-                    <div className="space-y-4">
-                      {imagePreviews.length > 0 ? (
-                        <div className="relative w-full">
-                          <Carousel>
-                            <CarouselContent>
-                              {imagePreviews.map((preview, index) => (
-                                <CarouselItem key={index} className="relative">
-                                  <div className="h-40 rounded-xl flex items-center justify-center">
-                                    <img
-                                      src={preview}
-                                      alt={`Preview ${index + 1}`}
-                                      className="object-contain h-full w-full rounded-xl"
-                                    />
-                                  </div>
-                                </CarouselItem>
-                              ))}
-                            </CarouselContent>
-                            {imagePreviews.length > 1 && (
-                              <>
-                                <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2" />
-                                <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2" />
-                              </>
-                            )}
-                          </Carousel>
-                        </div>
-                      ) : (
-                        <div className="flex items-center justify-center h-48 bg-muted rounded-md">
-                          <p className="text-muted-foreground">
-                            No images available
-                          </p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Add a bit of spacing using pt-2 */}
-                    <div className="pt-2">
-                      <input
-                        type="file"
-                        id="imageInput"
-                        multiple
-                        accept="image/*"
-                        onChange={handleImageChange}
-                        className="hidden"
-                      />
-                      <label htmlFor="imageInput">
-                        <Button className="w-full" asChild>
-                          <div className="flex items-center gap-2">
-                            <ImagePlus size={16} />
-                            <span>Upload Images</span>
+                <div className="overflow-y-auto max-h-[calc(90vh-8rem)] md:max-h-[70vh]">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div className="col-span-1 md:col-span-2 px-4 md:px-6 py-4 space-y-4">
+                      {/* Basic fields in a responsive grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {otherFields.map((field) => (
+                          <div className="space-y-2" key={field}>
+                            <Label htmlFor={field}>
+                              {field
+                                .replace(/_/g, " ")
+                                .replace(/\b\w/g, (l) => l.toUpperCase())}
+                            </Label>
+                            <Input
+                              id={field}
+                              value={formState[field] ?? ""}
+                              onChange={(e) =>
+                                handleFormChange(field, e.target.value)
+                              }
+                            />
                           </div>
-                        </Button>
-                      </label>
+                        ))}
+                      </div>
+                      {/* numericFields in a responsive grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {numericFields.map((field) => (
+                          <div className="space-y-2" key={field}>
+                            <Label htmlFor={field}>
+                              {field
+                                .replace(/_/g, " ")
+                                .replace(/\b\w/g, (l) => l.toUpperCase())}
+                            </Label>
+                            <Input
+                              id={field}
+                              type="number"
+                              value={formState[field] ?? 0}
+                              onChange={(e) =>
+                                handleFormChange(field, e.target.value)
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
+                      {/* textbox fields */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {textboxFields.map((field) => (
+                          <div className="space-y-2" key={field}>
+                            <Label htmlFor={field}>
+                              {field
+                                .replace(/_/g, " ")
+                                .replace(/\b\w/g, (l) => l.toUpperCase())}
+                            </Label>
+                            <Textarea
+                              id={field}
+                              value={formState[field] ?? ""}
+                              onChange={(e) =>
+                                handleFormChange(field, e.target.value)
+                              }
+                            />
+                          </div>
+                        ))}
+                      </div>
                     </div>
-                    <div className="space-y-4">
-                      <label>Tags</label>
-                      <MultiSelectTag
-                        selected={tags}
-                        onChange={(newTags) => {
-                          const values = newTags.map((item) =>
-                            Number(item.value),
-                          );
 
-                          setTags(newTags);
-                          handleFormChange("tagIds", values); // Update the form state with selected tags
-                        }}
-                        options={tags.map((tag) => ({
-                          value: tag.id,
-                          label: tag.name,
-                        }))}
-                      />
-                    </div>
-                    <div className="space-y-4">
-                      <Label>Fabrics</Label>
-                      <MultiSelect
-                        options={fabrics.map((f) => ({
-                          label: f.name,
-                          value: f.id.toString(),
-                        }))}
-                        selected={formState.fabricIds.map((id) => ({
-                          label: fabrics.find((f) => f.id === id)?.name || "",
-                          value: id.toString(),
-                        }))}
-                        onChange={(selectedOptions) =>
-                          setFormState((prev) => ({
-                            ...prev,
-                            fabricIds: selectedOptions.map((option) =>
-                              Number(option.value),
-                            ),
-                          }))
-                        }
-                        placeholder="Select fabrics..."
-                      />
-                      <div className="space-y-2">
-                        <Label>Category</Label>
-                        <Combobox
-                          options={categories.map((cat) => ({
-                            value: String(cat.id),
-                            label: cat.code,
-                          }))}
-                          value={
-                            formState.category ? String(formState.category) : ""
-                          }
-                          onChange={(value) =>
-                            handleFormChange("category", value)
-                          }
-                          placeholder="Select category"
-                          searchPlaceholder="Search categories..."
-                          widthClass="w-full"
-                        />
+                    <div className="col-span-1 px-4 md:px-6 py-4 md:border-l space-y-4">
+                      <div className="space-y-4">
+                        {imagePreviews.length > 0 ? (
+                          <div className="relative w-full">
+                            <Carousel>
+                              <CarouselContent>
+                                {imagePreviews.map((preview, index) => (
+                                  <CarouselItem key={index} className="relative">
+                                    <div className="h-40 rounded-xl flex items-center justify-center">
+                                      <img
+                                        src={preview}
+                                        alt={`Preview ${index + 1}`}
+                                        className="object-contain h-full w-full rounded-xl"
+                                      />
+                                    </div>
+                                  </CarouselItem>
+                                ))}
+                              </CarouselContent>
+                              {imagePreviews.length > 1 && (
+                                <>
+                                  <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2" />
+                                  <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2" />
+                                </>
+                              )}
+                            </Carousel>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center h-48 bg-muted rounded-md">
+                            <p className="text-muted-foreground">
+                              No images available
+                            </p>
+                          </div>
+                        )}
                       </div>
 
-                      <div className="space-y-2">
-                        <Label>Sub Category</Label>
-                        <Combobox
-                          options={subCategories.map((sub) => ({
-                            value: String(sub.id),
-                            label: sub.code,
-                          }))}
-                          value={
-                            formState.sub_category
-                              ? String(formState.sub_category)
-                              : ""
-                          }
-                          onChange={(value) =>
-                            handleFormChange("sub_category", value)
-                          }
-                          placeholder="Select sub category"
-                          searchPlaceholder="Search subcategories..."
-                          disabled={
-                            !formState.category || subCategories.length === 0
-                          }
-                          widthClass="w-full"
+                      {/* Add a bit of spacing using pt-2 */}
+                      <div className="pt-2">
+                        <input
+                          type="file"
+                          id="imageInput"
+                          multiple
+                          accept="image/*"
+                          onChange={handleImageChange}
+                          className="hidden"
                         />
+                        <label htmlFor="imageInput">
+                          <Button className="w-full" asChild>
+                            <div className="flex items-center gap-2">
+                              <ImagePlus size={16} />
+                              <span>Upload Images</span>
+                            </div>
+                          </Button>
+                        </label>
                       </div>
+                      <div className="space-y-4">
+                        <label>Tags</label>
+                        <MultiSelectTag
+                          selected={tags}
+                          onChange={(newTags) => {
+                            const values = newTags.map((item) =>
+                              Number(item.value),
+                            );
 
-                      <div className="space-y-2">
-                        <Label>Brand</Label>
-                        <Combobox
-                          options={brands.map((brand) => ({
-                            value: String(brand.id),
-                            label: brand.name,
+                            setTags(newTags);
+                            handleFormChange("tagIds", values); // Update the form state with selected tags
+                          }}
+                          options={tags.map((tag) => ({
+                            value: tag.id,
+                            label: tag.name,
                           }))}
-                          value={formState.brand ? String(formState.brand) : ""}
-                          onChange={(value) => handleFormChange("brand", value)}
-                          placeholder="Select brand"
-                          searchPlaceholder="Search brands..."
-                          widthClass="w-full"
                         />
                       </div>
+                      <div className="space-y-4">
+                        <Label>Fabrics</Label>
+                        <MultiSelect
+                          options={fabrics.map((f) => ({
+                            label: f.name,
+                            value: f.id.toString(),
+                          }))}
+                          selected={formState.fabricIds.map((id) => ({
+                            label: fabrics.find((f) => f.id === id)?.name || "",
+                            value: id.toString(),
+                          }))}
+                          onChange={(selectedOptions) =>
+                            setFormState((prev) => ({
+                              ...prev,
+                              fabricIds: selectedOptions.map((option) =>
+                                Number(option.value),
+                              ),
+                            }))
+                          }
+                          placeholder="Select fabrics..."
+                        />
+                        <div className="space-y-2">
+                          <Label>Category</Label>
+                          <Combobox
+                            options={categories.map((cat) => ({
+                              value: String(cat.id),
+                              label: cat.code,
+                            }))}
+                            value={
+                              formState.category ? String(formState.category) : ""
+                            }
+                            onChange={(value) =>
+                              handleFormChange("category", value)
+                            }
+                            placeholder="Select category"
+                            searchPlaceholder="Search categories..."
+                            widthClass="w-full"
+                          />
+                        </div>
 
-                      <div className="space-y-2">
-                        <Label>Size</Label>
-                        <Combobox
-                          options={sizes.map((size) => ({
-                            value: String(size.id),
-                            label: size.name,
-                          }))}
-                          value={formState.size ? String(formState.size) : ""}
-                          onChange={(value) => handleFormChange("size", value)}
-                          placeholder="Select size"
-                          searchPlaceholder="Search sizes..."
-                          widthClass="w-full"
-                        />
-                      </div>
+                        <div className="space-y-2">
+                          <Label>Sub Category</Label>
+                          <Combobox
+                            options={subCategories.map((sub) => ({
+                              value: String(sub.id),
+                              label: sub.code,
+                            }))}
+                            value={
+                              formState.sub_category
+                                ? String(formState.sub_category)
+                                : ""
+                            }
+                            onChange={(value) =>
+                              handleFormChange("sub_category", value)
+                            }
+                            placeholder="Select sub category"
+                            searchPlaceholder="Search subcategories..."
+                            disabled={
+                              !formState.category || subCategories.length === 0
+                            }
+                            widthClass="w-full"
+                          />
+                        </div>
 
-                      <div className="space-y-2">
-                        <Label>HSN</Label>
-                        <Combobox
-                          options={hsnCodes.map((hsn) => ({
-                            value: String(hsn.id),
-                            label: `${hsn.code} - ${hsn.tax}%`,
-                          }))}
-                          value={
-                            formState.hsnCode ? String(formState.hsnCode) : ""
-                          }
-                          onChange={(value) =>
-                            handleFormChange("hsnCode", value)
-                          }
-                          placeholder="Select HSN code"
-                          searchPlaceholder="Search HSN codes..."
-                          widthClass="w-full"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Classification</Label>
-                        <Combobox
-                          options={classification.map((cls) => ({
-                            value: String(cls.id),
-                            label: cls.name,
-                          }))}
-                          value={
-                            formState.classification
-                              ? String(formState.classification)
-                              : ""
-                          }
-                          onChange={(value) =>
-                            handleFormChange("classification", value)
-                          }
-                          placeholder="Select Classification"
-                          searchPlaceholder="Search Classification..."
-                          widthClass="w-full"
-                        />
+                        <div className="space-y-2">
+                          <Label>Brand</Label>
+                          <Combobox
+                            options={brands.map((brand) => ({
+                              value: String(brand.id),
+                              label: brand.name,
+                            }))}
+                            value={formState.brand ? String(formState.brand) : ""}
+                            onChange={(value) => handleFormChange("brand", value)}
+                            placeholder="Select brand"
+                            searchPlaceholder="Search brands..."
+                            widthClass="w-full"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label>Size</Label>
+                          <Combobox
+                            options={sizes.map((size) => ({
+                              value: String(size.id),
+                              label: size.name,
+                            }))}
+                            value={formState.size ? String(formState.size) : ""}
+                            onChange={(value) => handleFormChange("size", value)}
+                            placeholder="Select size"
+                            searchPlaceholder="Search sizes..."
+                            widthClass="w-full"
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label>HSN</Label>
+                          <Combobox
+                            options={hsnCodes.map((hsn) => ({
+                              value: String(hsn.id),
+                              label: `${hsn.code} - ${hsn.tax}%`,
+                            }))}
+                            value={
+                              formState.hsn ? String(formState.hsn) : ""
+                            }
+                            onChange={(value) =>
+                              handleFormChange("hsn", value)
+                            }
+                            placeholder="Select HSN code"
+                            searchPlaceholder="Search HSN codes..."
+                            widthClass="w-full"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Classification</Label>
+                          <Combobox
+                            options={classification.map((cls) => ({
+                              value: String(cls.id),
+                              label: cls.name,
+                            }))}
+                            value={
+                              formState.classification
+                                ? String(formState.classification)
+                                : ""
+                            }
+                            onChange={(value) =>
+                              handleFormChange("classification", value)
+                            }
+                            placeholder="Select Classification"
+                            searchPlaceholder="Search Classification..."
+                            widthClass="w-full"
+                          />
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
-              </div>
 
-              <DialogFooter className="px-4 md:px-6 py-3 md:py-4 border-t">
-                <Button variant="outline" onClick={() => setDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button onClick={handleSaveProduct}>Create</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+                <DialogFooter className="px-4 md:px-6 py-3 md:py-4 border-t">
+                  <Button variant="outline" onClick={() => setDialogOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSaveProduct}>Create</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
         </div>
 
         {isLoading ? (

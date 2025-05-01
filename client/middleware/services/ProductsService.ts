@@ -98,6 +98,7 @@ export class ProductsService {
     width_dimension?: number;
 
     calculated_mrp?: number;
+    mrp?: number;
     landing_price?: number;
     cogs?: number;
     cost_price?: number;
@@ -220,6 +221,14 @@ export class ProductsService {
      * The width dimension of the product.
      */
     width_dimension?: number;
+    calculated_mrp?: number;
+    mrp?: number;
+    landing_price?: number;
+    cogs?: number;
+    cost_price?: number;
+    base_cost?: number;
+    description?: string;
+    remark?: string;
   }): CancelablePromise<{
     message?: string;
   }> {
@@ -249,6 +258,19 @@ export class ProductsService {
     return __request(OpenAPI, {
       method: "GET",
       url: `/product/get?id=${id}`,
+      errors: {
+        403: `Product does not exist.`,
+        500: `Internal server error.`,
+      },
+    });
+  }
+  public static postProductBulkImport(file: File): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "POST",
+      url: `/product/import`,
+      formData: {
+        file: file, // This is the key - formData with 'file' property
+      },
       errors: {
         403: `Product does not exist.`,
         500: `Internal server error.`,

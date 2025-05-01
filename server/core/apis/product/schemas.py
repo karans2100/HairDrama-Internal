@@ -1,11 +1,10 @@
 from core import ma
-from core.models.product.product import Product
-from core.models.product.size import Size
 from core.models.product.brand import Brand
-from core.models.product.hsn import hsnCode
-from core.models.product.fabric import Fabric
 from core.models.product.classification import Classification
-from core.models.product.product import ProductTag
+from core.models.product.fabric import Fabric
+from core.models.product.hsn import hsnCode
+from core.models.product.product import Product, ProductTag
+from core.models.product.size import Size
 from core.models.product.tag import Tag
 
 
@@ -31,6 +30,7 @@ class ProductSchema(ma.SQLAlchemySchema):
     hsn = ma.auto_field()
     classification = ma.auto_field()
     calculated_mrp = ma.auto_field()
+    mrp = ma.auto_field()
     landing_price = ma.auto_field()
     cogs = ma.auto_field()
     cost_price = ma.auto_field()

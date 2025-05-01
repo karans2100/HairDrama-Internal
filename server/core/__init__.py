@@ -1,12 +1,13 @@
-from flask import Flask
-from flask_sqlalchemy import SQLAlchemy
-from flask_migrate import Migrate
-from flask_cors import CORS
-from flask_marshmallow import Marshmallow
-from flask_bcrypt import Bcrypt
-from dotenv import load_dotenv
 import os
 import urllib
+
+from dotenv import load_dotenv
+from flask import Flask
+from flask_bcrypt import Bcrypt
+from flask_cors import CORS
+from flask_marshmallow import Marshmallow
+from flask_migrate import Migrate
+from flask_sqlalchemy import SQLAlchemy
 
 # Load environment variables from .env file
 load_dotenv()
@@ -18,7 +19,7 @@ app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY")
 app.config["UPLOAD_FOLDER"] = os.getenv("UPLOAD_FOLDER")
 app.config["SQLALCHEMY_ECHO"] = False  # Set True for debugging SQL queries
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False  # Suppress warning
-
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16MB
 # MS SQL Server configuration
 db_user = os.getenv("MSSQL_USERNAME")
 db_pass = os.getenv("MSSQL_PASSWORD")
