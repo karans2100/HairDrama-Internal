@@ -13,7 +13,7 @@ def check_password(password: str, user_password_hash: str):
     return bcrypt.check_password_hash(user_password_hash, password)
 
 
-def role_required(required_role: list):
+def role_required(required_role: list[int]):
     """Decorator to restrict access based on user role."""
 
     def decorator(f):

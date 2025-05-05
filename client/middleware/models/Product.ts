@@ -74,6 +74,7 @@ export type Product = {
   length_dimesnion?: number;
 
   calculated_mrp?: number;
+  mrp?: number;
   landing_price?: number;
   cogs?: number;
   cost_price?: number;

@@ -1,13 +1,14 @@
 from core import db
-from core.models.user.user import User
-from .brand import Brand
 from core.libs import helpers
-from .size import Size
 from core.models.product.hsn import hsnCode
-from .category.sub_category import productSubCategory
-from .category.category import productCategory
-from .classification import Classification
+from core.models.user.user import User
 from sqlalchemy.ext.associationproxy import association_proxy
+
+from .brand import Brand
+from .category.category import productCategory
+from .category.sub_category import productSubCategory
+from .classification import Classification
+from .size import Size
 
 
 class ProductFabric(db.Model):
@@ -44,23 +45,24 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     sku = db.Column(db.String(50), unique=True, nullable=False)
     name = db.Column(db.String(300), nullable=False)
+    image_url = db.Column(db.String(5000), nullable=False)  # not null
+
     description = db.Column(db.String(1000), nullable=True)
     remark = db.Column(db.String(1000), nullable=True)
-    brand = db.Column(db.Integer, db.ForeignKey(Brand.id), nullable=False)
-    classification = db.Column(
-        db.Integer, db.ForeignKey(Classification.id), nullable=False
-    )
-    category = db.Column(db.Integer, db.ForeignKey(productCategory.id), nullable=False)
-    sub_category = db.Column(
-        db.Integer, db.ForeignKey(productSubCategory.id), nullable=False
-    )
-    barcode = db.Column(
-        db.String(13),
-        unique=True,
-        nullable=False,
-    )
-    # Many2many
 
+    brand = db.Column(db.Integer, db.ForeignKey(Brand.id), nullable=True)
+    classification = db.Column(
+        db.Integer, db.ForeignKey(Classification.id), nullable=True
+    )
+
+    category = db.Column(db.Integer, db.ForeignKey(productCategory.id), nullable=True)
+    sub_category = db.Column(
+        db.Integer, db.ForeignKey(productSubCategory.id), nullable=True
+    )
+
+    barcode = db.Column(db.String(20), unique=True, nullable=True)
+
+    # Many2many relationships remain unchanged
     fabric_links = db.relationship(
         "ProductFabric", back_populates="product", cascade="all, delete-orphan"
     )
@@ -71,33 +73,32 @@ class Product(db.Model):
     )
     tags = association_proxy("tag_links", "tag")
 
-    image_url = db.Column(
-        db.String(5000)
-    )  # comma seprated endpoints to all the image locations
-    color = db.Column(db.String(100), nullable=False)
-    size = db.Column(db.Integer, db.ForeignKey(Size.id), nullable=False)
-    hsn = db.Column(db.Integer, db.ForeignKey(hsnCode.id), nullable=False)
-    calculated_mrp = db.Column(db.Float, nullable=False)
-    landing_price = db.Column(db.Float, nullable=False)
-    cogs = db.Column(db.Float, nullable=False)
-    cost_price = db.Column(db.Float, nullable=False)
-    base_cost = db.Column(db.Float, nullable=False)
-    unit_of_measure = db.Column(db.String(100))
-    material = db.Column(db.String(255))
-    weight = db.Column(db.Float)
-    height_dimension = db.Column(db.Float)
-    width_dimension = db.Column(db.Float)
-    length_dimesnion = db.Column(db.Float)
+    color = db.Column(db.String(100), nullable=True)
+    size = db.Column(db.Integer, db.ForeignKey(Size.id), nullable=True)
+    hsn = db.Column(db.Integer, db.ForeignKey(hsnCode.id), nullable=True)
 
-    # for backend only
+    mrp = db.Column(db.Float, nullable=False)
+    calculated_mrp = db.Column(db.Float, nullable=True)
+    landing_price = db.Column(db.Float, nullable=True)
+    cogs = db.Column(db.Float, nullable=True)
+    cost_price = db.Column(db.Float, nullable=True)
+    base_cost = db.Column(db.Float, nullable=True)
+
+    unit_of_measure = db.Column(db.String(100), nullable=True)
+    material = db.Column(db.String(255), nullable=True)
+    weight = db.Column(db.Float, nullable=True)
+    height_dimension = db.Column(db.Float, nullable=True)
+    width_dimension = db.Column(db.Float, nullable=True)
+    length_dimesnion = db.Column(db.Float, nullable=True)
+
     created_at = db.Column(
         db.TIMESTAMP(timezone=True),
         default=helpers.get_utc_now,
-        nullable=False,
+        nullable=True,
         onupdate=helpers.get_utc_now,
     )
-    created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
-    updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
+    created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)
+    updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)
 
     @classmethod
     def get_by_id(cls, _id):

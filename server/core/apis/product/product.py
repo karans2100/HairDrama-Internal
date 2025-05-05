@@ -1,20 +1,16 @@
-from flask import Blueprint, request
+import pandas as pd
+from core import db
 from core.libs.exceptions import HDCoError
-from core.models.product.product import Product
-from core import db, app
+from core.libs.helpers import get_utc_now
 from core.libs.jwt import check_jwt
-from core.libs.user_helper import role_required
-from .schemas import product_schema, products_schema
 from core.libs.response import APIResponse
-from core.libs.exceptions import HDCoError
-from sqlalchemy import update
+from core.libs.user_helper import role_required
+from core.models.product.product import Product, ProductFabric, ProductTag
+from flask import Blueprint, request
+
+from .schemas import product_schema, products_schema
 
 product_resources = Blueprint("product_resources", __name__)
-
-
-from core.models.product.product import Product, ProductFabric, ProductTag
-from core.models.product.fabric import Fabric
-from core.models.product.tag import Tag
 
 
 @product_resources.route("/create", methods=["POST"], strict_slashes=False)
@@ -23,8 +19,20 @@ from core.models.product.tag import Tag
 def create(user_id, user_role):
     """Create a new product using the request."""
     payload = request.get_json()
-    barcode = payload["barcode"]
-    sku = payload["sku"]
+
+    # Required fields
+    sku = payload.get("sku")
+    barcode = payload.get("barcode")
+    name = payload.get("name")
+    image_url = payload.get("image_url", "")
+    mrp = payload.get("mrp")
+    print(
+        f"sku: {sku}, barcode: {barcode}, name:{name}, image_url:{image_url}, mrp:{mrp}"
+    )
+    if not sku or not name or not mrp:
+        return APIResponse.respond(
+            {"message": "sku, name, mrp, and image_url are required"}, 400
+        )
 
     if Product.get_by_barcode(barcode):
         return APIResponse.respond(
@@ -32,46 +40,38 @@ def create(user_id, user_role):
         )
     elif Product.get_by_sku(sku):
         return APIResponse.respond({"message": f"sku: {sku} already exists"}, 403)
-
     try:
+        # List of valid columns to dynamically set
+        model_fields = {
+            column.name
+            for column in Product.__table__.columns
+            if column.name not in ("id", "created_by", "updated_by", "created_at")
+        }
+
+        # Initialize product with required fields
         product = Product(
-            updated_by=user_id,
-            created_by=user_id,
             sku=sku,
-            name=payload["name"],
-            brand=payload["brand"],
-            category=payload["category"],
-            sub_category=payload["sub_category"],
-            classification=payload["classification"],
-            barcode=barcode,
-            image_url=payload.get("image_url", ""),
-            color=payload["color"],
-            size=payload["size"],
-            hsn=payload["hsnCode"],
-            calculated_mrp=payload["calculated_mrp"],
-            landing_price=payload["landing_price"],
-            cogs=payload["cogs"],
-            cost_price=payload["cost_price"],
-            base_cost=payload["base_cost"],
-            unit_of_measure=payload.get("unit_of_measure"),
-            material=payload.get("material"),
-            weight=payload.get("weight"),
-            height_dimension=payload.get("height_dimension"),
-            width_dimension=payload.get("width_dimension"),
-            length_dimesnion=payload.get("length_dimesnion"),
-            description=payload.get("description"),
-            remark=payload.get("remark"),
+            name=name,
+            mrp=mrp,
+            image_url=image_url,
+            created_by=user_id,
+            updated_by=user_id,
         )
 
-        db.session.add(product)
-        db.session.flush()  # Ensure `product.id` is available before adding M2M links
+        # Dynamically set all other allowed fields from payload
+        for key, value in payload.items():
+            if key in model_fields and hasattr(product, key):
+                setattr(product, key, value)
 
-        # Many-to-many: Fabrics
+        db.session.add(product)
+        db.session.flush()  # Ensure `product.id` is available before M2M inserts
+
+        # Handle Many-to-Many: Fabrics
         fabric_ids = payload.get("fabricIds", [])
         for fid in fabric_ids:
             db.session.add(ProductFabric(product_id=product.id, fabric_id=fid))
 
-        # Many-to-many: Tags
+        # Handle Many-to-Many: Tags
         tag_ids = payload.get("tagIds", [])
         for tid in tag_ids:
             db.session.add(ProductTag(product_id=product.id, tag_id=tid))
@@ -89,17 +89,44 @@ def create(user_id, user_role):
 def edit(user_id, user_role):
     """Edit an existing product, using id."""
     payload = request.get_json()
-    product_id = payload["id"]
-    if not Product.get_by_id(product_id):
-        return APIResponse.respond({"message": "Product does not exist"}, 403)
+    product_id = payload.get("id")
+    if not product_id:
+        return APIResponse.respond({"message": "Product ID is required"}, 400)
 
-    payload.pop("id")
+    product = Product.get_by_id(product_id)
+    if not product:
+        return APIResponse.respond({"message": "Product does not exist"}, 404)
+
+    payload.pop("id", None)
     payload["updated_by"] = user_id
+
+    # --- Step 1: Filter out only column fields ---
+    column_keys = {col.name for col in Product.__table__.columns}
+    column_data = {k: v for k, v in payload.items() if k in column_keys}
+
     try:
-        stmt = update(Product).where(Product.id == product_id).values(payload)
-        db.session.execute(stmt)
+        # --- Step 2: Update basic fields using ORM ---
+        for key, value in column_data.items():
+            setattr(product, key, value)
+
+        # --- Step 3: Handle relationships separately ---
+
+        # Fabrics (many-to-many via association table)
+        if "fabricIds" in payload:
+            from core.models.product.fabric import Fabric
+
+            fabrics = Fabric.query.filter(Fabric.id.in_(payload["fabricIds"])).all()
+            product.fabric_links = [ProductFabric(fabric=f) for f in fabrics]
+
+        if "tagIds" in payload:
+            from core.models.product.tag import Tag
+
+            tags = Tag.query.filter(Tag.id.in_(payload["tagIds"])).all()
+            product.tag_links = [ProductTag(tag=t) for t in tags]
+
         db.session.commit()
-        return APIResponse.respond({"message": "Product updated successfully"}, 200)
+        return APIResponse.respond(product_schema.dump(product), 200)
+
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
 
@@ -149,3 +176,84 @@ def list_products(user_id, user_role):
         return APIResponse.respond(products_schema.dump(products), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
+
+
+@product_resources.route("/import", methods=["POST"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def bulk_import_products(
+    user_id,
+    user_role,
+):
+    """bulk import products using xlsx or csv files"""
+    files = request.files
+    if "file" not in files:
+        return APIResponse.respond({"message": "no file was uploaded"}, 400)
+    file = files["file"]
+    try:
+        filename = file.filename.lower()
+        if filename.endswith(".xlsx"):
+            df = pd.read_excel(file)
+        elif filename.endswith(".csv"):
+            df = pd.read_csv(file)
+        else:
+            return APIResponse.respond({"message": "unsupported file format"}, 400)
+
+        # Check if all required columns exist
+        required_columns = ["SKU", "Title", "Image Src", "MRP", "Barcode"]
+        if not all(col in df.columns for col in required_columns):
+            return APIResponse.respond(
+                {
+                    "message": "Missing required columns. Please ensure all required columns are present."
+                },
+                400,
+            )
+
+        # Filter only the columns we need
+        df = df[required_columns]
+
+        # Drop rows with NaN values
+        df = df.dropna()
+        total_rows = len(df)
+        print(f"Processing {total_rows} valid products")
+
+        # Process in batches to avoid SQL Server limitations
+        BATCH_SIZE = 100  # Adjust based on your needs
+        imported_count = 0
+
+        for i in range(0, total_rows, BATCH_SIZE):
+            batch_df = df.iloc[i : i + BATCH_SIZE]
+            batch_products = batch_df.to_dict("records")
+
+            # Map DataFrame columns to database columns for this batch
+            mapped_batch = []
+            for record in batch_products:
+                mapped_batch.append(
+                    {
+                        "sku": record["SKU"],
+                        "name": record["Title"],
+                        "image_url": record["Image Src"],
+                        "mrp": float(record["MRP"]),
+                        "barcode": str(record["Barcode"]),
+                        "created_by": user_id,
+                        "updated_by": user_id,
+                        "created_at": get_utc_now(),
+                    }
+                )
+
+            # Execute bulk insert for this batch
+            db.session.execute(db.insert(Product).values(mapped_batch))
+            db.session.commit()
+
+            imported_count += len(mapped_batch)
+            print(f"Imported {imported_count}/{total_rows} products")
+
+        return APIResponse.respond(
+            {"message": f"Successfully imported {imported_count} products"}, 200
+        )
+
+    except Exception as e:
+        db.session.rollback()
+        print(f"Error during import: {str(e)}")
+        HDCoError.server_error(rollback_db=True, error=e)
+        return APIResponse.respond({"message": f"Error processing file: {str(e)}"}, 500)
