@@ -6,12 +6,16 @@ services:
       dockerfile: Dockerfile
     container_name: flask-backend
     ports:
-      - "8000:8000"
+      - "8000"
     environment:
       - FLASK_ENV=production
       - FLASK_SECRET_KEY=HFnUN7O3kJHwDAjPuUYoZ-P3L_8yKAsgYiwz_eNT6ZQ=
       - UPLOAD_FOLDER=uploads
-
+      - MSSQL_USERNAME=SA
+      - MSSQL_PASSWORD=YourStrong@Passw0rd
+      - MSSQL_SERVER=mssql:1433
+      - MSSQL_DATABASE=HairDramaInternal
+      - MSSQL_DRIVER=ODBC Driver 18 for SQL Server
     networks:
       - app-network
 
@@ -29,7 +33,7 @@ services:
       - app-network
     depends_on:
       - backend
-# Networks
+
 networks:
   app-network:
     driver: bridge

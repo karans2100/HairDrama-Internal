@@ -1,27 +1,43 @@
-# Use an official Python runtime as a parent image
+# Use official Python base image
 FROM python:3.13-slim-bookworm
 
-# Set environment variables for Flask and Gunicorn
-ENV FLASK_APP=app.py
+# Set environment variables for Flask
+ENV FLASK_APP=core/server.py
 ENV FLASK_ENV=production
 
-# Install system dependencies
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends gcc libpq-dev && \
-    rm -rf /var/lib/apt/lists/*
+# Install Microsoft SQL Server ODBC driver 18 dependencies
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    curl \
+    gnupg \
+    apt-transport-https \
+    unixodbc \
+    unixodbc-dev \
+    libpq-dev \
+    libssl-dev \
+    && curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - \
+    && curl https://packages.microsoft.com/config/debian/12/prod.list > /etc/apt/sources.list.d/mssql-release.list \
+    && apt-get update \
+    && ACCEPT_EULA=Y apt-get install -y --no-install-recommends \
+        msodbcsql18 \
+        mssql-tools18 \
+    && echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bashrc \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 
-# Set the working directory in the container
+# Set working directory
 WORKDIR /app
 
-# Copy the current directory contents into the container at /app
+# Copy project files
 COPY . /app/
 
-# Install Python dependencies from requirements.txt
+# Install Python packages
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Expose the port that Gunicorn will run on
+# Run database migration
+RUN python -m flask --app core/server.py db upgrade -d core/migration
+# Expose port for Gunicorn
 EXPOSE 8000
 
-# Command to run the Flask app with Gunicorn
-
+# Start the Flask app with Gunicorn
 CMD ["gunicorn", "-b", "0.0.0.0:8000", "-w", "4", "--worker-class", "gevent", "core.server:app"]
