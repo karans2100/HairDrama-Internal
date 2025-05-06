@@ -6,7 +6,8 @@ from core.libs.jwt import check_jwt
 from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
 from core.models.product.product import Product, ProductFabric, ProductTag
-from flask import Blueprint, request
+from flask import Blueprint, request, url_for
+from sqlalchemy import or_
 
 from .schemas import product_schema, products_schema
 
@@ -167,15 +168,95 @@ def get(user_id, user_role):
 @product_resources.route("/", methods=["GET"], strict_slashes=False)
 @check_jwt
 def list_products(user_id, user_role):
-    """List all products."""
+    """List all products with optional search and pagination."""
     try:
-        products = Product.get_all()
+        page = request.args.get("page", 1, type=int)
+        per_page = request.args.get("per_page", 10, type=int)
+        search_term = request.args.get("search", "", type=str).strip()
 
-        if not products:
-            return APIResponse.respond({"message": "no products in database"}, 204)
-        return APIResponse.respond(products_schema.dump(products), 200)
+        # Validation for page and per_page
+        if page < 1:
+            return APIResponse.respond(
+                {"message": "Page must be a positive integer."}, 400
+            )
+        if per_page < 1 or per_page > 100:
+            return APIResponse.respond(
+                {"message": "Per page must be between 1 and 100."}, 400
+            )
+
+        # Base query
+        products_query = Product.query.order_by(Product.id)
+
+        # Apply search filter if search term exists
+        if search_term:
+            products_query = products_query.filter(
+                or_(
+                    Product.name.ilike(f"%{search_term}%"),
+                    Product.sku.ilike(f"%{search_term}%"),
+                    # Add more fields as needed
+                )
+            )
+
+        # Paginate
+        paginated_products = products_query.paginate(
+            page=page, per_page=per_page, error_out=False
+        )
+
+        if not paginated_products.items:
+            return APIResponse.respond(
+                {
+                    "message": (
+                        "Page number exceeds available pages"
+                        if page > 1
+                        else "No products match the search term."
+                    )
+                },
+                404 if page > 1 else 204,
+            )
+
+        # Prepare response
+        # Deduplicate by product ID
+        unique_products = {
+            product.id: product for product in paginated_products.items
+        }.values()
+
+        # Prepare response
+        response = {
+            "products": products_schema.dump(unique_products),
+            "pagination": {
+                "total_items": paginated_products.total,
+                "total_pages": paginated_products.pages,
+                "current_page": page,
+                "per_page": per_page,
+                "has_next": paginated_products.has_next,
+                "has_prev": paginated_products.has_prev,
+            },
+        }
+
+        # Add pagination links
+        if paginated_products.has_next:
+            response["pagination"]["next_page"] = url_for(
+                "product_resources.list_products",
+                page=page + 1,
+                per_page=per_page,
+                search=search_term,
+                _external=True,
+            )
+        if paginated_products.has_prev:
+            response["pagination"]["prev_page"] = url_for(
+                "product_resources.list_products",
+                page=page - 1,
+                per_page=per_page,
+                search=search_term,
+                _external=True,
+            )
+
+        return APIResponse.respond(response, 200)
+
     except Exception as e:
+        # Log specific error
         HDCoError.server_error(rollback_db=False, error=e)
+        return APIResponse.respond({"message": "Internal Server Error"}, 500)
 
 
 @product_resources.route("/import", methods=["POST"], strict_slashes=False)

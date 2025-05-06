@@ -185,6 +185,7 @@ def upgrade():
         sa.Column("sku", sa.String(length=50), nullable=False),
         sa.Column("name", sa.String(length=300), nullable=False),
         sa.Column("mrp", sa.Float, nullable=False),
+        sa.Column("cop", sa.Float, nullable=True),
         sa.Column("description", sa.String(length=1000), nullable=True),
         sa.Column("remark", sa.String(length=1000), nullable=True),
         sa.Column("brand", sa.Integer(), nullable=True),

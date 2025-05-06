@@ -10,15 +10,34 @@ export class ProductsService {
   /**
    * List all products.
    * <br/>
-   * @returns any A list of products.
+   * @returns any A paginated list of products.
    * @throws ApiError
    */
-  public static getProducts(): CancelablePromise<{
+  public static getProducts(
+    page: number = 1,
+    perPage: number = 10,
+    searchTerm?: string,
+  ): CancelablePromise<{
     products?: Array<Product>;
+    pagination?: {
+      total_items: number;
+      total_pages: number;
+      current_page: number;
+      per_page: number;
+      has_next: boolean;
+      has_prev: boolean;
+      next_page?: string;
+      prev_page?: string;
+    };
   }> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/product/",
+      query: {
+        page,
+        per_page: perPage,
+        ...(searchTerm ? { search: searchTerm } : {}), // Include search param if present
+      },
       errors: {
         500: `Internal server error.`,
       },
@@ -99,6 +118,7 @@ export class ProductsService {
 
     calculated_mrp?: number;
     mrp?: number;
+    cop?: number;
     landing_price?: number;
     cogs?: number;
     cost_price?: number;
@@ -223,6 +243,7 @@ export class ProductsService {
     width_dimension?: number;
     calculated_mrp?: number;
     mrp?: number;
+    cop?: number;
     landing_price?: number;
     cogs?: number;
     cost_price?: number;

@@ -88,6 +88,7 @@ class Product(db.Model):
     hsn = db.Column(db.Integer, db.ForeignKey(hsnCode.id), nullable=True)
 
     mrp = db.Column(db.Float, nullable=False)
+    cop = db.Column(db.Float, nullable=True)
     calculated_mrp = db.Column(db.Float, nullable=True)
     landing_price = db.Column(db.Float, nullable=True)
     cogs = db.Column(db.Float, nullable=True)

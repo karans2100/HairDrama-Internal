@@ -31,6 +31,7 @@ class ProductSchema(ma.SQLAlchemySchema):
     classification = ma.auto_field()
     calculated_mrp = ma.auto_field()
     mrp = ma.auto_field()
+    cop = ma.auto_field()
     landing_price = ma.auto_field()
     cogs = ma.auto_field()
     cost_price = ma.auto_field()

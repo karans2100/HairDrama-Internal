@@ -6,7 +6,6 @@ import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import {
   Dialog,
   DialogContent,
-  DialogTrigger,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -16,7 +15,7 @@ import {
   DropdownMenuItem,
 } from "@/components/ui/dropdown-menu";
 import { ThemeToggle } from "./ui/theme-toggle";
-import { Menu, Search, User, LogOut, KeyRound } from "lucide-react";
+import { Menu, Search, LogOut } from "lucide-react";
 import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import Link from "next/link";
@@ -201,13 +200,6 @@ export function Navigation() {
                   sideOffset={4}
                   className="min-w-[180px]" // Optional: match width for better alignment
                 >
-                  <DropdownMenuItem
-                    onClick={() => router.push("/reset-password")}
-                    className="cursor-pointer"
-                  >
-                    <KeyRound className="w-4 h-4 mr-2" />
-                    Reset Password
-                  </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setLogoutDialogOpen(true)}
                     className="cursor-pointer text-destructive"

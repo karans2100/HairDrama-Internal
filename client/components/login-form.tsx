@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useStore from "@/stores/authStore";
 import { toast } from "sonner";
 
@@ -20,8 +20,6 @@ export function LoginForm({
 }: React.ComponentProps<"div">) {
   const router = useRouter();
   const login = useStore((state) => state.login);
-  const error = useStore((state) => state.error);
-  const user = useStore((state) => state.user);
   const token = useStore((state) => state.token);
   const [isLoading, setIsLoading] = useState(false);
   const [authRequest, setAuthRequest] = useState({
@@ -29,31 +27,43 @@ export function LoginForm({
     password: "",
   });
 
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+
   useEffect(() => {
-    // If token exists, redirect to /products
     if (token) {
       router.push("/products");
     }
   }, [token, router]);
 
-  const handleInputChange = (e: any) => {
+  // Focus and sync autofill values
+  useEffect(() => {
+    emailRef.current?.focus();
+
+    // Wait for browser autofill
+    setTimeout(() => {
+      const email = emailRef.current?.value || "";
+      const password = passwordRef.current?.value || "";
+      if (email || password) {
+        setAuthRequest({ email, password });
+      }
+    }, 100);
+  }, []);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
     setAuthRequest((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (event: any) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsLoading(true);
 
     try {
-      // Call login (this updates the token in the store)
       await login(authRequest.email, authRequest.password);
-
-      // Then validate token & fetch user profile
       const isValid = await useStore.getState().validationToken();
       if (isValid) {
         router.push("/products");
-      } else {
       }
     } catch (err) {
       toast.error(`Login failed: ${err}`);
@@ -76,6 +86,7 @@ export function LoginForm({
                 <Label htmlFor="email">Email</Label>
                 <Input
                   id="email"
+                  ref={emailRef}
                   type="email"
                   name="email"
                   placeholder="m@hairdramacompany.com"
@@ -84,11 +95,10 @@ export function LoginForm({
                 />
               </div>
               <div className="grid gap-3">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                </div>
+                <Label htmlFor="password">Password</Label>
                 <Input
                   id="password"
+                  ref={passwordRef}
                   type="password"
                   name="password"
                   required
@@ -106,12 +116,6 @@ export function LoginForm({
                   {isLoading ? "Logging in..." : "Login"}
                 </Button>
               </div>
-              <a
-                href="/users/forgot-password"
-                className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-              >
-                Forgot your password?
-              </a>
             </div>
           </form>
         </CardContent>
