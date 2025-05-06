@@ -181,14 +181,12 @@ def list_products(user_id, user_role):
 @product_resources.route("/import", methods=["POST"], strict_slashes=False)
 @check_jwt
 @role_required([1])
-def bulk_import_products(
-    user_id,
-    user_role,
-):
-    """bulk import products using xlsx or csv files"""
+def bulk_import_products(user_id, user_role):
+    """Bulk import products using xlsx or csv files"""
     files = request.files
     if "file" not in files:
         return APIResponse.respond({"message": "no file was uploaded"}, 400)
+
     file = files["file"]
     try:
         filename = file.filename.lower()
@@ -199,7 +197,6 @@ def bulk_import_products(
         else:
             return APIResponse.respond({"message": "unsupported file format"}, 400)
 
-        # Check if all required columns exist
         required_columns = ["SKU", "Title", "Image Src", "MRP", "Barcode"]
         if not all(col in df.columns for col in required_columns):
             return APIResponse.respond(
@@ -209,47 +206,50 @@ def bulk_import_products(
                 400,
             )
 
-        # Filter only the columns we need
-        df = df[required_columns]
-
-        # Drop rows with NaN values
-        df = df.dropna()
+        df = df[required_columns].dropna()
         total_rows = len(df)
         print(f"Processing {total_rows} valid products")
 
-        # Process in batches to avoid SQL Server limitations
-        BATCH_SIZE = 100  # Adjust based on your needs
+        BATCH_SIZE = 100
         imported_count = 0
 
         for i in range(0, total_rows, BATCH_SIZE):
             batch_df = df.iloc[i : i + BATCH_SIZE]
             batch_products = batch_df.to_dict("records")
+            batch_skus = [record["SKU"] for record in batch_products]
 
-            # Map DataFrame columns to database columns for this batch
-            mapped_batch = []
-            for record in batch_products:
-                mapped_batch.append(
-                    {
-                        "sku": record["SKU"],
-                        "name": record["Title"],
-                        "image_url": record["Image Src"],
-                        "mrp": float(record["MRP"]),
-                        "barcode": str(record["Barcode"]),
-                        "created_by": user_id,
-                        "updated_by": user_id,
-                        "created_at": get_utc_now(),
-                    }
-                )
+            # Use new abstraction method to get existing SKUs
+            existing_skus = Product.get_existing_skus(batch_skus)
 
-            # Execute bulk insert for this batch
-            db.session.execute(db.insert(Product).values(mapped_batch))
-            db.session.commit()
+            # Only include new SKUs
+            new_records = [
+                record
+                for record in batch_products
+                if record["SKU"] not in existing_skus
+            ]
 
-            imported_count += len(mapped_batch)
-            print(f"Imported {imported_count}/{total_rows} products")
+            mapped_batch = [
+                {
+                    "sku": record["SKU"],
+                    "name": record["Title"],
+                    "image_url": record["Image Src"],
+                    "mrp": float(record["MRP"]),
+                    "barcode": str(record["Barcode"]),
+                    "created_by": user_id,
+                    "updated_by": user_id,
+                    "created_at": get_utc_now(),
+                }
+                for record in new_records
+            ]
+
+            if mapped_batch:
+                db.session.execute(db.insert(Product).values(mapped_batch))
+                db.session.commit()
+                imported_count += len(mapped_batch)
+                print(f"Imported {imported_count}/{total_rows} products")
 
         return APIResponse.respond(
-            {"message": f"Successfully imported {imported_count} products"}, 200
+            {"message": f"Successfully imported {imported_count} new products"}, 200
         )
 
     except Exception as e:

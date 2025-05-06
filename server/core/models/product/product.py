@@ -26,6 +26,11 @@ class ProductFabric(db.Model):
         """Retrieves the fabrics by its id."""
         return cls.query.filter(cls.product_id == product_id).all()
 
+    @classmethod
+    def get_by_fabric(cls, fabric_id):
+        """Retrives m2m relations with fabricid"""
+        return cls.query.filter(cls.fabric_id == fabric_id).all()
+
 
 class ProductTag(db.Model):
     __tablename__ = "product_tags"
@@ -38,6 +43,11 @@ class ProductTag(db.Model):
     product = db.relationship("Product", back_populates="tag_links")
     tag = db.relationship("Tag", back_populates="product_links")
 
+    @classmethod
+    def get_by_tags(cls, tag_id):
+        """Retrives m2m relations with fabricid"""
+        return cls.query.filter(cls.tag_id == tag_id).all()
+
 
 class Product(db.Model):
     __tablename__ = "products"
@@ -45,7 +55,7 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     sku = db.Column(db.String(50), unique=True, nullable=False)
     name = db.Column(db.String(300), nullable=False)
-    image_url = db.Column(db.String(5000), nullable=False)  # not null
+    image_url = db.Column(db.String(5000), nullable=True)  # not null
 
     description = db.Column(db.String(1000), nullable=True)
     remark = db.Column(db.String(1000), nullable=True)
@@ -125,3 +135,9 @@ class Product(db.Model):
         """Retrieves the product by the given query criterion."""
         db_query = db.session.query(cls)
         return db_query.filter(*criterion)
+
+    @classmethod
+    def get_existing_skus(cls, skus: list[str]) -> set[str]:
+        """Returns a set of existing SKUs from the provided list."""
+        results = db.session.query(cls.sku).filter(cls.sku.in_(skus)).all()
+        return set(sku for (sku,) in results)

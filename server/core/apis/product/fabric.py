@@ -1,15 +1,15 @@
-from flask import Blueprint, request
-from core.libs.response import APIResponse
-from core.libs.exceptions import HDCoError
-from core.models.product.fabric import Fabric
-from core.models.product.product import Product
-from core.models.product.product import ProductFabric
 from core import db
+from core.libs.exceptions import HDCoError
 from core.libs.jwt import check_jwt
+from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
-from .schemas import product_fabric_schema, product_fabrics_schema
-from sqlalchemy.orm import joinedload
+from core.models.product.fabric import Fabric
+from core.models.product.product import Product, ProductFabric
+from flask import Blueprint, request
 from sqlalchemy import update
+from sqlalchemy.orm import joinedload
+
+from .schemas import product_fabric_schema, product_fabrics_schema
 
 product_fabric_resources = Blueprint("product_fabric_resources", __name__)
 
@@ -74,13 +74,6 @@ def delete(user_id, user_role):
     product_fabric_id = request.get_json()["id"]
     fabric = Fabric.get_by_id(product_fabric_id)
     # TODO check wheather a product has this fabric if yes return error
-    # if productSubCategory.get_by_category(category_id=product_fabric_id):
-    #     return APIResponse.respond(
-    #         {
-    #             "message": f"product category: {fabric.code} has sub categories, remove them before deleting the category"
-    #         },
-    #         403,
-    #     )
     try:
         if not fabric:
             return APIResponse.respond({"message": "Fabric does not exist"}, 403)

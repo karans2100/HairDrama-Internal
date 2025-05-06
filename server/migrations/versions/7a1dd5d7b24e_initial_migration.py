@@ -192,7 +192,7 @@ def upgrade():
         sa.Column("category", sa.Integer(), nullable=True),
         sa.Column("sub_category", sa.Integer(), nullable=True),
         sa.Column("barcode", sa.String(length=20), nullable=False),
-        sa.Column("image_url", sa.String(length=5000), nullable=False),
+        sa.Column("image_url", sa.String(length=5000), nullable=True),
         sa.Column("color", sa.String(length=100), nullable=True),
         sa.Column("size", sa.Integer(), nullable=True),
         sa.Column("hsn", sa.Integer(), nullable=True),
@@ -285,7 +285,9 @@ def upgrade():
     )
     # ### end Alembic commands ###
     # Insert roles
-    op.execute("INSERT INTO \"userRole\" (role) VALUES ('admin')")
+    op.execute(
+        "INSERT INTO \"userRole\" (role) VALUES ('admin'),('manager'),('user'),('warehouse')"
+    )
 
     # Insert admin user (replace password with a secure hash)
     op.execute(

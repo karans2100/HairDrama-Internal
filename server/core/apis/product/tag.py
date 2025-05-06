@@ -1,18 +1,15 @@
-from flask import Blueprint, request
-from core.libs.response import APIResponse
-from core.libs.exceptions import HDCoError
-from core.models.product.tag import Tag
-from core.models.product.product import Product, ProductTag
 from core import db
+from core.libs.exceptions import HDCoError
 from core.libs.jwt import check_jwt
+from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
-from .schemas import (
-    tag_schema,
-    tags_schema,
-    product_schema,
-)
-from sqlalchemy.orm import joinedload
+from core.models.product.product import Product, ProductTag
+from core.models.product.tag import Tag
+from flask import Blueprint, request
 from sqlalchemy import update
+from sqlalchemy.orm import joinedload
+
+from .schemas import tag_schema, tags_schema
 
 product_tag_resources = Blueprint("product_tag_resources", __name__)
 
@@ -70,13 +67,6 @@ def delete(user_id, user_role):
     product_tag_id = request.get_json()["id"]
     tag = tag.get_by_id(product_tag_id)
     # TODO check wheather a product has this tag if yes return error
-    # if productSubCategory.get_by_category(category_id=product_tag_id):
-    #     return APIResponse.respond(
-    #         {
-    #             "message": f"product category: {tag.code} has sub categories, remove them before deleting the category"
-    #         },
-    #         403,
-    #     )
     try:
         if not tag:
             return APIResponse.respond({"message": "tag does not exist"}, 403)

@@ -1,6 +1,7 @@
 from core import db
 from core.libs import helpers
 
+
 class Fabric(db.Model):
     __tablename__ = "fabrics"
 
@@ -10,7 +11,7 @@ class Fabric(db.Model):
     code = db.Column(db.String(255), nullable=False, unique=True)
     description = db.Column(db.String(1000), nullable=False)
     created_at = db.Column(
-        db.DateTime,                                    
+        db.DateTime,
         default=helpers.get_utc_now,
         nullable=False,
         onupdate=helpers.get_utc_now,
