@@ -1,5 +1,4 @@
 services:
-  # Flask Backend
   backend:
     build:
       context: ./server
@@ -12,14 +11,13 @@ services:
       - FLASK_SECRET_KEY=HFnUN7O3kJHwDAjPuUYoZ-P3L_8yKAsgYiwz_eNT6ZQ=
       - UPLOAD_FOLDER=uploads
       - MSSQL_USERNAME=SA
-      - MSSQL_PASSWORD=YourStrong@Passw0rd
-      - MSSQL_SERVER=mssql:1433
+      - MSSQL_PASSWORD=manan@123
+      - MSSQL_SERVER=host.docker.internal
       - MSSQL_DATABASE=HairDramaInternal
       - MSSQL_DRIVER=ODBC Driver 18 for SQL Server
     networks:
       - app-network
 
-  # Next.js Frontend
   frontend:
     build:
       context: ./client

@@ -1,7 +1,7 @@
-from flask import jsonify
 from core import app, db
-from core.libs import helpers
 from core.apis import ALL_API_ROUTES
+from core.libs import helpers
+from flask import jsonify, request
 
 # Register all routes
 for blueprint, url_prefix in ALL_API_ROUTES:
@@ -11,4 +11,10 @@ for blueprint, url_prefix in ALL_API_ROUTES:
 @app.route("/", methods=["GET"])
 def ready():
     """Health check endpoint."""
-    return jsonify({"status": "ready", "time": helpers.get_utc_now()})
+    return jsonify(
+        {
+            "status": "ready",
+            "time": helpers.get_utc_now(),
+            "ip": f"{request.remote_addr}",
+        }
+    )
