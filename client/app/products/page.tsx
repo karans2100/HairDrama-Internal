@@ -522,7 +522,7 @@ export default function ProductsPage() {
               </Button>
             )}
             <Button onClick={() => setUploadDialogOpen(true)}>
-              Open Upload Dialog
+              Bulk Upload
             </Button>
             <UploadFileDialog
               onUpload={handleFileUpload}

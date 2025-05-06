@@ -15,15 +15,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     unixodbc-dev \
     libpq-dev \
     libssl-dev \
-    && curl https://packages.microsoft.com/keys/microsoft.asc | apt-key add - \
-    && curl https://packages.microsoft.com/config/debian/12/prod.list > /etc/apt/sources.list.d/mssql-release.list \
-    && apt-get update \
-    && ACCEPT_EULA=Y apt-get install -y --no-install-recommends \
+    wget \
+    ca-certificates && \
+    # Add Microsoft's GPG key securely
+    curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /usr/share/keyrings/microsoft-archive-keyring.gpg && \
+    echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-archive-keyring.gpg] https://packages.microsoft.com/debian/12/prod bookworm main" > /etc/apt/sources.list.d/mssql-release.list && \
+    apt-get update && \
+    ACCEPT_EULA=Y apt-get install -y --no-install-recommends \
         msodbcsql18 \
-        mssql-tools18 \
-    && echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bashrc \
-    && apt-get clean \
-    && rm -rf /var/lib/apt/lists/*
+        mssql-tools18 && \
+    echo 'export PATH="$PATH:/opt/mssql-tools18/bin"' >> ~/.bashrc && \
+    apt-get clean && \
+    rm -rf /var/lib/apt/lists/*
 
 # Set working directory
 WORKDIR /app
@@ -35,7 +38,7 @@ COPY . /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Run database migration
-RUN python -m flask --app core/server.py db upgrade -d core/migration
+# RUN python -m flask --app core/server.py db upgrade -d core/migration
 # Expose port for Gunicorn
 EXPOSE 8000
 

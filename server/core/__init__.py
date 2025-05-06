@@ -33,7 +33,7 @@ params = urllib.parse.quote_plus(
     f"UID={db_user};PWD={db_pass};TrustServerCertificate=yes"
 )
 app.config["SQLALCHEMY_DATABASE_URI"] = f"mssql+pyodbc:///?odbc_connect={params}"
-print(app.config["SQLALCHEMY_DATABASE_URI"])
+
 # Initialize extensions
 CORS(app)
 ma = Marshmallow(app)

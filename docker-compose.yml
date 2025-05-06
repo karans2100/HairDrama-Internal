@@ -5,7 +5,7 @@ services:
       dockerfile: Dockerfile
     container_name: flask-backend
     ports:
-      - "8000"
+      - "8000:8000"
     environment:
       - FLASK_ENV=production
       - FLASK_SECRET_KEY=HFnUN7O3kJHwDAjPuUYoZ-P3L_8yKAsgYiwz_eNT6ZQ=

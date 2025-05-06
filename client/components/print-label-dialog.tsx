@@ -182,7 +182,6 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
                   </TableCell>
                   <TableCell>
                     <Select
-                      defaultValue="general"
                       value={barcodeTypes[index]}
                       onValueChange={(value) => {
                         const updated = [...barcodeTypes];
