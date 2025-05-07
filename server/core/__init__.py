@@ -20,19 +20,37 @@ app.config["UPLOAD_FOLDER"] = os.getenv("UPLOAD_FOLDER")
 app.config["SQLALCHEMY_ECHO"] = False  # Set True for debugging SQL queries
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False  # Suppress warning
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16MB
-# MS SQL Server configuration
-db_user = os.getenv("MSSQL_USERNAME")
-db_pass = os.getenv("MSSQL_PASSWORD")
-db_server = os.getenv("MSSQL_SERVER")
-db_name = os.getenv("MSSQL_DATABASE")
-db_driver = os.getenv("MSSQL_DRIVER", "ODBC Driver 17 for SQL Server")
 
-# Build the connection string with TrustServerCertificate
-params = urllib.parse.quote_plus(
-    f"DRIVER={db_driver};SERVER={db_server};DATABASE={db_name};"
-    f"UID={db_user};PWD={db_pass};TrustServerCertificate=yes"
-)
-app.config["SQLALCHEMY_DATABASE_URI"] = f"mssql+pyodbc:///?odbc_connect={params}"
+db_variant = os.getenv("DB_VARIANT").lower()
+
+if db_variant == "mssql":
+    # MSSQL config
+    db_user = os.getenv("DB_USERNAME")
+    db_pass = os.getenv("DB_PASSWORD")
+    db_server = os.getenv("DB_HOST")
+    db_name = os.getenv("DB_DATABASE")
+    db_driver = os.getenv("MSSQL_DRIVER", "ODBC Driver 17 for SQL Server")
+
+    params = urllib.parse.quote_plus(
+        f"DRIVER={db_driver};SERVER={db_server};DATABASE={db_name};"
+        f"UID={db_user};PWD={db_pass};TrustServerCertificate=yes"
+    )
+    app.config["SQLALCHEMY_DATABASE_URI"] = f"mssql+pyodbc:///?odbc_connect={params}"
+
+elif db_variant == "postgres":
+    # PostgreSQL config
+    pg_user = os.getenv("PG_USER")
+    pg_pass = os.getenv("PG_PASSWORD")
+    pg_host = os.getenv("PG_HOST")
+    pg_db = os.getenv("PG_DATABASE")
+    pg_port = os.getenv("PG_PORT", "5432")
+
+    app.config["SQLALCHEMY_DATABASE_URI"] = (
+        f"postgresql://{pg_user}:{pg_pass}@{pg_host}:{pg_port}/{pg_db}"
+    )
+
+else:
+    raise ValueError("Unsupported DB_VARIANT. Use 'mssql' or 'postgres'.")
 
 # Initialize extensions
 CORS(app)
