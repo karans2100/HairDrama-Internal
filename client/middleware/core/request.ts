@@ -11,7 +11,7 @@ import type { OpenAPIConfig } from "./OpenAPI";
 import tokenService from "../services/TokenService";
 
 export const isDefined = <T>(
-  value: T | null | undefined
+  value: T | null | undefined,
 ): value is Exclude<T, null | undefined> => {
   return value !== undefined && value !== null;
 };
@@ -106,7 +106,7 @@ const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
 };
 
 export const getFormData = (
-  options: ApiRequestOptions
+  options: ApiRequestOptions,
 ): FormData | undefined => {
   if (options.formData) {
     const formData = new FormData();
@@ -138,7 +138,7 @@ type Resolver<T> = (options: ApiRequestOptions) => Promise<T>;
 
 export const resolve = async <T>(
   options: ApiRequestOptions,
-  resolver?: T | Resolver<T>
+  resolver?: T | Resolver<T>,
 ): Promise<T | undefined> => {
   if (typeof resolver === "function") {
     return (resolver as Resolver<T>)(options);
@@ -148,7 +148,7 @@ export const resolve = async <T>(
 
 export const getHeaders = async (
   config: OpenAPIConfig,
-  options: ApiRequestOptions
+  options: ApiRequestOptions,
 ): Promise<Headers> => {
   const [token, username, password, additionalHeaders] = await Promise.all([
     resolve(options, config.TOKEN),
@@ -167,7 +167,7 @@ export const getHeaders = async (
         ...headers,
         [key]: String(value),
       }),
-      {} as Record<string, string>
+      {} as Record<string, string>,
     );
 
   // Inject token from TokenService
@@ -226,7 +226,7 @@ export const sendRequest = async (
   body: any,
   formData: FormData | undefined,
   headers: Headers,
-  onCancel: OnCancel
+  onCancel: OnCancel,
 ): Promise<Response> => {
   const controller = new AbortController();
 
@@ -248,7 +248,7 @@ export const sendRequest = async (
 
 export const getResponseHeader = (
   response: Response,
-  responseHeader?: string
+  responseHeader?: string,
 ): string | undefined => {
   if (responseHeader) {
     const content = response.headers.get(responseHeader);
@@ -266,7 +266,7 @@ export const getResponseBody = async (response: Response): Promise<any> => {
       if (contentType) {
         const jsonTypes = ["application/json", "application/problem+json"];
         const isJSON = jsonTypes.some((type) =>
-          contentType.toLowerCase().startsWith(type)
+          contentType.toLowerCase().startsWith(type),
         );
         if (isJSON) {
           return await response.json();
@@ -283,7 +283,7 @@ export const getResponseBody = async (response: Response): Promise<any> => {
 
 export const catchErrorCodes = (
   options: ApiRequestOptions,
-  result: ApiResult
+  result: ApiResult,
 ): void => {
   const errors: Record<number, string> = {
     400: "Bad Request",
@@ -315,7 +315,7 @@ export const catchErrorCodes = (
     throw new ApiError(
       options,
       result,
-      `Generic Error: status: ${errorStatus}; status text: ${errorStatusText}; body: ${errorBody}`
+      `Generic Error: status: ${errorStatus}; status text: ${errorStatusText}; body: ${errorBody}`,
     );
   }
 };
@@ -329,11 +329,12 @@ export const catchErrorCodes = (
  */
 export const request = <T>(
   config: OpenAPIConfig,
-  options: ApiRequestOptions
+  options: ApiRequestOptions,
 ): CancelablePromise<T> => {
   return new CancelablePromise(async (resolve, reject, onCancel) => {
     try {
       const url = getUrl(config, options);
+      console.log("url: ", url);
       const formData = getFormData(options);
       const body = getRequestBody(options);
       const headers = await getHeaders(config, options);
@@ -346,12 +347,12 @@ export const request = <T>(
           body,
           formData,
           headers,
-          onCancel
+          onCancel,
         );
         const responseBody = await getResponseBody(response);
         const responseHeader = getResponseHeader(
           response,
-          options.responseHeader
+          options.responseHeader,
         );
 
         const result: ApiResult = {

@@ -38,7 +38,7 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
   useEffect(() => {
     async function fetchProducts() {
       try {
-        const data = await ProductsService.getProducts();
+        const data = await ProductsService.getAllProducts();
         const categoryData = await ProductCategoriesService.getProductCategories();
         setAllProducts(data);
         setAllCategories(categoryData);

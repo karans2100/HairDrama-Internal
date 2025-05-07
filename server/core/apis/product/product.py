@@ -338,3 +338,17 @@ def bulk_import_products(user_id, user_role):
         print(f"Error during import: {str(e)}")
         HDCoError.server_error(rollback_db=True, error=e)
         return APIResponse.respond({"message": f"Error processing file: {str(e)}"}, 500)
+
+
+@product_resources.route("/list", methods=["GET"], strict_slashes=False)
+@check_jwt
+def list_all_products(user_id, user_role):
+    """List all products."""
+    try:
+        products = Product.get_all()
+
+        if not products:
+            return APIResponse.respond({"message": "no products in database"}, 204)
+        return APIResponse.respond(products_schema.dump(products), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)

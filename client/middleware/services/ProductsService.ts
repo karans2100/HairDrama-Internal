@@ -1,12 +1,25 @@
-/* generated using openapi-typescript-codegen -- do not edit */
-/* istanbul ignore file */
-/* tslint:disable */
-/* eslint-disable */
 import type { Product } from "../models/Product";
 import type { CancelablePromise } from "../core/CancelablePromise";
 import { OpenAPI } from "../core/OpenAPI";
 import { request as __request } from "../core/request";
 export class ProductsService {
+  /**
+   * List all products.
+   * <br/>
+   * @returns any list of products.
+   * @throws ApiError
+   */
+  public static getAllProducts(): CancelablePromise<{
+    products?: Array<Product>;
+  }> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/product/list",
+      errors: {
+        500: `Internal server error.`,
+      },
+    });
+  }
   /**
    * List all products.
    * <br/>
