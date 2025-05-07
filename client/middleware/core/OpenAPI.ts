@@ -20,10 +20,10 @@ export type OpenAPIConfig = {
 };
 
 export const OpenAPI: OpenAPIConfig = {
-  BASE:
-    typeof window === "undefined"
-      ? process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
-      : `${window.location.protocol}//${window.location.hostname}:8000`,
+  BASE: process.env.NEXT_PUBLIC_API_BASE_URL,
+  // typeof window === "undefined"
+  //   ? process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8000"
+  //   : `${window.location.protocol}//${window.location.hostname}:8000`,
   VERSION: "0.0.1",
   WITH_CREDENTIALS: false,
   CREDENTIALS: "include",
