@@ -1,6 +1,7 @@
 import os
 
-from core.libs.barcode import draw_amazon_label, draw_general_label, mm_to_points
+from core.libs.barcode import (draw_amazon_label, draw_general_label,
+                               mm_to_points)
 from core.libs.exceptions import HDCoError
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
@@ -13,7 +14,7 @@ product_barcode_resources = Blueprint("product_barcode_resources", __name__)
 # TODO add a try catch block
 @product_barcode_resources.route("/print", methods=["POST"], strict_slashes=False)
 @check_jwt
-@role_required([1, 2])
+@role_required([1, 2, 3])
 def print_barcode(user, role):
     """Print Barcode label of products"""
 
@@ -65,4 +66,3 @@ def print_barcode(user, role):
     thread.start()
 
     return response
-
