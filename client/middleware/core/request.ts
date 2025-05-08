@@ -99,7 +99,6 @@ const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
 
   const url = `${config.BASE}${path}`;
   if (options.query) {
-    console.log("url", url);
     return `${url}${getQueryString(options.query)}`;
   }
   return url;
@@ -334,7 +333,6 @@ export const request = <T>(
   return new CancelablePromise(async (resolve, reject, onCancel) => {
     try {
       const url = getUrl(config, options);
-      console.log("url: ", url);
       const formData = getFormData(options);
       const body = getRequestBody(options);
       const headers = await getHeaders(config, options);

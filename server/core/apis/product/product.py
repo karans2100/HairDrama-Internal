@@ -1,5 +1,6 @@
 import pandas as pd
 from core import db
+from core.libs.barcode import clean_barcode
 from core.libs.exceptions import HDCoError
 from core.libs.helpers import get_utc_now
 from core.libs.jwt import check_jwt
@@ -315,7 +316,7 @@ def bulk_import_products(user_id, user_role):
                     "name": record["Title"],
                     "image_url": record["Image Src"],
                     "mrp": float(record["MRP"]),
-                    "barcode": str(record["Barcode"]),
+                    "barcode": clean_barcode(record["Barcode"]),
                     "created_by": user_id,
                     "updated_by": user_id,
                     "created_at": get_utc_now(),
