@@ -78,6 +78,8 @@ const ProductSchema = z.object({
 
 export default function ProductsPage() {
   const router = useRouter();
+  const user = useStore((state) => state.user);
+  const role = user?.role;
   const validationToken = useStore((state) => state.validationToken);
   const searchTerm = useSearchStore((state) => state.searchTerm);
   const [UploadDialogOpen, setUploadDialogOpen] = useState(false);
@@ -466,9 +468,10 @@ export default function ProductsPage() {
                 Print Label
               </Button>
             )}
-            <Button onClick={() => setUploadDialogOpen(true)}>
-              Bulk Upload
-            </Button>
+            {role !== undefined && role === 1 && (
+              <Button onClick={() => setUploadDialogOpen(true)}>
+                Bulk Upload
+              </Button>)}
             <UploadFileDialog
               onUpload={handleFileUpload}
               open={UploadDialogOpen}

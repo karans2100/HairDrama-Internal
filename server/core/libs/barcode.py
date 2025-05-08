@@ -1,9 +1,12 @@
-from reportlab.lib.units import mm
-from reportlab.graphics.barcode import code128
 from datetime import datetime
+
+from reportlab.graphics.barcode import code128
+from reportlab.lib.units import mm
+
 
 def mm_to_points(mm_value):
     return mm_value * mm
+
 
 def draw_general_label(c, width, height, mrp, sku, barcode_data, category, copies=1):
     margin = 2
@@ -14,14 +17,16 @@ def draw_general_label(c, width, height, mrp, sku, barcode_data, category, copie
 
     if len(month) > 3:
         month = month[:3]
-        
+
     for _ in range(copies):
 
         c.setFont("Helvetica-Bold", 11)
         c.drawString(margin, height - margin - 11, f"MRP-{mrp}")
         c.drawRightString(width - margin, height - margin - 10, f"{sku}")
 
-        barcode = code128.Code128(barcode_data, barHeight=height * 0.125, barWidth=width * 0.00785)
+        barcode = code128.Code128(
+            barcode_data, barHeight=height * 0.135, barWidth=width * 0.00785
+        )
         x = (width - barcode.width) / 2
         y = height - margin - 23
         barcode.drawOn(c, x, y)
@@ -48,6 +53,7 @@ def draw_general_label(c, width, height, mrp, sku, barcode_data, category, copie
 
         c.showPage()
 
+
 def draw_amazon_label(c, width, height, product, sku, barcode_data, copies=1):
     margin = 4
 
@@ -69,7 +75,9 @@ def draw_amazon_label(c, width, height, product, sku, barcode_data, copies=1):
         y_sku = y_desc - 6
         c.drawString(margin, y_sku, f"{sku}")
 
-        barcode = code128.Code128(barcode_data, barHeight=height * 0.15, barWidth=width * 0.0053)
+        barcode = code128.Code128(
+            barcode_data, barHeight=height * 0.15, barWidth=width * 0.0053
+        )
         x = (width - barcode.width) / 2
         y = height - margin - 62
         barcode.drawOn(c, x, y)
@@ -79,3 +87,16 @@ def draw_amazon_label(c, width, height, product, sku, barcode_data, copies=1):
         c.drawCentredString(width / 2, text_y, barcode_data)
 
         c.showPage()
+
+
+def clean_barcode(value):
+    try:
+        # Handle numeric barcodes like 1234567890.0 → "1234567890"
+        num = float(value)
+        if num.is_integer():
+            return str(int(num))
+        return str(num)
+    except (ValueError, TypeError):
+        # If not numeric, return as string
+        return str(value).strip()
+
