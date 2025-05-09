@@ -2,7 +2,7 @@ from core import db
 
 
 class Size(db.Model):
-    __tablename__ = "productSize"
+    __tablename__ = "product_size"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     name = db.Column(db.String(255), nullable=False, unique=True)

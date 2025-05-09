@@ -35,8 +35,6 @@ class ProductSchema(ma.SQLAlchemySchema):
     cop = ma.auto_field()
     landing_price = ma.auto_field()
     cogs = ma.auto_field()
-    cost_price = ma.auto_field()
-    base_cost = ma.auto_field()
 
     unit_of_measure = ma.auto_field()
     material = ma.auto_field()

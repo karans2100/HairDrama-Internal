@@ -1,5 +1,6 @@
 import { useRef, useEffect } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
+import useStore from "@/stores/authStore";
 import {
   Table,
   TableBody,
@@ -52,7 +53,7 @@ export const ProductTable = ({
   isLoading,
 }: ProductTableProps) => {
   const tableEndRef = useRef<HTMLDivElement>(null);
-
+  const role = useStore((state) => state.user?.role);
   const getCategoryName = (categoryId: number | undefined) => {
     if (!categoryId) return "N/A";
     const category = categories.find((c) => c.id === categoryId);
@@ -92,12 +93,15 @@ export const ProductTable = ({
       <Table>
         <TableHeader className="sticky top-0 bg-background z-10">
           <TableRow>
-            <TableHead>Select</TableHead>
-            <TableHead>Name</TableHead>
+
+            {role !== undefined && [1, 4].includes(role) && (
+              <TableHead>Select</TableHead>)
+            }
             <TableHead>SKU</TableHead>
+            <TableHead>Name</TableHead>
             <TableHead>Category</TableHead>
             <TableHead>Brand</TableHead>
-            <TableHead className="text-right">Price</TableHead>
+            <TableHead className="text-right">MRP</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -117,21 +121,23 @@ export const ProductTable = ({
                 className="cursor-pointer hover:bg-muted/50"
                 onClick={() => onViewProduct(product.id)}
               >
-                <TableCell>
-                  <Checkbox
-                    checked={selectedProductIds.includes(product.id)}
-                    onCheckedChange={(checked) =>
-                      onToggleProductSelection(product.id, Boolean(checked))
-                    }
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                </TableCell>
-                <TableCell className="font-medium">{product.name}</TableCell>
-                <TableCell>{product.sku}</TableCell>
+                {role !== undefined && [1, 4].includes(role) && (
+                  <TableCell>
+                    <Checkbox
+                      checked={selectedProductIds.includes(product.id)}
+                      onCheckedChange={(checked) =>
+                        onToggleProductSelection(product.id, Boolean(checked))
+                      }
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                  </TableCell>
+                )}
+                <TableCell className="text-base font-semibold">{product.sku}</TableCell>
+                <TableCell >{product.name}</TableCell>
                 <TableCell>{getCategoryName(product.category)}</TableCell>
                 <TableCell>{getBrandName(product.brand)}</TableCell>
                 <TableCell className="text-right">
-                  ₹ {product.mrp}
+                  ₹{product.mrp}
                 </TableCell>
               </TableRow>
             ))

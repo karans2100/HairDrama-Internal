@@ -87,10 +87,10 @@ const LazyProductCard = ({ product, onViewProduct, getImageUrl }: {
       </div>
       <CardContent className="flex-1 space-y-1 pt-0 px-4">
         <h3 className="text-base md:text-lg font-semibold line-clamp-2">
-          {product.name}
+          {product.sku}
         </h3>
         <p className="text-xs md:text-sm text-muted-foreground">
-          SKU: {product.sku}
+          Name: {product.name}
         </p>
         <p className="text-sm md:text-base font-bold">₹ {product.mrp}</p>
       </CardContent>

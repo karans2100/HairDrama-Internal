@@ -1,10 +1,12 @@
 from core import db
-from .category import productCategory
-from core.models.user.user import User
 from core.libs import helpers
+from core.models.user.user import User
+
+from .category import productCategory
+
 
 class productSubCategory(db.Model):
-    __tablename__ = "productSubCategory"
+    __tablename__ = "product_sub_ategory"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     category_id = db.Column(

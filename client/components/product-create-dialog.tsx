@@ -6,6 +6,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import useStore from "@/stores/authStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,10 +73,14 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
   classification,
   fields,
 }) => {
+  const role = useStore((state) => state.user?.role);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>Create Product</Button>
+        {role !== undefined && role === 1 && (
+          <Button>
+            Create
+          </Button>)}
       </DialogTrigger>
 
       <DialogContent
@@ -189,29 +194,27 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
               <div className="space-y-4">
                 <Label>Tags</Label>
                 <MultiSelectTag
-                  selected={tags}
-                  onChange={(newTags) => {
-                    const values = newTags.map((item) => Number(item.value));
-                    setTags(newTags);
-                    handleFormChange("tagIds", values);
+                  selectedIds={formState.tagIds ?? []}
+                  onChange={(selectedIds) => {
+                    handleFormChange("tagIds", selectedIds);
                   }}
-                  options={tags.map((tag) => ({
-                    value: tag.value,
-                    label: tag.label,
-                  }))}
+                  placeholder="Select tags..."
                 />
               </div>
               <div className="space-y-4">
                 <Label>Fabrics</Label>
                 <MultiSelect
                   options={fabrics.map((f) => ({
-                    label: f.name,
+                    label: `${f.code} - ${f.name}`,
                     value: f.id.toString(),
                   }))}
-                  selected={formState.fabricIds.map((id: number) => ({
-                    label: fabrics.find((f) => f.id === id)?.name || "",
-                    value: id.toString(),
-                  }))}
+                  selected={formState.fabricIds.map((id: number) => {
+                    const fabric = fabrics.find((f) => f.id === id);
+                    return {
+                      label: fabric ? `${fabric.code} - ${fabric.name}` : "",
+                      value: id.toString(),
+                    };
+                  })}
                   onChange={(selectedOptions) =>
                     handleFormChange(
                       "fabricIds",
