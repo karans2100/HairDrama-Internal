@@ -1,3 +1,5 @@
+from enum import unique
+
 from core import db
 from core.libs import helpers
 from core.models.product.hsn import hsnCode
@@ -54,6 +56,7 @@ class Product(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     sku = db.Column(db.String(50), unique=True, nullable=False)
+    fnsku = db.Column(db.String(50), unique=True, nullable=True)
     name = db.Column(db.String(300), nullable=False)
     image_url = db.Column(db.String(5000), nullable=True)  # not null
 

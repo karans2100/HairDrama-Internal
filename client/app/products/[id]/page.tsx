@@ -55,6 +55,7 @@ const productSchema = z.object({
     .nullable()
     .refine((val) => val !== null, { message: "Sub-category is required" }),
   barcode: z.string().min(1, "Barcode is required"),
+  fnsku: z.string().optional(),
   color: z.string().min(1, "Color is required"),
   size: z.number().min(1, "Size is required"),
   hsn: z.number().min(1, "HSN code is required"),
@@ -90,6 +91,7 @@ export default function ProductViewPage() {
   const [product, setProduct] = useState<any | null>(null);
   const defaultFormState: ProductForm = {
     sku: "",
+    fnsku: "",
     id: id,
     name: "",
     brand: 0,
@@ -138,9 +140,10 @@ export default function ProductViewPage() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const formFieldConfigs = [
     { name: "sku", label: "SKU", type: "text" },
+    { name: "fnsku", label: "FNSKU(amazon)", type: "text" },
     { name: "name", label: "Name", type: "text" },
     { name: "description", label: "Description", type: "text" },
-    { name: "barcode", label: "Barcode", type: "text" },
+    { name: "barcode", label: "EAN(barcode)", type: "text" },
     { name: "color", label: "Color", type: "text" },
     { name: "calcauated_mrp", label: "Calcauated Mrp", type: "number" },
     { name: "mrp", label: "Mrp", type: "number" },

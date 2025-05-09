@@ -183,6 +183,7 @@ def upgrade():
         "products",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("sku", sa.String(length=50), nullable=False),
+        sa.Column("fnsku", sa.String(length=50), nullable=True),
         sa.Column("name", sa.String(length=300), nullable=False),
         sa.Column("mrp", sa.Float, nullable=False),
         sa.Column("cop", sa.Float, nullable=True),

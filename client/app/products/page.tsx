@@ -44,6 +44,7 @@ import InfiniteScroll from 'react-infinite-scroll-component';
 // Schema
 const ProductSchema = z.object({
   sku: z.string().min(1, "SKU is required"),
+  fnsku: z.string().optional(),
   name: z.string().min(1, "Name is required"),
   brand: z.number().min(1, "Brand is required"),
   category: z.number().min(1, "Category is required"),
@@ -149,6 +150,7 @@ export default function ProductsPage() {
     "material",
     "name",
     "sku",
+    "fnsku",
     "unit_of_measure",
   ];
   const textboxFields = ["description", "remark"];

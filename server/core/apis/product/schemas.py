@@ -16,6 +16,7 @@ class ProductSchema(ma.SQLAlchemySchema):
 
     id = ma.auto_field()
     sku = ma.auto_field()
+    fnsku = ma.auto_field()
     name = ma.auto_field()
     brand = ma.auto_field()
     category = ma.auto_field()

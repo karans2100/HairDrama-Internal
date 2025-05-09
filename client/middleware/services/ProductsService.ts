@@ -112,6 +112,7 @@ export class ProductsService {
      * The product's SKU.
      */
     sku?: string;
+    fnsku?: string;
     /**
      * The sub-category of the product.
      */
@@ -257,6 +258,7 @@ export class ProductsService {
     calculated_mrp?: number;
     mrp?: number;
     cop?: number;
+    fnsku?: string;
     landing_price?: number;
     cogs?: number;
     cost_price?: number;
