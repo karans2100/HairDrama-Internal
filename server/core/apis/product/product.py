@@ -341,15 +341,24 @@ def bulk_import_products(user_id, user_role):
         return APIResponse.respond({"message": f"Error processing file: {str(e)}"}, 500)
 
 
-@product_resources.route("/list", methods=["GET"], strict_slashes=False)
+@product_resources.route("/ids", methods=["GET"], strict_slashes=False)
 @check_jwt
-def list_all_products(user_id, user_role):
-    """List all products."""
+def get_products_by_ids(user_id, user_role):
+    """Get products by a list of IDs provided by query params."""
     try:
-        products = Product.get_all()
+        ids_all = request.args.get("ids")
+        if not ids_all:
+            return APIResponse.respond({"message": "Missing IDs query parameter"}, 400)
+        
+        try:
+            ids = [int(id_str) for id_str in ids_all.split(",")]
+        except:
+            return APIResponse.respond({"message": "Invalid IDs format"}, 400)
+        
+        products = Product.query.filter(Product.id.in_(ids)).all()
 
         if not products:
-            return APIResponse.respond({"message": "no products in database"}, 204)
+            return APIResponse.respond({"message": "No products in database"}, 204)
         return APIResponse.respond(products_schema.dump(products), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
