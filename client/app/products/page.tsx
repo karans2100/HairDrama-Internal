@@ -6,10 +6,7 @@ import useSearchStore from "@/stores/searchStore";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { PackageX, LayoutGrid, List } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { PrintLabelDialog } from "@/components/print-label-dialog";
@@ -24,7 +21,7 @@ import {
   ProductClassificationsService,
   ProductFabricsService,
 } from "@/middleware";
-import { UploadFileDialog } from "@/components/ui/bulk-upload"
+import { UploadFileDialog } from "@/components/ui/bulk-upload";
 import { Product } from "@/middleware";
 import { ProductBrand } from "@/middleware/models/ProductBrand";
 import { ProductSize } from "@/middleware/models/ProductSize";
@@ -39,7 +36,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCardGrid } from "@/components/product-card-grid";
 import { ProductTable } from "@/components/product-table";
 import { ProductFormDialog } from "@/components/product-create-dialog";
-import InfiniteScroll from 'react-infinite-scroll-component';
+import InfiniteScroll from "react-infinite-scroll-component";
 
 // Schema
 const ProductSchema = z.object({
@@ -96,12 +93,16 @@ export default function ProductsPage() {
   const PER_PAGE = 12; // Number of items per page
 
   // Show Print label Button
-  const [showPrintLabelButton, setShowPrintLabelButton] = useState<number[]>([]);
+  const [showPrintLabelButton, setShowPrintLabelButton] = useState<number[]>(
+    []
+  );
   const handlePrintLabelCheckboxChange = (id: number, checked: boolean) => {
     if (checked) {
       setShowPrintLabelButton((prev) => [...prev, id]);
     } else {
-      setShowPrintLabelButton((prev) => prev.filter((selectedId) => selectedId != id));
+      setShowPrintLabelButton((prev) =>
+        prev.filter((selectedId) => selectedId != id)
+      );
     }
   };
 
@@ -207,7 +208,7 @@ export default function ProductsPage() {
         setNoProducts(true);
         setHasMore(false);
       } else {
-        console.log(error)
+        console.log(error);
         toast.error("No products found");
       }
     } finally {
@@ -222,10 +223,14 @@ export default function ProductsPage() {
     setIsLoading(true);
 
     try {
-      const res = await ProductsService.getProducts(nextPage, PER_PAGE, searchTerm);
+      const res = await ProductsService.getProducts(
+        nextPage,
+        PER_PAGE,
+        searchTerm
+      );
 
       if (res.products && res.products.length > 0) {
-        setProducts(prev => [...prev, ...res.products!]);
+        setProducts((prev) => [...prev, ...res.products!]);
         setPage(nextPage);
         if (res.pagination) {
           setHasMore(res.pagination.has_next);
@@ -269,10 +274,11 @@ export default function ProductsPage() {
       productIdRef.current = newProduct.id;
 
       if (productIdRef.current && selectedImages.length > 0) {
-        const imageUploadResponse = await ProductsImageService.postProductImageImages(
-          productIdRef.current,
-          selectedImages
-        );
+        const imageUploadResponse =
+          await ProductsImageService.postProductImageImages(
+            productIdRef.current,
+            selectedImages
+          );
 
         const uploadedImageUrls = imageUploadResponse.image_urls.join(",");
 
@@ -352,15 +358,15 @@ export default function ProductsPage() {
 
   useEffect(() => {
     if (formState.category) {
-      ProductSubCategoriesService.postProductSubCategories(formState.category).then(
-        (subs) => {
-          setSubCategories(subs || []);
-          setFormState((prev: any) => ({
-            ...prev,
-            sub_category: subs?.length ? undefined : null,
-          }));
-        }
-      );
+      ProductSubCategoriesService.postProductSubCategories(
+        formState.category
+      ).then((subs) => {
+        setSubCategories(subs || []);
+        setFormState((prev: any) => ({
+          ...prev,
+          sub_category: subs?.length ? undefined : null,
+        }));
+      });
     } else {
       setSubCategories([]);
       setFormState((prev: any) => ({
@@ -371,7 +377,8 @@ export default function ProductsPage() {
   }, [formState.category]);
 
   const handleFormChange = (field: string, value: any) => {
-    const isNumeric = numericFields.includes(field) || dropdownNumericFields.includes(field);
+    const isNumeric =
+      numericFields.includes(field) || dropdownNumericFields.includes(field);
     const processedValue =
       value === "" ? (isNumeric ? 0 : "") : isNumeric ? Number(value) : value;
 
@@ -435,9 +442,7 @@ export default function ProductsPage() {
               <LayoutGrid
                 size={18}
                 className={
-                  viewMode === "card"
-                    ? "text-primary"
-                    : "text-muted-foreground"
+                  viewMode === "card" ? "text-primary" : "text-muted-foreground"
                 }
               />
               <Switch
@@ -469,14 +474,18 @@ export default function ProductsPage() {
             {role !== undefined && role === 1 && (
               <Button onClick={() => setUploadDialogOpen(true)}>
                 Bulk Upload
-              </Button>)}
+              </Button>
+            )}
             <UploadFileDialog
               onUpload={handleFileUpload}
               open={UploadDialogOpen}
               setOpen={setUploadDialogOpen}
             />
             {/*Dialog to create new products*/}
-            <ProductFormDialog open={dialogOpen} setOpen={setDialogOpen} formState={formState}
+            <ProductFormDialog
+              open={dialogOpen}
+              setOpen={setDialogOpen}
+              formState={formState}
               handleFormChange={handleFormChange}
               handleImageChange={handleImageChange}
               handleSave={handleSaveProduct}
@@ -491,7 +500,11 @@ export default function ProductsPage() {
               sizes={sizes}
               hsnCodes={hsnCodes}
               classification={classification}
-              fields={{ other: otherFields, numeric: numericFields, textbox: textboxFields }}
+              fields={{
+                other: otherFields,
+                numeric: numericFields,
+                textbox: textboxFields,
+              }}
             />
             {/* Dialog of Print Labels */}
             <Dialog
@@ -500,7 +513,7 @@ export default function ProductsPage() {
             >
               <DialogContent
                 aria-describedby="print-label-dialog"
-                className="max-w-full sm:max-w-[90vw] md:max-w-5xl p-0 h-[90vh] md:h-auto"
+                className="max-w-full sm:max-w-[95vw] md:max-w-7xl p-0 h-[90vh] md:h-auto"
               >
                 <PrintLabelDialog
                   selectedIds={showPrintLabelButton}
@@ -543,32 +556,30 @@ export default function ProductsPage() {
               Reload
             </Button>
           </div>
+        ) : viewMode === "card" ? (
+          <InfiniteScroll
+            dataLength={filteredProducts.length}
+            next={loadMoreData}
+            hasMore={hasMore}
+            endMessage={
+              <p className="text-center text-muted-foreground py-4">
+                {filteredProducts.length > 0
+                  ? "That's all the products!"
+                  : "No products match your search."}
+              </p>
+            }
+            scrollThreshold={0.9}
+          >
+            <ProductCardGrid
+              products={filteredProducts}
+              isLoading={isLoading}
+              onViewProduct={handleViewProduct}
+              getImageUrl={getFullImageUrl}
+            />
+          </InfiniteScroll>
         ) : (
-          viewMode === "card" ? (
-            <InfiniteScroll
-              dataLength={filteredProducts.length}
-              next={loadMoreData}
-              hasMore={hasMore}
-              endMessage={
-                <p className="text-center text-muted-foreground py-4">
-                  {filteredProducts.length > 0
-                    ? "That's all the products!"
-                    : "No products match your search."}
-                </p>
-              }
-              scrollThreshold={0.9}
-            >
-              <ProductCardGrid
-                products={filteredProducts}
-                isLoading={isLoading}
-                onViewProduct={handleViewProduct}
-                getImageUrl={getFullImageUrl}
-              />
-            </InfiniteScroll>
-          ) : (
-            // Table view without using InfiniteScroll component
-            <TableContainer />
-          )
+          // Table view without using InfiniteScroll component
+          <TableContainer />
         )}
       </main>
       <Footer />

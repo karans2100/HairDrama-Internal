@@ -1,4 +1,9 @@
-import { DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import {
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   Table,
   TableHeader,
@@ -30,7 +35,11 @@ type PrintLabelDialogProps = {
   onclose: () => void;
 };
 
-export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: PrintLabelDialogProps) {
+export function PrintLabelDialog({
+  selectedIds,
+  setSelectedIds,
+  onclose,
+}: PrintLabelDialogProps) {
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [allCategories, setAllCategories] = useState<ProductCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -38,11 +47,11 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
   useEffect(() => {
     async function fetchProducts() {
       try {
-        const data = await ProductsService.getAllProducts();
-        const categoryData = await ProductCategoriesService.getProductCategories();
+        const data = await ProductsService.getProductsByIds(selectedIds);
+        const categoryData =
+          await ProductCategoriesService.getProductCategories();
         setAllProducts(data);
         setAllCategories(categoryData);
-        console.log(categoryData);
       } catch (error) {
         console.error("Error fetching products:", error);
       } finally {
@@ -52,12 +61,20 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
     fetchProducts();
   }, []);
 
-  const filteredProducts = allProducts.filter((product) => selectedIds.includes(product.id));
+  const filteredProducts = allProducts.filter((product) =>
+    selectedIds.includes(product.id)
+  );
   const filteredCategories = filteredProducts.map(
     (product) => allCategories.find((cat) => cat.id == product.category)?.code
   );
+  // State to know the value of barcodetypes in each row
   const [barcodeTypes, setBarcodeTypes] = useState<string[]>(
     filteredProducts.map(() => "general")
+  );
+
+  // State to change barcodes when barcodetypes is changed
+  const [barcodes, setBarcodes] = useState<string[]>(
+    filteredProducts.map((product) => product.barcode || "")
   );
 
   // Function when print button is clicked
@@ -78,7 +95,7 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
         sku.push(inputs[0].value); // SKU
         price.push(parseFloat(inputs[1].value));
         productName.push(inputs[2].value);
-        barcode.push(inputs[3].value);
+        barcode.push(barcodes[index]);
         category.push(inputs[4].value);
         barcodetype.push(barcodeTypes[index]);
         quantity.push(parseInt(inputs[5].value));
@@ -86,9 +103,10 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
     });
 
     // Check for empty barcode type
-    const hasEmptyBarcodeType = barcodetype.some((type) => !type || type.trim() === "");
+    const hasEmptyBarcodeType = barcodetype.some(
+      (type) => !type || type.trim() === ""
+    );
     if (hasEmptyBarcodeType) {
-      console.log("Showing");
       toast.error("Barcode Type is required");
       return;
     }
@@ -132,9 +150,9 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
               <TableHead className="font-bold text-m">SKU</TableHead>
               <TableHead className="font-bold text-m">Price</TableHead>
               <TableHead className="font-bold text-m">Product Name</TableHead>
-              <TableHead className="font-bold text-m">Barcode</TableHead>
               <TableHead className="font-bold text-m">Category</TableHead>
               <TableHead className="font-bold text-m">Barcode Type</TableHead>
+              <TableHead className="font-bold text-m">Barcode</TableHead>
               <TableHead className="font-bold text-m">Quantity</TableHead>
             </TableRow>
           </TableHeader>
@@ -172,9 +190,6 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
                     <Input type="text" defaultValue={product.name} />
                   </TableCell>
                   <TableCell>
-                    <Input type="text" defaultValue={product.barcode} />
-                  </TableCell>
-                  <TableCell>
                     <Input
                       type="text"
                       defaultValue={filteredCategories[index]}
@@ -187,6 +202,17 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
                         const updated = [...barcodeTypes];
                         updated[index] = value;
                         setBarcodeTypes(updated);
+
+                        // Changing Barcode on changing barcode type
+                        const updatedBarcodes = [...barcodes];
+                        if (value === "amazon") {
+                          updatedBarcodes[index] =
+                            filteredProducts[index].fnsku || "";
+                        } else if (value === "general") {
+                          updatedBarcodes[index] =
+                            filteredProducts[index].barcode || "";
+                        }
+                        setBarcodes(updatedBarcodes);
                       }}
                     >
                       <SelectTrigger className="w-[180px]">
@@ -197,6 +223,17 @@ export function PrintLabelDialog({ selectedIds, setSelectedIds, onclose }: Print
                         <SelectItem value="amazon">Amazon</SelectItem>
                       </SelectContent>
                     </Select>
+                  </TableCell>
+                  <TableCell>
+                    <Input
+                      type="text"
+                      defaultValue={barcodes[index]}
+                      onChange={(e) => {
+                        const updatedBarcodes = [...barcodes];
+                        updatedBarcodes[index] = e.target.value;
+                        setBarcodes(updatedBarcodes);
+                      }}
+                    />
                   </TableCell>
                   <TableCell>
                     <Input type="number" defaultValue={1} />
