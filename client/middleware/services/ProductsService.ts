@@ -4,18 +4,25 @@ import { OpenAPI } from "../core/OpenAPI";
 import { request as __request } from "../core/request";
 export class ProductsService {
   /**
-   * List all products.
+   * Retrieve products by a list of IDs.
    * <br/>
-   * @returns any list of products.
+   * @param ids Array of product IDs.
+   * @returns any list of matching products.
    * @throws ApiError
    */
-  public static getAllProducts(): CancelablePromise<{
+  public static getProductsByIds(ids: Array<number>): CancelablePromise<{
     products?: Array<Product>;
   }> {
+    const query = ids.join(",");
+
     return __request(OpenAPI, {
       method: "GET",
-      url: "/product/list",
+      url: "/product/ids",
+      query: {
+        ids: query,
+      },
       errors: {
+        400: `Bad request.`,
         500: `Internal server error.`,
       },
     });
@@ -29,7 +36,7 @@ export class ProductsService {
   public static getProducts(
     page: number = 1,
     perPage: number = 10,
-    searchTerm?: string,
+    searchTerm?: string
   ): CancelablePromise<{
     products?: Array<Product>;
     pagination?: {
@@ -289,7 +296,7 @@ export class ProductsService {
     /**
      * The ID of the product to retrieve.
      */
-    id?: number,
+    id?: number
   ): CancelablePromise<Product> {
     return __request(OpenAPI, {
       method: "GET",
