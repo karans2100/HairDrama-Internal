@@ -1,9 +1,10 @@
 from core import db
-from core.models.user.user import User
 from core.libs import helpers
+from core.models.user.user import User
+
 
 class productCategory(db.Model):
-    __tablename__ = "productCategory"
+    __tablename__ = "product_category"
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     code = db.Column(db.String(100), nullable=False, unique=True)
     description = db.Column(db.String(1000), nullable=False)

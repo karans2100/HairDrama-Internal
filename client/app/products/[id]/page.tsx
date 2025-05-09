@@ -74,8 +74,6 @@ const productSchema = z.object({
   cop: z.number().optional(),
   landing_price: z.number().optional(),
   cogs: z.number().optional(),
-  cost_price: z.number().optional(),
-  base_cost: z.number().optional(),
   description: z.string().optional(),
   remark: z.string().optional(),
 });
@@ -116,8 +114,6 @@ export default function ProductViewPage() {
     mrp: 0,
     landing_price: 0,
     cogs: 0,
-    cost_price: 0,
-    base_cost: 0,
     description: "",
     remark: "",
   };
@@ -150,8 +146,6 @@ export default function ProductViewPage() {
     { name: "cop", label: "COP", type: "number" },
     { name: "landing_price", label: "Langing Price", type: "number" },
     { name: "cogs", label: "Cogs", type: "number" },
-    { name: "cost_price", label: "Cost Price", type: "number" },
-    { name: "base_price", label: "Base Price", type: "number" },
     { name: "unit_of_measure", label: "Unit of Measure", type: "text" },
     { name: "material", label: "Material", type: "text" },
     { name: "weight", label: "Weight", type: "number" },
@@ -363,7 +357,7 @@ export default function ProductViewPage() {
 
   // Prepare fabric options for MultiSelect
   const fabricOptions = fabrics.map((fabric: any) => ({
-    label: fabric.name,
+    label: `${fabric.code} - ${fabric.name}`,
     value: String(fabric.id),
   }));
 
@@ -376,12 +370,12 @@ export default function ProductViewPage() {
           </Button>
           {isEditing ? (
             <Input
-              value={formState.name}
-              onChange={(e) => handleChange("name", e.target.value)}
+              value={formState.sku}
+              onChange={(e) => handleChange("sku", e.target.value)}
               className="w-full max-w-md"
             />
           ) : (
-            <h1 className="text-2xl font-bold">{product.name}</h1>
+            <h1 className="text-2xl font-bold">{product.sku}</h1>
           )}
         </div>
 
@@ -611,26 +605,12 @@ export default function ProductViewPage() {
                 <Label className="font-semibold">Tags:</Label>
                 {isEditing ? (
                   <MultiSelectTag
-                    selected={availableTags
-                      .filter((tag) => selectedTags.includes(tag.id))
-                      .map((tag) => ({
-                        value: tag.id,
-                        label: tag.name,
-                      }))}
-                    onChange={(newSelected) => {
-                      // Get the ids from the selected options
-                      const newSelectedIds = newSelected.map(
-                        (tag) => tag.value,
-                      );
-                      // Update the selectedTags state
-                      setSelectedTags(newSelectedIds);
-                      // Pass the updated tag ids to the handleChange function
-                      handleChange("tagIds", newSelectedIds);
+                    selectedIds={selectedTags}
+                    onChange={(newIds) => {
+                      setSelectedTags(newIds);
+                      handleChange("tagIds", newIds);
                     }}
-                    options={availableTags.map((tag) => ({
-                      value: tag.id,
-                      label: tag.name,
-                    }))}
+                    placeholder="Select tags..."
                   />
                 ) : (
                   <p className="text-muted-foreground">

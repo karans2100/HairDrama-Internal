@@ -79,8 +79,6 @@ export type Product = {
   cop?: number;
   landing_price?: number;
   cogs?: number;
-  cost_price?: number;
-  base_cost?: number;
   description?: string;
   remark?: string;
   created_by?: number;

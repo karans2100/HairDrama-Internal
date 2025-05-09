@@ -8,7 +8,7 @@ from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
 from core.models.product.product import Product, ProductFabric, ProductTag
 from flask import Blueprint, request, url_for
-from sqlalchemy import or_
+from sqlalchemy import asc, or_
 
 from .schemas import product_schema, products_schema
 
@@ -186,8 +186,7 @@ def list_products(user_id, user_role):
             )
 
         # Base query
-        products_query = Product.query.order_by(Product.id)
-
+        products_query = Product.query.order_by(asc(Product.sku))
         # Apply search filter if search term exists
         if search_term:
             products_query = products_query.filter(

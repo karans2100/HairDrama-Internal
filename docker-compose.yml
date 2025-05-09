@@ -21,9 +21,9 @@ services:
 
       - PG_HOST=localhost
       - PG_PORT=5432
-      - PG_DATABASE=HairDramaInternal
+      - PG_DATABASE=postgres
       - PG_USER=postgres
-      - PG_PASSWORD=postgres
+      - PG_PASSWORD=asdf
     networks:
       - app-network
 
