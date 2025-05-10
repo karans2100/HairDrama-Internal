@@ -75,6 +75,10 @@ export type Product = {
 
   calculated_mrp?: number;
   fnsku?: string;
+  myntra_style_id?: string;
+  asin?: string;
+  nykaa_style_id?: string;
+  nykaa_fashion_style_id?: string;
   mrp?: number;
   cop?: number;
   landing_price?: number;

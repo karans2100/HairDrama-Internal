@@ -22,6 +22,10 @@ class ProductSchema(ma.SQLAlchemySchema):
     category = ma.auto_field()
     sub_category = ma.auto_field()
     barcode = ma.auto_field()
+    asin = ma.auto_field()
+    myntra_style_id = ma.auto_field()
+    nykaa_style_id = ma.auto_field()
+    nykaa_fashion_style_id = ma.auto_field()
     image_url = ma.auto_field()
 
     fabrics = ma.auto_field()

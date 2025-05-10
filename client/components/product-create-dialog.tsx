@@ -1,4 +1,3 @@
-
 import {
   Dialog,
   DialogTrigger,
@@ -49,7 +48,7 @@ interface ProductFormDialogProps {
   fields: {
     other: string[];
     numeric: string[];
-    textbox: string[];
+    textbox: string[]
   };
 }
 
@@ -61,10 +60,7 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
   handleImageChange,
   handleSave,
   imagePreviews,
-  tags,
-  setTags,
   fabrics,
-  setFabrics,
   categories,
   subCategories,
   brands,
@@ -79,7 +75,7 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
       <DialogTrigger asChild>
         {role !== undefined && role === 1 && (
           <Button>
-            Create
+            Create Product
           </Button>)}
       </DialogTrigger>
 
@@ -139,56 +135,56 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
             {/* Right Side */}
             <div className="col-span-1 px-4 md:px-6 py-4 md:border-l space-y-4">
               {/* Image carousel */}
-              <div className="space-y-4">
-                {imagePreviews.length > 0 ? (
-                  <div className="relative w-full">
-                    <Carousel>
-                      <CarouselContent>
-                        {imagePreviews.map((preview, index) => (
-                          <CarouselItem key={index} className="relative">
-                            <div className="h-40 rounded-xl flex items-center justify-center">
-                              <img
-                                src={preview}
-                                alt={`Preview ${index + 1}`}
-                                className="object-contain h-full w-full rounded-xl"
-                              />
-                            </div>
-                          </CarouselItem>
-                        ))}
-                      </CarouselContent>
-                      {imagePreviews.length > 1 && (
-                        <>
-                          <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2" />
-                          <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2" />
-                        </>
-                      )}
-                    </Carousel>
-                  </div>
-                ) : (
-                  <div className="flex items-center justify-center h-48 bg-muted rounded-md">
-                    <p className="text-muted-foreground">No images available</p>
-                  </div>
-                )}
-              </div>
-
-              <div className="pt-2">
-                <input
-                  type="file"
-                  id="imageInput"
-                  multiple
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  className="hidden"
-                />
-                <label htmlFor="imageInput">
-                  <Button className="w-full" disabled asChild>
-                    <div className="flex items-center gap-2">
-                      <ImagePlus size={16} />
-                      <span>Upload Images</span>
-                    </div>
-                  </Button>
-                </label>
-              </div>
+              {/* <div className="space-y-4"> */}
+              {/*   {imagePreviews.length > 0 ? ( */}
+              {/*     <div className="relative w-full"> */}
+              {/*       <Carousel> */}
+              {/*         <CarouselContent> */}
+              {/*           {imagePreviews.map((preview, index) => ( */}
+              {/*             <CarouselItem key={index} className="relative"> */}
+              {/*               <div className="h-40 rounded-xl flex items-center justify-center"> */}
+              {/*                 <img */}
+              {/*                   src={preview} */}
+              {/*                   alt={`Preview ${index + 1}`} */}
+              {/*                   className="object-contain h-full w-full rounded-xl" */}
+              {/*                 /> */}
+              {/*               </div> */}
+              {/*             </CarouselItem> */}
+              {/*           ))} */}
+              {/*         </CarouselContent> */}
+              {/*         {imagePreviews.length > 1 && ( */}
+              {/*           <> */}
+              {/*             <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2" /> */}
+              {/*             <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2" /> */}
+              {/*           </> */}
+              {/*         )} */}
+              {/*       </Carousel> */}
+              {/*     </div> */}
+              {/*   ) : ( */}
+              {/*     <div className="flex items-center justify-center h-48 bg-muted rounded-md"> */}
+              {/*       <p className="text-muted-foreground">No images available</p> */}
+              {/*     </div> */}
+              {/*   )} */}
+              {/* </div> */}
+              {/**/}
+              {/* <div className="pt-2"> */}
+              {/*   <input */}
+              {/*     type="file" */}
+              {/*     id="imageInput" */}
+              {/*     multiple */}
+              {/*     accept="image/*" */}
+              {/*     onChange={handleImageChange} */}
+              {/*     className="hidden" */}
+              {/*   /> */}
+              {/*   <label htmlFor="imageInput"> */}
+              {/*     <Button className="w-full"asChild> */}
+              {/*       <div className="flex items-center gap-2"> */}
+              {/*         <ImagePlus size={16} /> */}
+              {/*         <span>Upload Images</span> */}
+              {/*       </div> */}
+              {/*     </Button> */}
+              {/*   </label> */}
+              {/* </div> */}
 
               {/* Tags */}
               <div className="space-y-4">
