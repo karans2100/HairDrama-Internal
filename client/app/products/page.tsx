@@ -69,15 +69,13 @@ const ProductSchema = z.object({
   cop: z.number().optional(),
   landing_price: z.number().optional(),
   cogs: z.number().optional(),
-  base_cost: z.number().optional(),
   description: z.string().optional(),
   remark: z.string().optional(),
 });
 
 export default function ProductsPage() {
   const router = useRouter();
-  const user = useStore((state) => state.user);
-  const role = user?.role;
+  const role = useStore((state) => state.user?.role);
   const validationToken = useStore((state) => state.validationToken);
   const searchTerm = useSearchStore((state) => state.searchTerm);
   const [UploadDialogOpen, setUploadDialogOpen] = useState(false);
@@ -134,8 +132,6 @@ export default function ProductsPage() {
     "calculated_mrp",
     "landing_price",
     "cogs",
-    "cost_price",
-    "base_cost",
   ];
   const dropdownNumericFields = [
     "brand",

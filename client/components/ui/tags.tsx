@@ -1,4 +1,4 @@
-import * as React from "react";
+import { useEffect, useState, useRef } from "react";
 import { Check, ChevronsUpDown, Plus, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -24,48 +24,58 @@ type Option = {
 };
 
 interface MultiSelectTagProps {
-  selected: Option[];
-  onChange: (values: Option[]) => void;
+  // Support both direct options and selectedIds approaches
+  options?: Option[];
+  selected?: Option[];
+  selectedIds?: number[];
+  onChange: (values: Option[]) => void | ((values: number[]) => void);
   placeholder?: string;
   className?: string;
   disabled?: boolean;
 }
 
 export const MultiSelectTag: React.FC<MultiSelectTagProps> = ({
-  selected,
+  options: initialOptions,
+  selected: initialSelected,
+  selectedIds,
   onChange,
   placeholder = "Select options...",
   className,
   disabled = false,
 }) => {
-  const [loading, setLoading] = React.useState(false);
-  const [options, setOptions] = React.useState<Option[]>([]);
-  const [open, setOpen] = React.useState(false);
-  const [triggerWidth, setTriggerWidth] = React.useState<number>();
-  const [searchTerm, setSearchTerm] = React.useState("");
-  const [isCreating, setIsCreating] = React.useState(false);
+  const [loading, setLoading] = useState(false);
+  const [options, setOptions] = useState<Option[]>(initialOptions || []);
+  const [selected, setSelected] = useState<Option[]>(initialSelected || []);
+  const [open, setOpen] = useState(false);
+  const [triggerWidth, setTriggerWidth] = useState<number>();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isCreating, setIsCreating] = useState(false);
 
-  const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
-  React.useEffect(() => {
+  // Handle trigger width measurement
+  useEffect(() => {
     if (open && triggerRef.current) {
       setTriggerWidth(triggerRef.current.getBoundingClientRect().width);
     }
   }, [open]);
 
-  React.useEffect(() => {
+  // Fetch tags if not provided as props
+  useEffect(() => {
+    if (initialOptions && initialOptions.length > 0) {
+      setOptions(initialOptions);
+      return;
+    }
+
     const fetchTags = async () => {
       setLoading(true);
       try {
         const res = await ProductTagsService.getProductTags();
-
         const products = Array.isArray(res) ? res : [];
-
         const mappedOptions = products.map((tag) => ({
           label: tag.name,
           value: tag.id.toString(),
         }));
-
         setOptions(mappedOptions);
       } catch (error) {
         console.error("Error fetching product tags:", error);
@@ -76,24 +86,60 @@ export const MultiSelectTag: React.FC<MultiSelectTagProps> = ({
     };
 
     fetchTags();
-  }, []);
+  }, [initialOptions]);
 
+  // Handle conversion between selectedIds and selected options
+  useEffect(() => {
+    if (selectedIds && options.length > 0) {
+      const selectedOptions = options.filter(option =>
+        selectedIds.includes(Number(option.value))
+      );
+      setSelected(selectedOptions);
+    }
+  }, [selectedIds, options]);
+
+  // Handle selection of an option
   const handleSelect = (option: Option) => {
-    if (selected.some((item) => item.value === option.value)) {
-      onChange(selected.filter((item) => item.value !== option.value));
+    const isSelected = selected.some(item => item.value === option.value);
+
+    let newSelected: Option[];
+    if (isSelected) {
+      newSelected = selected.filter(item => item.value !== option.value);
     } else {
-      onChange([...selected, option]);
+      newSelected = [...selected, option];
+    }
+
+    setSelected(newSelected);
+
+    // Handle both callback patterns
+    if (selectedIds !== undefined) {
+      // If selectedIds was passed, assume numeric ids are expected back
+      const numericIds = newSelected.map(item => Number(item.value));
+      (onChange as (values: number[]) => void)(numericIds);
+    } else {
+      // Otherwise return the selected options
+      (onChange as (values: Option[]) => void)(newSelected);
     }
   };
 
+  // Remove a selected item
   const removeItem = (item: Option) => {
-    onChange(selected.filter((i) => i.value !== item.value));
+    const newSelected = selected.filter(i => i.value !== item.value);
+    setSelected(newSelected);
+
+    if (selectedIds !== undefined) {
+      const numericIds = newSelected.map(item => Number(item.value));
+      (onChange as (values: number[]) => void)(numericIds);
+    } else {
+      (onChange as (values: Option[]) => void)(newSelected);
+    }
   };
 
-  const filteredOptions = options.filter((option) =>
-    option.label.toLowerCase().includes(searchTerm.toLowerCase()),
+  const filteredOptions = options.filter(option =>
+    option.label.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
+  // Create a new tag
   const handleCreate = async () => {
     if (!searchTerm.trim()) return;
     try {
@@ -101,12 +147,23 @@ export const MultiSelectTag: React.FC<MultiSelectTagProps> = ({
       const response = await ProductTagsService.postProductTagCreate({
         name: searchTerm.trim(),
       });
+
       const newOption: Option = {
         label: searchTerm.trim(),
-        value: response.id.toString(), // Assuming API returns { id }
+        value: response.id.toString(),
       };
-      setOptions((prev) => [...prev, newOption]);
-      onChange([...selected, newOption]);
+
+      setOptions(prev => [...prev, newOption]);
+      const newSelected = [...selected, newOption];
+      setSelected(newSelected);
+
+      if (selectedIds !== undefined) {
+        const numericIds = newSelected.map(item => Number(item.value));
+        (onChange as (values: number[]) => void)(numericIds);
+      } else {
+        (onChange as (values: Option[]) => void)(newSelected);
+      }
+
       setSearchTerm("");
       setOpen(false);
     } catch (error) {
@@ -161,7 +218,7 @@ export const MultiSelectTag: React.FC<MultiSelectTagProps> = ({
       </PopoverTrigger>
       <PopoverContent
         className="p-0 max-h-72 overflow-auto"
-        style={{ width: triggerRef.current?.offsetWidth }}
+        style={{ width: triggerWidth }}
         align="start"
         sideOffset={4}
       >

@@ -1,7 +1,8 @@
 from core import db
 
+
 class hsnCode(db.Model):
-    __tablename__ = "hsnCode"
+    __tablename__ = "hsn_code"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     code = db.Column(db.String(255), nullable=False, unique=True)

@@ -95,8 +95,6 @@ class Product(db.Model):
     calculated_mrp = db.Column(db.Float, nullable=True)
     landing_price = db.Column(db.Float, nullable=True)
     cogs = db.Column(db.Float, nullable=True)
-    cost_price = db.Column(db.Float, nullable=True)
-    base_cost = db.Column(db.Float, nullable=True)
 
     unit_of_measure = db.Column(db.String(100), nullable=True)
     material = db.Column(db.String(255), nullable=True)

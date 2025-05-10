@@ -1,9 +1,9 @@
-from sqlalchemy import select
 from core import db
+from sqlalchemy import select
 
 
 class Role(db.Model):
-    __tablename__ = "userRole"
+    __tablename__ = "user_role"
 
     # TODO update all models methods using the following logic as session.query is legacy(depricated)
 

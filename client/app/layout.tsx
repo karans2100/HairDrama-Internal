@@ -8,8 +8,8 @@ import { Navigation } from "@/components/navigation";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Hair Drama",
-  description: "Hair Drama Product Master Database",
+  title: "Hair Drama Internal",
+  description: "Hair Drama Internal",
   icons: {
     icon: "/favicon.ico",
   },
@@ -22,7 +22,7 @@ export default function RootLayout({
 }) {
   return (
     <>
-      <html lang="en" suppressHydrationWarning>
+      <html lang="en" className={inter.className} suppressHydrationWarning>
         <head />
         <body>
           <ThemeProvider
