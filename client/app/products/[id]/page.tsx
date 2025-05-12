@@ -41,6 +41,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { ProductFabric } from "@/middleware/models/ProductFabric";
 import { ProductTag } from "@/middleware/models/ProductTag";
+import { type } from "os";
 
 // Zod schema for product form
 const productSchema = z.object({
@@ -56,6 +57,10 @@ const productSchema = z.object({
     .refine((val) => val !== null, { message: "Sub-category is required" }),
   barcode: z.string().min(1, "Barcode is required"),
   fnsku: z.string().optional(),
+  asin: z.string().optional(),
+  myntra_style_id: z.string().optional(),
+  nykaa_style_id: z.string().optional(),
+  nykaa_fashion_style_id: z.string().optional(),
   color: z.string().min(1, "Color is required"),
   size: z.number().min(1, "Size is required"),
   hsn: z.number().min(1, "HSN code is required"),
@@ -96,6 +101,10 @@ export default function ProductViewPage() {
     category: 0,
     sub_category: 0,
     barcode: "",
+    asin: "",
+    myntra_style_id: "",
+    nykaa_style_id: "",
+    nykaa_fashion_style_id: "",
     color: "",
     size: 0,
     hsn: 0,
@@ -140,6 +149,10 @@ export default function ProductViewPage() {
     { name: "name", label: "Name", type: "text" },
     { name: "description", label: "Description", type: "text" },
     { name: "barcode", label: "EAN(barcode)", type: "text" },
+    { key: "asin", label: "ASIN(Amazon)", type: "text" },
+    { key: "myntra_style_id", label: "Myntra Style Code", type: "text" },
+    { key: "nykaa_style_id", label: "Nykaa Style Code", type: "text" },
+    { key: "nykaa_fashion_style_id", label: "Nykaa Fashion Style Code", type: "text" },
     { name: "color", label: "Color", type: "text" },
     { name: "calcauated_mrp", label: "Calcauated Mrp", type: "number" },
     { name: "mrp", label: "Mrp", type: "number" },
