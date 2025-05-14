@@ -21,7 +21,7 @@ def draw_general_label(c, width, height, mrp, sku, barcode_data, category, copie
     for _ in range(copies):
 
         c.setFont("Helvetica-Bold", 11)
-        c.drawString(margin, height - margin - 11, f"MRP-{mrp}")
+        c.drawString(margin, height - margin - 10, f"MRP-{mrp}")
         c.drawRightString(width - margin, height - margin - 10, f"{sku}")
 
         barcode = code128.Code128(
@@ -99,4 +99,3 @@ def clean_barcode(value):
     except (ValueError, TypeError):
         # If not numeric, return as string
         return str(value).strip()
-
