@@ -96,7 +96,7 @@ export function PrintLabelDialog({
         price.push(parseFloat(inputs[1].value));
         productName.push(inputs[2].value);
         barcode.push(barcodes[index]);
-        category.push(inputs[4].value);
+        category.push(inputs[3].value);
         barcodetype.push(barcodeTypes[index]);
         quantity.push(parseInt(inputs[5].value));
       }
