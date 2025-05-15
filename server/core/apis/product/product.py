@@ -8,7 +8,6 @@ from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
 from core.models.product.product import Product, ProductFabric, ProductTag
 from flask import Blueprint, request, url_for
-
 from .schemas import product_schema, products_schema
 
 product_resources = Blueprint("product_resources", __name__)

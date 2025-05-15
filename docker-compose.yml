@@ -18,7 +18,6 @@ services:
       - MSSQL_SERVER=host.docker.internal
       - MSSQL_DATABASE=HairDramaInternal
       - MSSQL_DRIVER=ODBC Driver 18 for SQL Server
-
       - PG_HOST=aws-0-ap-southeast-1.pooler.supabase.com
       - PG_PORT=6543
       - PG_DATABASE=postgres

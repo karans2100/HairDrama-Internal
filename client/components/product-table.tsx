@@ -1,8 +1,12 @@
 import { useRef, useEffect, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
-import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-
 import useStore from "@/stores/authStore";
 import {
   Table,
@@ -12,10 +16,15 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Product, ProductCategory, ProductSubCategory } from "@/middleware";
-import { ProductSize } from "@/middleware/models/ProductSize";
-import { ProductBrand } from "@/middleware/models/ProductBrand";
-import { HsnCode } from "@/middleware/models/HsnCode";
+import {
+  Product,
+  ProductCategory,
+  ProductSubCategory,
+  ProductBrand,
+  ProductSize,
+  HsnCode,
+} from "@/middleware";
+
 interface ProductTableProps {
   products: Product[];
   categories: ProductCategory[];
@@ -44,10 +53,10 @@ export const ProductTable = ({
   products,
   categories,
   brands,
-  selectedProductIds,
   sub_category,
   sizes,
   hsn_code,
+  selectedProductIds,
   onViewProduct,
   onToggleProductSelection,
   hasMore,
@@ -84,17 +93,15 @@ export const ProductTable = ({
   const getHsnName = (hsnId: number | undefined) => {
     if (!hsnId) return "N/A";
     const hsn = hsn_code.find((h) => h.id === hsnId);
-    return `${hsn?.tax}% - ${hsn?.code}` || "N/A";
+    return hsn ? `${hsn.tax}% - ${hsn.code}` : "N/A";
   };
 
-  // Define all available columns with their configurations
   const columnConfigs: ColumnConfig[] = [
     { key: "sku", label: "SKU" },
     { key: "name", label: "Name" },
     { key: "brand", label: "Brand", render: (product) => getBrandName(product.brand) },
     { key: "category", label: "Category", render: (product) => getCategoryName(product.category) },
-    // TODO: fix subCategory
-    // { key: "sub_category", label: "Sub Category", render: (product) => getSubCategoryName(product.sub_category) },
+    { key: "sub_category", label: "Sub Category", render: (product) => getSubCategoryName(product.sub_category) },
     { key: "size", label: "Size", render: (product) => getSizeName(product.size) },
     { key: "hsn", label: "HSN", render: (product) => getHsnName(product.hsn) },
     { key: "barcode", label: "Barcode" },
@@ -118,46 +125,37 @@ export const ProductTable = ({
     { key: "description", label: "Description" },
     { key: "remark", label: "Remark" },
     { key: "created_by", label: "Created By" },
-    { key: "updated_by", label: "Updated By" }
+    { key: "updated_by", label: "Updated By" },
   ];
 
-  // Default visible columns (always include essential columns)
   const defaultVisibleColumns: (keyof Product)[] = ["sku", "name", "category", "brand", "mrp"];
 
-  // Load saved column preferences from localStorage or use defaults
   const loadSavedColumns = (): (keyof Product)[] => {
     if (typeof window === 'undefined') return defaultVisibleColumns;
-
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
-        const parsedColumns = JSON.parse(saved) as (keyof Product)[];
-        // Ensure we always have at least one column visible
-        return parsedColumns.length > 0 ? parsedColumns : defaultVisibleColumns;
+        const parsed = JSON.parse(saved) as (keyof Product)[];
+        return parsed.length > 0 ? parsed : defaultVisibleColumns;
       }
     } catch (error) {
-      console.error("Error loading saved columns:", error);
+      console.error("Failed to load column config", error);
     }
-
     return defaultVisibleColumns;
   };
 
-  // State for tracking which columns are visible
   const [visibleColumns, setVisibleColumns] = useState<(keyof Product)[]>(loadSavedColumns);
 
-  // Save column preferences when they change
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(visibleColumns));
     } catch (error) {
-      console.error("Error saving column preferences:", error);
+      console.error("Failed to save column config", error);
     }
   }, [visibleColumns]);
 
-  // Intersection Observer to detect when user scrolls to bottom of table
   useEffect(() => {
     if (!tableEndRef.current) return;
-
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0].isIntersecting && hasMore && !isLoading) {
@@ -166,13 +164,9 @@ export const ProductTable = ({
       },
       { threshold: 0.5 }
     );
-
     observer.observe(tableEndRef.current);
-
     return () => {
-      if (tableEndRef.current) {
-        observer.unobserve(tableEndRef.current);
-      }
+      if (tableEndRef.current) observer.unobserve(tableEndRef.current);
     };
   }, [hasMore, onLoadMore, isLoading]);
 
@@ -192,14 +186,14 @@ export const ProductTable = ({
               <DropdownMenuCheckboxItem
                 key={col.key}
                 checked={visibleColumns.includes(col.key)}
-                onCheckedChange={(checked) => {
+                onCheckedChange={(checked) =>
                   setVisibleColumns((prev) =>
                     checked
                       ? [...prev, col.key]
                       : prev.filter((key) => key !== col.key)
-                  );
-                }}
-                onSelect={(e) => e.preventDefault()} // Prevent closing on selection
+                  )
+                }
+                onSelect={(e) => e.preventDefault()}
               >
                 {col.label}
               </DropdownMenuCheckboxItem>
@@ -209,25 +203,17 @@ export const ProductTable = ({
       </div>
 
       <div className="rounded-md border overflow-hidden">
-
         <Table>
           <TableHeader className="sticky top-0 bg-background z-10">
             <TableRow>
-              {role !== undefined && [1, 4].includes(role) && (
-                <TableHead>Select</TableHead>
-              )}
-
+              {role !== undefined && [1, 4].includes(role) && <TableHead>Select</TableHead>}
               {columnConfigs
                 .filter((col) => visibleColumns.includes(col.key))
                 .map((col) => (
-                  <TableHead
-                    key={col.key}
-                    className={col.alignRight ? "text-right" : ""}
-                  >
+                  <TableHead key={col.key} className={col.alignRight ? "text-right" : ""}>
                     {col.label}
                   </TableHead>
-                ))
-              }
+                ))}
             </TableRow>
           </TableHeader>
 
@@ -259,34 +245,19 @@ export const ProductTable = ({
                       />
                     </TableCell>
                   )}
-
                   {columnConfigs
                     .filter((col) => visibleColumns.includes(col.key))
                     .map((col) => (
-                      <TableCell
-                        key={col.key}
-                        className={`${col.alignRight ? "text-right" : ""} ${col.key === "sku" ? "text-base font-semibold" : ""}`}
-                      >
-                        {col.render ? col.render(product) : product[col.key]}
+                      <TableCell key={col.key} className={col.alignRight ? "text-right" : ""}>
+                        {col.render ? col.render(product) : (product[col.key] as any) ?? "N/A"}
                       </TableCell>
-                    ))
-                  }
+                    ))}
                 </TableRow>
               ))
             )}
           </TableBody>
         </Table>
-
-        {/* Loading indicator and end marker for intersection observer */}
-        {products.length > 0 && (
-          <div ref={tableEndRef} className="py-2">
-            {isLoading && (
-              <div className="flex justify-center p-4">
-                <div className="w-8 h-8 rounded-full border-4 border-neutral-200 border-t-neutral-600 animate-spin"></div>
-              </div>
-            )}
-          </div>
-        )}
+        <div ref={tableEndRef} />
       </div>
     </div>
   );
