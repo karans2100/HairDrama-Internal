@@ -23,6 +23,7 @@ import {
 } from "@/middleware";
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
 import { Product } from "@/middleware";
+import { ProductSubCategory } from "@/middleware/models/ProductSubCategory"
 import { ProductBrand } from "@/middleware/models/ProductBrand";
 import { ProductSize } from "@/middleware/models/ProductSize";
 import { ProductClassificationResponse } from "@/middleware/models/ProductClassification";
@@ -51,6 +52,10 @@ const ProductSchema = z.object({
     .nullable()
     .refine((val) => val !== null, { message: "Sub-category is required" }),
   barcode: z.string().min(1, "Barcode is required"),
+  asin: z.string().optional(),
+  myntra_style_id: z.string().optional(),
+  nykaa_style_id: z.string().optional(),
+  nykaa_fashion_style_id: z.string().optional(),
   color: z.string().min(1, "Color is required"),
   size: z.number().min(1, "Size is required"),
   hsn: z.number().min(1, "HSN code is required"),
@@ -118,7 +123,7 @@ export default function ProductsPage() {
     ProductClassificationResponse[]
   >([]);
   const [subCategories, setSubCategories] = useState<
-    { id: number; code: string }[]
+    ProductSubCategory[]
   >([]);
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
   const [tags, setTags] = useState<ProductTag[]>([]);
@@ -149,6 +154,10 @@ export default function ProductsPage() {
     "sku",
     "fnsku",
     "unit_of_measure",
+    "asin",
+    "myntra_style_id",
+    "nykaa_style_id",
+    "nykaa_fashion_style_id",
   ];
   const textboxFields = ["description", "remark"];
 
@@ -422,6 +431,9 @@ export default function ProductsPage() {
         products={filteredProducts}
         categories={categories}
         brands={brands}
+        sub_category={subCategories}
+        sizes={sizes}
+        hsn_code={hsnCodes}
         selectedProductIds={showPrintLabelButton}
         onViewProduct={handleViewProduct}
         onToggleProductSelection={handlePrintLabelCheckboxChange}

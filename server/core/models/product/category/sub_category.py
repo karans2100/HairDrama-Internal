@@ -6,7 +6,7 @@ from .category import productCategory
 
 
 class productSubCategory(db.Model):
-    __tablename__ = "product_sub_ategory"
+    __tablename__ = "product_sub_category"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     category_id = db.Column(

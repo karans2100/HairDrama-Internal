@@ -36,7 +36,7 @@ export class ProductsService {
   public static getProducts(
     page: number = 1,
     perPage: number = 10,
-    searchTerm?: string
+    searchTerm?: string,
   ): CancelablePromise<{
     products?: Array<Product>;
     pagination?: {
@@ -75,6 +75,10 @@ export class ProductsService {
      * The barcode of the product.
      */
     barcode?: string;
+    asin?: string;
+    myntra_style_id?: string;
+    nykaa_style_id?: string;
+    nykaa_fashion_style_id?: string;
     /**
      * The brand of the product.
      */
@@ -196,6 +200,10 @@ export class ProductsService {
      * The barcode of the product.
      */
     barcode?: string;
+    myntra_style_id?: string;
+    asin?: string;
+    nykaa_style_id?: string;
+    nykaa_fashion_style_id?: string;
     /**
      * The brand of the product.
      */
@@ -292,7 +300,7 @@ export class ProductsService {
     /**
      * The ID of the product to retrieve.
      */
-    id?: number
+    id?: number,
   ): CancelablePromise<Product> {
     return __request(OpenAPI, {
       method: "GET",

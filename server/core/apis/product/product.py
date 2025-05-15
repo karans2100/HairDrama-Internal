@@ -8,8 +8,6 @@ from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
 from core.models.product.product import Product, ProductFabric, ProductTag
 from flask import Blueprint, request, url_for
-from sqlalchemy import asc, or_
-
 from .schemas import product_schema, products_schema
 
 product_resources = Blueprint("product_resources", __name__)
@@ -186,11 +184,11 @@ def list_products(user_id, user_role):
             )
 
         # Base query
-        products_query = Product.query.order_by(asc(Product.sku))
+        products_query = Product.query.order_by(db.asc(Product.sku))
         # Apply search filter if search term exists
         if search_term:
             products_query = products_query.filter(
-                or_(
+                db.or_(
                     Product.name.ilike(f"%{search_term}%"),
                     Product.sku.ilike(f"%{search_term}%"),
                     # Add more fields as needed
@@ -263,7 +261,7 @@ def list_products(user_id, user_role):
 @check_jwt
 @role_required([1])
 def bulk_import_products(user_id, user_role):
-    """Bulk import products using xlsx or csv files"""
+    """Bulk import products using xlsx or csv files, mapping to Product model and handling empty fields"""
     files = request.files
     if "file" not in files:
         return APIResponse.respond({"message": "no file was uploaded"}, 400)
@@ -278,16 +276,30 @@ def bulk_import_products(user_id, user_role):
         else:
             return APIResponse.respond({"message": "unsupported file format"}, 400)
 
-        required_columns = ["SKU", "Title", "Image Src", "MRP", "Barcode"]
-        if not all(col in df.columns for col in required_columns):
+        # Get model fields
+        product_columns = [col.key for col in db.inspect(Product).c]
+        required_key = "sku"
+        if required_key not in [col.lower() for col in df.columns]:
             return APIResponse.respond(
-                {
-                    "message": "Missing required columns. Please ensure all required columns are present."
-                },
-                400,
+                {"message": f"Missing required column: {required_key}"}, 400
             )
 
-        df = df[required_columns].dropna()
+        # Normalize column names
+        df.columns = [col.strip() for col in df.columns]
+        column_mapping = {}
+        for col in df.columns:
+            for model_col in product_columns:
+                if col.strip().lower() == model_col.lower():
+                    column_mapping[model_col] = col
+
+        if required_key not in column_mapping:
+            return APIResponse.respond(
+                {"message": "Missing 'sku' field matching Product model."}, 400
+            )
+
+        df = df[list(column_mapping.values())].dropna(
+            subset=[column_mapping[required_key]]
+        )
         total_rows = len(df)
         print(f"Processing {total_rows} valid products")
 
@@ -296,32 +308,49 @@ def bulk_import_products(user_id, user_role):
 
         for i in range(0, total_rows, BATCH_SIZE):
             batch_df = df.iloc[i : i + BATCH_SIZE]
-            batch_products = batch_df.to_dict("records")
-            batch_skus = [record["SKU"] for record in batch_products]
+            batch_records = batch_df.to_dict("records")
+            batch_skus = [
+                record[column_mapping[required_key]] for record in batch_records
+            ]
 
-            # Use new abstraction method to get existing SKUs
             existing_skus = Product.get_existing_skus(batch_skus)
 
-            # Only include new SKUs
             new_records = [
                 record
-                for record in batch_products
-                if record["SKU"] not in existing_skus
+                for record in batch_records
+                if record[column_mapping[required_key]] not in existing_skus
             ]
 
-            mapped_batch = [
-                {
-                    "sku": record["SKU"],
-                    "name": record["Title"],
-                    "image_url": record["Image Src"],
-                    "mrp": float(record["MRP"]),
-                    "barcode": clean_barcode(record["Barcode"]),
-                    "created_by": user_id,
-                    "updated_by": user_id,
-                    "created_at": get_utc_now(),
-                }
-                for record in new_records
-            ]
+            mapped_batch = []
+            for record in new_records:
+                item = {}
+
+                for model_field, df_column in column_mapping.items():
+                    value = record.get(df_column)
+
+                    # Normalize empty values
+                    if pd.isna(value) or str(value).strip() in ["", "-", "nan", "NaN"]:
+                        item[model_field] = None
+                    else:
+                        # Optionally cast known numeric fields
+                        if model_field == "mrp":
+                            try:
+                                item[model_field] = float(value)
+                            except:
+                                item[model_field] = None
+                        else:
+                            item[model_field] = value
+
+                # Add meta fields
+                item["created_by"] = user_id
+                item["updated_by"] = user_id
+                item["created_at"] = get_utc_now()
+
+                # Clean barcode if present
+                if "barcode" in item and item["barcode"]:
+                    item["barcode"] = clean_barcode(item["barcode"])
+
+                mapped_batch.append(item)
 
             if mapped_batch:
                 db.session.execute(db.insert(Product).values(mapped_batch))
@@ -348,12 +377,12 @@ def get_products_by_ids(user_id, user_role):
         ids_all = request.args.get("ids")
         if not ids_all:
             return APIResponse.respond({"message": "Missing IDs query parameter"}, 400)
-        
+
         try:
             ids = [int(id_str) for id_str in ids_all.split(",")]
         except:
             return APIResponse.respond({"message": "Invalid IDs format"}, 400)
-        
+
         products = Product.query.filter(Product.id.in_(ids)).all()
 
         if not products:

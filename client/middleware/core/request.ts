@@ -93,7 +93,6 @@ const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
       if (options.path?.hasOwnProperty(group)) {
         return encoder(String(options.path[group]));
       }
-      console.log("path", options.url);
       return substring;
     });
 
@@ -104,9 +103,7 @@ const getUrl = (config: OpenAPIConfig, options: ApiRequestOptions): string => {
   return url;
 };
 
-export const getFormData = (
-  options: ApiRequestOptions,
-): FormData | undefined => {
+export const getFormData = (options: ApiRequestOptions): FormData | undefined => {
   if (options.formData) {
     const formData = new FormData();
 
@@ -348,10 +345,7 @@ export const request = <T>(
           onCancel,
         );
         const responseBody = await getResponseBody(response);
-        const responseHeader = getResponseHeader(
-          response,
-          options.responseHeader,
-        );
+        const responseHeader = getResponseHeader(response, options.responseHeader);
 
         const result: ApiResult = {
           url,

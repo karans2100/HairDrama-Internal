@@ -108,7 +108,7 @@ def upgrade():
         "product_category",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("code", sa.String(length=100), nullable=False),
-        sa.Column("description", sa.String(length=1000), nullable=False),
+        sa.Column("description", sa.String(length=1000), nullable=True),
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
@@ -193,7 +193,11 @@ def upgrade():
         sa.Column("classification", sa.Integer(), nullable=True),
         sa.Column("category", sa.Integer(), nullable=True),
         sa.Column("sub_category", sa.Integer(), nullable=True),
-        sa.Column("barcode", sa.String(length=20), nullable=False),
+        sa.Column("barcode", sa.String(length=20), nullable=True),
+        sa.Column("myntra_style_id", sa.String(length=50), nullable=True),
+        sa.Column("asin", sa.String(length=50), nullable=True),
+        sa.Column("nykaa_style_id", sa.String(length=50), nullable=True),
+        sa.Column("nykaa_fashion_style_id", sa.String(length=50), nullable=True),
         sa.Column("image_url", sa.String(length=5000), nullable=True),
         sa.Column("color", sa.String(length=100), nullable=True),
         sa.Column("size", sa.Integer(), nullable=True),
@@ -304,7 +308,8 @@ def upgrade():
 
     # Insert HSN codes
     op.execute(
-        "INSERT INTO \"hsn_code\" (code, tax) VALUES ('1001', 5.0), ('1002', 12.0)"
+        "INSERT INTO \"hsn_code\" (code, tax) VALUES ('58109900', 12.0), ('65050090', 18.0), ('71179090', 3.0), ('96159000', 12.0), ('62149010', 12.0), ('65040000', 18.0), ('71171990', 3.0), ('96151900', 12.0), ('96151100', 12.0), ('65010010', 18.0) "
+
     )
 
     # Insert brands
@@ -315,8 +320,42 @@ def upgrade():
         f"""
         INSERT INTO "product_category" (code, description, created_by, updated_by)
         VALUES 
-        ('CAT1', 'Category 1', 1, 1),
-        ('CAT2', 'Category 2', 1, 1)
+        
+('Caps','',1,1),
+('Scrunchies','',1,1),
+('Disney Hat Kids','',1,1),
+('Bands','',1,1),
+('Reliance Bands','',1,1),
+('Hat Kids','',1,1),
+('Scarfs','',1,1),
+('Barbie Pins','',1,1),
+('Barbie Caps','',1,1),
+('Beannies','',1,1),
+('Pins','',1,1),
+('Barbie Bands','',1,1),
+('Disney Tiara Kids','',1,1),
+('Disney Pins Kids','',1,1),
+('Tiara','',1,1),
+('Disney Bands Kids','',1,1),
+('Reliance Sets','',1,1),
+('Barbie Sets Kids','',1,1),
+('Reliance Pins','',1,1),
+('Turban','',1,1),
+('Disney Bands','',1,1),
+('Disney Scrunchie kids','',1,1),
+('Barbie Hats','',1,1),
+('Reliance Scrunchie','',1,1),
+('Barbie scarfs','',1,1),
+('Barbie Hats kids','',1,1),
+('Barbie Sets','',1,1),
+('Disney Pins','',1,1),
+('Hats','',1,1),
+('Reliance Hats','',1,1),
+('Barbie Beanie','',1,1),
+('Beret','',1,1),
+('Barbie Scrunchie','',1,1),
+('Sets','',1,1),
+('Disney Sets kids','',1,1)
     """
     )
 
