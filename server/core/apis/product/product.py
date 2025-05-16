@@ -350,6 +350,9 @@ def bulk_import_products(user_id, user_role):
                 if "barcode" in item and item["barcode"]:
                     item["barcode"] = clean_barcode(item["barcode"])
 
+                if "myntra_style_id" in item and item["myntra_style_id"]:
+                    item["myntra_style_id"] = clean_barcode(item["myntra_style_id"])
+
                 mapped_batch.append(item)
 
             if mapped_batch:
