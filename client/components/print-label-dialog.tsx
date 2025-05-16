@@ -187,7 +187,13 @@ export function PrintLabelDialog({
                     <Input type="number" defaultValue={product.mrp} />
                   </TableCell>
                   <TableCell>
-                    <Input type="text" defaultValue={product.name} />
+                  {(() => {
+                    let productName = product.name
+                    if (!productName?.toLowerCase().includes("hdc") && !productName?.toLowerCase().includes("hair drama")) {
+                        productName = "Hair Drama Co. " + productName
+                    }
+                    return <Input type="text" defaultValue={productName} />
+                  })()}
                   </TableCell>
                   <TableCell>
                     <Input
