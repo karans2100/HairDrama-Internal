@@ -32,11 +32,8 @@ export class ProductSubCategoriesService {
    * @throws ApiError
    */
   public static postProductSubCategories(
-    category_id: number,
-  ): CancelablePromise<{
-    length: any;
-    products?: Array<ProductSubCategory>;
-  }> {
+    category_id: number
+  ): CancelablePromise<Array<ProductSubCategory>> {
     return __request(OpenAPI, {
       method: "POST",
       url: "/product/category_sub/all",
@@ -74,9 +71,7 @@ export class ProductSubCategoriesService {
    * @returns any Product sub-category deleted successfully.
    * @throws ApiError
    */
-  public static deleteProductCategorySubDelete(
-    id: number,
-  ): CancelablePromise<any> {
+  public static deleteProductCategorySubDelete(id: number): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/product/category_sub/delete",

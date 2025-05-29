@@ -386,7 +386,7 @@ export default function ProductsPage() {
     if (formState.category) {
       ProductSubCategoriesService.postProductSubCategories(formState.category).then(
         (response) => {
-          const subs = response.products || [];
+          const subs = response || [];
           setSubCategories(subs);
           setFormState((prev: any) => ({
             ...prev,
