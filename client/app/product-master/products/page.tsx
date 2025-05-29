@@ -122,9 +122,7 @@ export default function ProductsPage() {
   const [brands, setBrands] = useState<ProductBrand[]>([]);
   const [sizes, setSizes] = useState<ProductSize[]>([]);
   const [hsnCodes, setHsnCodes] = useState<HsnCode[]>([]);
-  const [classification, setClassification] = useState<
-    ProductClassification[]
-  >([]);
+  const [classification, setClassification] = useState<ProductClassification[]>([]);
   const [subCategories, setSubCategories] = useState<ProductSubCategory[]>([]);
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
   const [tags, setTags] = useState<Array<{ value: string; label: string }>>([]);
@@ -359,9 +357,10 @@ export default function ProductsPage() {
 
   const handleViewProduct = (productId: number | undefined) => {
     if (productId === undefined) {
-      router.push(notFound())
+      router.push(notFound());
     }
-    router.push(`/products/${productId}`);
+    router.push(`/product-master/products/${productId}`);
+
   };
 
   useEffect(() => {
