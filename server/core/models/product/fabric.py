@@ -11,10 +11,9 @@ class Fabric(db.Model):
     code = db.Column(db.String(255), nullable=False, unique=True)
     description = db.Column(db.String(1000), nullable=False)
     created_at = db.Column(
-        db.DateTime,
-        default=helpers.get_utc_now,
+        db.DateTime(timezone=True),
+        default=helpers.get_ist_now,
         nullable=False,
-        onupdate=helpers.get_utc_now,
     )
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     updated_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)

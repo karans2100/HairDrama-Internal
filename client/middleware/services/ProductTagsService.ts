@@ -2,9 +2,9 @@ import type { CancelablePromise } from "../core/CancelablePromise";
 import { OpenAPI } from "../core/OpenAPI";
 import { request as __request } from "../core/request";
 export class ProductTagsService {
-  public static getProductTags(): CancelablePromise<{
-    products?: Array<{ id: number; name: string }>;
-  }> {
+  public static getProductTags(): CancelablePromise<
+    Array<{ id: number; name: string }>
+  > {
     return __request(OpenAPI, {
       method: "GET",
       url: "/product/tag/list",

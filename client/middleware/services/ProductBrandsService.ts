@@ -13,9 +13,7 @@ export class ProductBrandsService {
    * @returns any A list of productSize.
    * @throws ApiError
    */
-  public static getBrands(): CancelablePromise<{
-    products?: Array<ProductBrand>;
-  }> {
+  public static getBrands(): CancelablePromise<Array<ProductBrand>> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/product/brand/list",

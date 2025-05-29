@@ -16,14 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  Product,
-  ProductCategory,
-  ProductSubCategory,
-  ProductBrand,
-  ProductSize,
-  HsnCode,
-} from "@/middleware";
+import { ProductBrand } from "@/middleware/models/ProductBrand"
+import { ProductSize } from "@/middleware/models/ProductSize"
+import { HsnCode } from "@/middleware/models/HsnCode";
+import { Product } from "@/middleware/models/Product";
+import { ProductCategory } from "@/middleware/models/ProductCategory";
+import { ProductSubCategory } from "@/middleware/models/ProductSubCategory";
 
 interface ProductTableProps {
   products: Product[];
@@ -99,9 +97,21 @@ export const ProductTable = ({
   const columnConfigs: ColumnConfig[] = [
     { key: "sku", label: "SKU" },
     { key: "name", label: "Name" },
-    { key: "brand", label: "Brand", render: (product) => getBrandName(product.brand) },
-    { key: "category", label: "Category", render: (product) => getCategoryName(product.category) },
-    { key: "sub_category", label: "Sub Category", render: (product) => getSubCategoryName(product.sub_category) },
+    {
+      key: "brand",
+      label: "Brand",
+      render: (product) => getBrandName(product.brand),
+    },
+    {
+      key: "category",
+      label: "Category",
+      render: (product) => getCategoryName(product.category),
+    },
+    // {
+    //   key: "sub_category",
+    //   label: "Sub Category",
+    //   render: (product) => getSubCategoryName(product.sub_category),
+    // },
     { key: "size", label: "Size", render: (product) => getSizeName(product.size) },
     { key: "hsn", label: "HSN", render: (product) => getHsnName(product.hsn) },
     { key: "barcode", label: "Barcode" },
@@ -116,22 +126,55 @@ export const ProductTable = ({
     { key: "height_dimension", label: "Height" },
     { key: "width_dimension", label: "Width" },
     { key: "length_dimesnion", label: "Length" },
-    { key: "calculated_mrp", label: "Calculated MRP", alignRight: true, render: (product) => product.calculated_mrp ? `₹${product.calculated_mrp}` : 'N/A' },
+    {
+      key: "calculated_mrp",
+      label: "Calculated MRP",
+      alignRight: true,
+      render: (product) =>
+        product.calculated_mrp ? `₹${product.calculated_mrp}` : "N/A",
+    },
     { key: "fnsku", label: "FNSKU" },
-    { key: "mrp", label: "MRP", alignRight: true, render: (product) => product.mrp ? `₹${product.mrp}` : 'N/A' },
-    { key: "cop", label: "COP", alignRight: true, render: (product) => product.cop ? `₹${product.cop}` : 'N/A' },
-    { key: "landing_price", label: "Landing Price", alignRight: true, render: (product) => product.landing_price ? `₹${product.landing_price}` : 'N/A' },
-    { key: "cogs", label: "COGS", alignRight: true, render: (product) => product.cogs ? `₹${product.cogs}` : 'N/A' },
+    {
+      key: "mrp",
+      label: "MRP",
+      alignRight: true,
+      render: (product) => (product.mrp ? `₹${product.mrp}` : "N/A"),
+    },
+    {
+      key: "cop",
+      label: "COP",
+      alignRight: true,
+      render: (product) => (product.cop ? `₹${product.cop}` : "N/A"),
+    },
+    {
+      key: "landing_price",
+      label: "Landing Price",
+      alignRight: true,
+      render: (product) =>
+        product.landing_price ? `₹${product.landing_price}` : "N/A",
+    },
+    {
+      key: "cogs",
+      label: "COGS",
+      alignRight: true,
+      render: (product) => (product.cogs ? `₹${product.cogs}` : "N/A"),
+    },
     { key: "description", label: "Description" },
     { key: "remark", label: "Remark" },
     { key: "created_by", label: "Created By" },
     { key: "updated_by", label: "Updated By" },
   ];
 
-  const defaultVisibleColumns: (keyof Product)[] = ["sku", "name", "category", "brand", "mrp"];
+  const defaultVisibleColumns: (keyof Product)[] = [
+    "sku",
+    "name",
+    "category",
+    "brand",
+    "mrp",
+  ];
 
   const loadSavedColumns = (): (keyof Product)[] => {
-    if (typeof window === 'undefined') return defaultVisibleColumns;
+    if (typeof window === "undefined") return defaultVisibleColumns;
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -144,7 +187,8 @@ export const ProductTable = ({
     return defaultVisibleColumns;
   };
 
-  const [visibleColumns, setVisibleColumns] = useState<(keyof Product)[]>(loadSavedColumns);
+  const [visibleColumns, setVisibleColumns] =
+    useState<(keyof Product)[]>(loadSavedColumns);
 
   useEffect(() => {
     try {
@@ -180,7 +224,7 @@ export const ProductTable = ({
           <DropdownMenuContent
             className="w-48"
             onCloseAutoFocus={(e) => e.preventDefault()}
-            style={{ maxHeight: '300px', overflowY: 'auto' }}
+            style={{ maxHeight: "300px", overflowY: "auto" }}
           >
             {columnConfigs.map((col) => (
               <DropdownMenuCheckboxItem
@@ -206,11 +250,16 @@ export const ProductTable = ({
         <Table>
           <TableHeader className="sticky top-0 bg-background z-10">
             <TableRow>
-              {role !== undefined && [1, 4].includes(role) && <TableHead>Select</TableHead>}
+              {role !== undefined && [1, 4].includes(role) && (
+                <TableHead>Select</TableHead>
+              )}
               {columnConfigs
                 .filter((col) => visibleColumns.includes(col.key))
                 .map((col) => (
-                  <TableHead key={col.key} className={col.alignRight ? "text-right" : ""}>
+                  <TableHead
+                    key={col.key}
+                    className={col.alignRight ? "text-right" : ""}
+                  >
                     {col.label}
                   </TableHead>
                 ))}
@@ -221,7 +270,10 @@ export const ProductTable = ({
             {products.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={(role !== undefined && [1, 4].includes(role) ? 1 : 0) + visibleColumns.length}
+                  colSpan={
+                    (role !== undefined && [1, 4].includes(role) ? 1 : 0) +
+                    visibleColumns.length
+                  }
                   className="text-center py-4 text-muted-foreground"
                 >
                   No products match your search.
@@ -232,14 +284,17 @@ export const ProductTable = ({
                 <TableRow
                   key={`${product.id}-${index}`}
                   className="cursor-pointer hover:bg-muted/50"
-                  onClick={() => onViewProduct(product.id)}
+                  onClick={() => onViewProduct(product.id ?? 0)}
                 >
                   {role !== undefined && [1, 4].includes(role) && (
                     <TableCell>
                       <Checkbox
-                        checked={selectedProductIds.includes(product.id)}
+                        checked={selectedProductIds.includes(product.id ?? 0)}
                         onCheckedChange={(checked) =>
-                          onToggleProductSelection(product.id, Boolean(checked))
+                          onToggleProductSelection(
+                            product.id ?? 0,
+                            Boolean(checked)
+                          )
                         }
                         onClick={(e) => e.stopPropagation()}
                       />
@@ -248,8 +303,13 @@ export const ProductTable = ({
                   {columnConfigs
                     .filter((col) => visibleColumns.includes(col.key))
                     .map((col) => (
-                      <TableCell key={col.key} className={col.alignRight ? "text-right" : ""}>
-                        {col.render ? col.render(product) : (product[col.key] as any) ?? "N/A"}
+                      <TableCell
+                        key={col.key}
+                        className={col.alignRight ? "text-right" : ""}
+                      >
+                        {col.render
+                          ? col.render(product)
+                          : (product[col.key] as any) ?? "N/A"}
                       </TableCell>
                     ))}
                 </TableRow>

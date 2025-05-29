@@ -2,11 +2,12 @@ import pandas as pd
 from core import db
 from core.libs.barcode import clean_barcode
 from core.libs.exceptions import HDCoError
-from core.libs.helpers import get_utc_now
+from core.libs.helpers import get_ist_now
 from core.libs.jwt import check_jwt
 from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
 from core.models.product.product import Product, ProductFabric, ProductTag
+from core.models.product.tag import Tag
 from flask import Blueprint, request, url_for
 from .schemas import product_schema, products_schema
 
@@ -187,13 +188,14 @@ def list_products(user_id, user_role):
         products_query = Product.query.order_by(db.asc(Product.sku))
         # Apply search filter if search term exists
         if search_term:
-            products_query = products_query.filter(
+            products_query = products_query.join(Product.tag_links).join(ProductTag.tag).filter(
                 db.or_(
                     Product.name.ilike(f"%{search_term}%"),
-                    Product.sku.ilike(f"%{search_term}%"),
+                    Product.sku. ilike(f"%{search_term}%"),
+                    Tag.name.ilike(f"%{search_term}%"),
                     # Add more fields as needed
                 )
-            )
+            ).distinct()
 
         # Paginate
         paginated_products = products_query.paginate(
@@ -344,7 +346,7 @@ def bulk_import_products(user_id, user_role):
                 # Add meta fields
                 item["created_by"] = user_id
                 item["updated_by"] = user_id
-                item["created_at"] = get_utc_now()
+                item["created_at"] = get_ist_now()
 
                 # Clean barcode if present
                 if "barcode" in item and item["barcode"]:
@@ -386,10 +388,16 @@ def get_products_by_ids(user_id, user_role):
         except:
             return APIResponse.respond({"message": "Invalid IDs format"}, 400)
 
+        # Fetch all matching products
         products = Product.query.filter(Product.id.in_(ids)).all()
 
-        if not products:
+        # Sort products based on the order in `ids`
+        products_by_id = {product.id: product for product in products}
+        sorted_products = [products_by_id[id_] for id_ in ids if id_ in products_by_id]
+
+        if not sorted_products:
             return APIResponse.respond({"message": "No products in database"}, 204)
-        return APIResponse.respond(products_schema.dump(products), 200)
+
+        return APIResponse.respond(products_schema.dump(sorted_products), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)

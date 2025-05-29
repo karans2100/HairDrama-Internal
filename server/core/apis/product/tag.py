@@ -121,39 +121,6 @@ def assign_tags(user_id, user_role):
         HDCoError.server_error(rollback_db=True, error=e)
 
 
-@product_tag_resources.route("/remove-tags", methods=["DELETE"])
-@check_jwt
-@role_required([1, 2])
-def remove_tags(user_id, user_role):
-    """Remove tags to m2m field product-tags."""
-    data = request.get_json()
-
-    product_id = data.get("product_id")
-    tag_ids = data.get("tag_ids")
-
-    if not product_id or not isinstance(tag_ids, list):
-        return APIResponse.respond({"error": "Invalid input"}, 400)
-
-    product = Product.query.get(product_id)
-    if not product:
-        return APIResponse.respond({"error": "Product not found"}, 404)
-
-    original_count = len(product.tags)
-    product.tags = [tag for tag in product.tags if tag.id not in tag_ids]
-    try:
-        if len(product.tags) == original_count:
-            return APIResponse.respond(
-                {"message": "No tags removed (none matched)"}, 200
-            )
-
-        db.session.commit()
-        return APIResponse.respond(
-            {"message": "Tags removed from product successfully"}, 200
-        )
-    except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
-
-
 @product_tag_resources.route("/<int:product_id>", methods=["GET"], strict_slashes=False)
 @check_jwt
 def get_tags_for_product(user_id, user_role, product_id):

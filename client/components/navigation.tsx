@@ -38,7 +38,7 @@ export function Navigation() {
     const success = await logout();
     setLogoutDialogOpen(false);
     if (success) {
-      router.push("/");
+      router.push("/auth/login");
     }
   };
 
@@ -63,7 +63,7 @@ export function Navigation() {
               </Link>
               <nav className="flex items-center space-x-6 text-sm font-medium">
                 <Link
-                  href="/products"
+                  href="/product-master/products"
                   className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                 >
                   Products
@@ -71,7 +71,7 @@ export function Navigation() {
                 {role !== undefined && role <= 1 && (
                   <>
                     <Link
-                      href="/categories"
+                      href="/product-master/categories"
                       className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                     >
                       Categories
@@ -83,26 +83,26 @@ export function Navigation() {
                       Users
                     </Link>
                     <Link
-                      href="/brands"
+                      href="/product-master/brands"
                       className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                     >
                       Brands
                     </Link>
                     <Link
-                      href="/fabrics"
+                      href="/product-master/fabrics"
                       className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                     >
                       Fabrics
                     </Link>
 
                     <Link
-                      href="/sizes"
+                      href="/product-master/sizes"
                       className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                     >
                       Sizes
                     </Link>
                     <Link
-                      href="/hsn"
+                      href="/product-master/hsn"
                       className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                     >
                       HSN
@@ -126,7 +126,7 @@ export function Navigation() {
                 <DialogTitle className="sr-only">Main navigation</DialogTitle>
                 <nav className="grid gap-6 px-2 py-9">
                   <Link
-                    href="/products"
+                    href="/product-master/products"
                     className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                   >
                     Products
@@ -134,37 +134,37 @@ export function Navigation() {
                   {role !== undefined && role <= 1 && (
                     <>
                       <Link
-                        href="/categories"
+                        href="/product-master/categories"
                         className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                       >
                         Categories
                       </Link>
                       <Link
-                        href="/users"
+                        href="/product-master/users"
                         className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                       >
                         Users
                       </Link>
                       <Link
-                        href="/brands"
+                        href="/product-master/brands"
                         className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                       >
                         Brands
                       </Link>
                       <Link
-                        href="/fabrics"
+                        href="/product-master/fabrics"
                         className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                       >
                         Fabrics
                       </Link>
                       <Link
-                        href="/hsn"
+                        href="/product-master/hsn"
                         className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                       >
                         HSN
                       </Link>
                       <Link
-                        href="/sizes"
+                        href="/product-master/sizes"
                         className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
                       >
                         Sizes

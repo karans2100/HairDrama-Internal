@@ -13,9 +13,7 @@ export class ProductFabricsService {
    * @returns any A list of productFabric.
    * @throws ApiError
    */
-  public static getProductFabrics(): CancelablePromise<{
-    products?: Array<ProductFabric>;
-  }> {
+  public static getProductFabrics(): CancelablePromise<Array<ProductFabric>> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/product/fabric/list",
@@ -121,9 +119,7 @@ export class ProductFabricsService {
       },
     });
   }
-  public static getProductFabricList(
-    product_id: number,
-  ): CancelablePromise<any> {
+  public static getProductFabricList(product_id: number): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "GET",
       url: `/product/fabric/${product_id}`,

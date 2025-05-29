@@ -32,7 +32,7 @@ export function LoginForm({
 
   useEffect(() => {
     if (token) {
-      router.push("/products");
+      router.push("/product-master/products");
     }
   }, [token, router]);
 
@@ -63,7 +63,7 @@ export function LoginForm({
       await login(authRequest.email, authRequest.password);
       const isValid = await useStore.getState().validationToken();
       if (isValid) {
-        router.push("/products");
+        router.push("/product-master/products");
       }
     } catch (err) {
       toast.error(`Login failed: ${err}`);

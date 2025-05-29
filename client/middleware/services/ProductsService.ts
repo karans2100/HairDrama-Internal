@@ -10,9 +10,9 @@ export class ProductsService {
    * @returns any list of matching products.
    * @throws ApiError
    */
-  public static getProductsByIds(ids: Array<number>): CancelablePromise<{
-    products?: Array<Product>;
-  }> {
+  public static getProductsByIds(
+    ids: Array<number>
+  ): CancelablePromise<Array<Product>> {
     const query = ids.join(",");
 
     return __request(OpenAPI, {
@@ -36,7 +36,7 @@ export class ProductsService {
   public static getProducts(
     page: number = 1,
     perPage: number = 10,
-    searchTerm?: string,
+    searchTerm?: string
   ): CancelablePromise<{
     products?: Array<Product>;
     pagination?: {
@@ -300,7 +300,7 @@ export class ProductsService {
     /**
      * The ID of the product to retrieve.
      */
-    id?: number,
+    id?: number
   ): CancelablePromise<Product> {
     return __request(OpenAPI, {
       method: "GET",

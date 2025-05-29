@@ -13,9 +13,9 @@ export class ProductClassificationsService {
    * @returns any A list of productCategory.
    * @throws ApiError
    */
-  public static getClassifications(): CancelablePromise<{
-    products?: Array<ProductClassificationResponse>;
-  }> {
+  public static getClassifications(): CancelablePromise<
+    Array<ProductClassificationResponse>
+  > {
     return __request(OpenAPI, {
       method: "GET",
       url: "/product/classification/list",

@@ -48,10 +48,10 @@ export function PrintLabelDialog({
     async function fetchProducts() {
       try {
         const data = await ProductsService.getProductsByIds(selectedIds);
-        const categoryData =
-          await ProductCategoriesService.getProductCategories();
-        setAllProducts(data);
+        const categoryData = await ProductCategoriesService.getProductCategories();
+        setAllProducts(data || []);
         setAllCategories(categoryData);
+        console.log(data);
       } catch (error) {
         console.error("Error fetching products:", error);
       } finally {
@@ -61,20 +61,17 @@ export function PrintLabelDialog({
     fetchProducts();
   }, []);
 
-  const filteredProducts = allProducts.filter((product) =>
-    selectedIds.includes(product.id)
-  );
-  const filteredCategories = filteredProducts.map(
+  const filteredCategories = allProducts.map(
     (product) => allCategories.find((cat) => cat.id == product.category)?.code
   );
   // State to know the value of barcodetypes in each row
   const [barcodeTypes, setBarcodeTypes] = useState<string[]>(
-    filteredProducts.map(() => "general")
+    allProducts.map(() => "general")
   );
 
   // State to change barcodes when barcodetypes is changed
   const [barcodes, setBarcodes] = useState<string[]>(
-    filteredProducts.map((product) => product.barcode || "")
+    allProducts.map((product) => product.barcode || "")
   );
 
   // Function when print button is clicked
@@ -88,7 +85,7 @@ export function PrintLabelDialog({
     const quantity: number[] = [];
 
     // Loop through the rows and collect values directly from the inputs
-    filteredProducts.forEach((_, index) => {
+    allProducts.forEach((_, index) => {
       const row = document.getElementById(`product-row-${index}`);
       if (row) {
         const inputs = row.getElementsByTagName("input");
@@ -178,7 +175,7 @@ export function PrintLabelDialog({
               </>
             ) : (
               // Render the actual table rows when not loading
-              filteredProducts.map((product, index) => (
+              allProducts.map((product, index) => (
                 <TableRow key={index} id={`product-row-${index}`}>
                   <TableCell>
                     <Input type="text" defaultValue={product.sku} />
@@ -187,19 +184,19 @@ export function PrintLabelDialog({
                     <Input type="number" defaultValue={product.mrp} />
                   </TableCell>
                   <TableCell>
-                  {(() => {
-                    let productName = product.name
-                    if (!productName?.toLowerCase().includes("hdc") && !productName?.toLowerCase().includes("hair drama")) {
-                        productName = "Hair Drama Co. " + productName
-                    }
-                    return <Input type="text" defaultValue={productName} />
-                  })()}
+                    {(() => {
+                      let productName = product.name;
+                      if (
+                        !productName?.toLowerCase().includes("hdc") &&
+                        !productName?.toLowerCase().includes("hair drama")
+                      ) {
+                        productName = "Hair Drama Co. " + productName;
+                      }
+                      return <Input type="text" defaultValue={productName} />;
+                    })()}
                   </TableCell>
                   <TableCell>
-                    <Input
-                      type="text"
-                      defaultValue={filteredCategories[index]}
-                    />
+                    <Input type="text" defaultValue={filteredCategories[index]} />
                   </TableCell>
                   <TableCell>
                     <Select
@@ -212,11 +209,9 @@ export function PrintLabelDialog({
                         // Changing Barcode on changing barcode type
                         const updatedBarcodes = [...barcodes];
                         if (value === "amazon") {
-                          updatedBarcodes[index] =
-                            filteredProducts[index].fnsku || "";
+                          updatedBarcodes[index] = allProducts[index].fnsku || "";
                         } else if (value === "general") {
-                          updatedBarcodes[index] =
-                            filteredProducts[index].barcode || "";
+                          updatedBarcodes[index] = allProducts[index].barcode || "";
                         }
                         setBarcodes(updatedBarcodes);
                       }}

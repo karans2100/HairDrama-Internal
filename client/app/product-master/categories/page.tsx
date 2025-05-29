@@ -7,8 +7,8 @@ import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { Button } from "@/components/ui/button";
+import { DeleteConfirmationDialog } from "@/components/ui/confirm-delete";
 import {
   Dialog,
   DialogContent,
@@ -33,17 +33,6 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 import { ProductCategoriesService } from "@/middleware";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  AlertDialogAction,
-  AlertDialogDescription,
-} from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 
 export default function CategoriesPage() {
@@ -53,21 +42,17 @@ export default function CategoriesPage() {
   const [editingCategory, setEditingCategory] = useState<any | null>(null);
   const [categoryCode, setCategoryCode] = useState("");
   const [categoryDescription, setCategoryDescription] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const router = useRouter();
   const validationToken = useStore((state) => state.validationToken);
   const searchTerm = useSearchStore((state) => state.searchTerm);
-  const [expanded, setExpanded] = useState<Record<number, boolean>>({});
-  const [subcategoriesMap, setSubcategoriesMap] = useState<
-    Record<number, any[]>
-  >({});
 
   const loadCategories = async () => {
     setLoading(true);
     const valid = await validationToken();
     if (!valid) {
-      router.push("/");
+      router.push("/auth/login");
       return;
     }
     try {
@@ -254,31 +239,15 @@ export default function CategoriesPage() {
               </div>
               <div className="flex justify-between mt-4">
                 {editingCategory && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="destructive">Delete</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>
-                          Are you sure you want to delete this category?
-                        </AlertDialogTitle>
-                        <AlertDialogDescription>
-                          <VisuallyHidden>Logout Confirmation</VisuallyHidden>
-                        </AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteCategory}>
-                          Confirm
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  <DeleteConfirmationDialog
+                    open={deleteDialogOpen}
+                    onOpenChange={setDeleteDialogOpen}
+                    onConfirm={handleDeleteCategory}
+                    itemName={editingCategory.code}
+                    strict={true}
+                    confirmPhrase="delete category"
+                  />
                 )}
-                <Button className="ml-auto" onClick={handleSaveCategory}>
-                  {editingCategory ? "Save" : "Create"}
-                </Button>
               </div>
             </div>
           </DialogContent>
@@ -345,7 +314,7 @@ export default function CategoriesPage() {
                       className="cursor-pointer hover:bg-muted/50"
                       onClick={() =>
                         router.push(
-                          `/subcategories/?code=${row.original.code}&id=${row.original.id}`,
+                          `/product-master/subcategories/?code=${row.original.code}&id=${row.original.id}`,
                         )
                       }
                     >

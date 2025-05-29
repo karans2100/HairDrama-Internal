@@ -12,17 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  AlertDialogAction,
-  AlertDialogDescription,
-} from "@/components/ui/alert-dialog";
+import { DeleteConfirmationDialog } from "@/components/ui/confirm-delete";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,7 +34,6 @@ import {
   getFilteredRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Trash2 } from "lucide-react";
 
 export default function ProductFabricPage() {
   const [fabrics, setFabrics] = useState<any[]>([]);
@@ -66,7 +55,7 @@ export default function ProductFabricPage() {
     setLoading(true);
     const valid = await validationToken();
     if (!valid) {
-      router.push("/");
+      router.push("/auth/login");
       return;
     }
     try {
@@ -91,7 +80,7 @@ export default function ProductFabricPage() {
 
   const handleCreateFabric = async () => {
     try {
-      const asdf = await ProductFabricsService.postProductFabricCreate({
+      await ProductFabricsService.postProductFabricCreate({
         name,
         description,
         code,
@@ -183,34 +172,17 @@ export default function ProductFabricPage() {
               Edit
             </Button>
 
-            <AlertDialog
+            <DeleteConfirmationDialog
               open={deletingFabric?.id === fabric.id && deleteDialogOpen}
               onOpenChange={(open) => {
                 setDeletingFabric(open ? fabric : null);
                 setDeleteDialogOpen(open);
               }}
-            >
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="sm">
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Delete
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Fabric</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to delete the fabric "{fabric.name}"?
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDeleteFabric}>
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              onConfirm={handleDeleteFabric}
+              itemName={fabric.name}
+              strict={true}
+              confirmPhrase="sudo confirm delete"
+            />
           </div>
         );
       },

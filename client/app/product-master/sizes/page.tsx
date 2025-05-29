@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
+import { DeleteConfirmationDialog } from "@/components/ui/confirm-delete";
 import {
   Dialog,
   DialogContent,
@@ -12,17 +13,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  AlertDialogAction,
-  AlertDialogDescription,
-} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -44,7 +34,6 @@ import {
   getFilteredRowModel,
   useReactTable,
 } from "@tanstack/react-table";
-import { Trash2 } from "lucide-react";
 
 export default function SizesPage() {
   const [sizes, setSizes] = useState<any[]>([]);
@@ -62,7 +51,7 @@ export default function SizesPage() {
     setLoading(true);
     const valid = await validationToken();
     if (!valid) {
-      router.push("/");
+      router.push("/auth/login");
       return;
     }
     try {
@@ -126,35 +115,17 @@ export default function SizesPage() {
         const size = row.original;
         return (
           <div className="flex justify-end">
-            <AlertDialog
+            <DeleteConfirmationDialog
               open={deletingSize?.id === size.id && deleteDialogOpen}
               onOpenChange={(open) => {
                 setDeletingSize(open ? size : null);
                 setDeleteDialogOpen(open);
               }}
-            >
-              <AlertDialogTrigger asChild>
-                <Button variant="destructive" size="sm">
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Delete
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Delete Product Size</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Are you sure you want to delete the size "{size.name}"? This
-                    action cannot be undone.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction onClick={handleDeleteSize}>
-                    Delete
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              onConfirm={handleDeleteSize}
+              itemName={size.name}
+              strict={true}
+              confirmPhrase="delete subcategory"
+            />
           </div>
         );
       },
@@ -230,7 +201,7 @@ export default function SizesPage() {
                       <TableHead key={header.id}>
                         {flexRender(
                           header.column.columnDef.header,
-                          header.getContext(),
+                          header.getContext()
                         )}
                       </TableHead>
                     ))}
@@ -242,10 +213,7 @@ export default function SizesPage() {
                   <TableRow key={row.id}>
                     {row.getVisibleCells().map((cell) => (
                       <TableCell key={cell.id}>
-                        {flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext(),
-                        )}
+                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
                       </TableCell>
                     ))}
                   </TableRow>

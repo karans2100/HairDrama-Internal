@@ -14,7 +14,7 @@ def ready():
     return jsonify(
         {
             "status": "ready",
-            "time": helpers.get_utc_now(),
+            "time": helpers.get_ist_now(),
             "ip": f"{request.remote_addr}",
         }
     )

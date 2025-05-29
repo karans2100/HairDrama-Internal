@@ -1,31 +1,25 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
+import useStore from "@/stores/authStore";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { MultiSelectTag } from "@/components/ui/tags";
 import {
-  HsnCodesService,
-  ProductBrandsService,
   ProductCategoriesService,
   ProductSizesService,
   ProductSubCategoriesService,
   ProductsService,
-  ProductClassificationsService,
   ProductFabricsService,
   ProductTagsService,
+  ProductCategory,
+  ProductBrandsService,
+  HsnCodesService,
+  ProductClassificationsService,
 } from "@/middleware";
-import { ChevronLeft, Trash2 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogFooter,
-} from "@/components/ui/alert-dialog";
+import { ChevronLeft } from "lucide-react";
 import {
   Carousel,
   CarouselContent,
@@ -33,7 +27,7 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from "@/components/ui/carousel";
-
+import { DeleteConfirmationDialog } from "@/components/ui/confirm-delete";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -41,7 +35,8 @@ import { Combobox } from "@/components/ui/combobox";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { ProductFabric } from "@/middleware/models/ProductFabric";
 import { ProductTag } from "@/middleware/models/ProductTag";
-import { type } from "os";
+import { useDropdownStore } from "@/stores/dropdownStore";
+import { ProductSize } from "@/middleware/models/ProductSize";
 
 // Zod schema for product form
 const productSchema = z.object({
@@ -91,6 +86,9 @@ export default function ProductViewPage() {
   const productParamsid = params?.id as string;
   const id = Number(productParamsid);
 
+  // Loaded dropdowns
+  let { globalbrands, globalhsnCodes, globalclassifications } = useDropdownStore();
+
   const [product, setProduct] = useState<any | null>(null);
   const defaultFormState: ProductForm = {
     sku: "",
@@ -127,17 +125,17 @@ export default function ProductViewPage() {
     remark: "",
   };
 
+  const validationToken = useStore((state) => state.validationToken);
   const [formState, setFormState] = useState<ProductForm>(defaultFormState);
-  const [categories, setCategories] = useState([]);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [subCategories, setSubCategories] = useState([]);
-  const [brands, setBrands] = useState([]);
-  const [sizes, setSizes] = useState([]);
-  const [hsnCodes, setHsnCodes] = useState([]);
-  const [classifications, setClassifications] = useState([]);
+  const [brands, setBrands] = useState<any[]>([]);
+  const [sizes, setSizes] = useState<ProductSize[]>([]);
+  const [hsnCodes, setHsnCodes] = useState<any[]>([]);
+  const [classifications, setClassifications] = useState<any[]>([]);
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
   const [selectedFabrics, setSelectedFabrics] = useState<number[]>([]);
   const [productFabrics, setProductFabrics] = useState<any[]>([]);
-  const [availableTags, setAvailableTags] = useState<ProductTag[]>([]);
   const [selectedTags, setSelectedTags] = useState<number[]>([]);
   const [productTags, setProductTags] = useState<ProductTag[]>([]);
   const [isEditing, setIsEditing] = useState(false);
@@ -149,12 +147,16 @@ export default function ProductViewPage() {
     { name: "name", label: "Name", type: "text" },
     { name: "description", label: "Description", type: "text" },
     { name: "barcode", label: "EAN(barcode)", type: "text" },
-    { key: "asin", label: "ASIN(Amazon)", type: "text" },
-    { key: "myntra_style_id", label: "Myntra Style Code", type: "text" },
-    { key: "nykaa_style_id", label: "Nykaa Style Code", type: "text" },
-    { key: "nykaa_fashion_style_id", label: "Nykaa Fashion Style Code", type: "text" },
+    { name: "asin", label: "ASIN(Amazon)", type: "text" },
+    { name: "myntra_style_id", label: "Myntra Style Code", type: "text" },
+    { name: "nykaa_style_id", label: "Nykaa Style Code", type: "text" },
+    {
+      name: "nykaa_fashion_style_id",
+      label: "Nykaa Fashion Style Code",
+      type: "text",
+    },
     { name: "color", label: "Color", type: "text" },
-    { name: "calcauated_mrp", label: "Calcauated Mrp", type: "number" },
+    { name: "calculated_mrp", label: "Calcauated Mrp", type: "number" },
     { name: "mrp", label: "Mrp", type: "number" },
     { name: "cop", label: "COP", type: "number" },
     { name: "landing_price", label: "Langing Price", type: "number" },
@@ -168,17 +170,30 @@ export default function ProductViewPage() {
     { name: "remark", label: "Remark", type: "text" },
   ];
 
+  const isUserValid = async () => {
+    setLoading(true);
+    const valid = await validationToken();
+    if (!valid) {
+      router.push("/auth/login");
+      return;
+    }
+    setLoading(false);
+  }
+  useEffect(() => {
+    isUserValid();
+  }, []);
+
   const selectedCategory: any = categories.find(
-    (cat: any) => cat.id === product?.category,
+    (cat: any) => cat.id === product?.category
   );
   const selectedSubcategory: any = subCategories.find(
-    (sub: any) => sub.id === product?.sub_category,
+    (sub: any) => sub.id === product?.sub_category
   );
   const selectedBrand: any = brands.find((b: any) => b.id === product?.brand);
   const selectedSize: any = sizes.find((s: any) => s.id === product?.size);
   const selectedHsn: any = hsnCodes.find((h: any) => h.id === product?.hsn);
   const selectedClassification: any = classifications.find(
-    (c: any) => c.id === product?.classification,
+    (c: any) => c.id === product?.classification
   );
 
   // as we have shopify urls and not local endpoints
@@ -191,29 +206,33 @@ export default function ProductViewPage() {
       .map((path: string) => getFullImageUrl(path.trim()))
     : [];
 
+  // Load dropdowns of the product
   const loadDropdowns = async () => {
-    const [cats, brs, szs, hsn, cls, fabs, tags] = await Promise.all([
+    if (globalhsnCodes.length == 0) {
+      [globalbrands, globalhsnCodes, globalclassifications] = await Promise.all([
+        ProductBrandsService.getBrands(),
+        HsnCodesService.getCodes(),
+        ProductClassificationsService.getClassifications(),
+      ]);
+    }
+
+    const [cats, szs, fabs] = await Promise.all([
       ProductCategoriesService.getProductCategories(),
-      ProductBrandsService.getBrands(),
       ProductSizesService.getSizes(),
-      HsnCodesService.getCodes(),
-      ProductClassificationsService.getClassifications(),
       ProductFabricsService.getProductFabrics(),
       ProductTagsService.getProductTags(),
     ]);
-    setCategories(cats || []);
-    setBrands(brs || []);
-    setSizes(szs || []);
-    setHsnCodes(hsn || []);
-    setClassifications(cls || []);
-    setFabrics(fabs || []);
-    setAvailableTags(tags || []);
+    setCategories(cats);
+    setBrands(globalbrands);
+    setSizes(szs);
+    setHsnCodes(globalhsnCodes);
+    setClassifications(globalclassifications);
+    setFabrics(fabs);
   };
 
   const loadProductFabrics = async (productId: number) => {
     try {
-      const response =
-        await ProductFabricsService.getProductFabricList(productId);
+      const response = await ProductFabricsService.getProductFabricList(productId);
 
       if (response && Array.isArray(response.fabrics)) {
         setProductFabrics(response.fabrics);
@@ -226,7 +245,8 @@ export default function ProductViewPage() {
       }
     } catch (error) {
       console.error("Failed to load product fabrics", error);
-      toast.error("Failed to load product fabrics", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
+      toast.error(`Failed to load product fabrics: ${message}`);
       setProductFabrics([]);
       setSelectedFabrics([]);
     }
@@ -247,7 +267,8 @@ export default function ProductViewPage() {
       }
     } catch (error) {
       console.error("Failed to load product tags", error);
-      toast.error("Failed to load product tags", error);
+      const message = error instanceof Error ? error.message : "Unknown error";
+      toast.error(`Failed to load product tags: ${message}`);
       setProductTags([]);
       setSelectedTags([]);
     }
@@ -262,10 +283,9 @@ export default function ProductViewPage() {
         await loadDropdowns();
 
         if (data.category) {
-          const subs =
-            await ProductSubCategoriesService.postProductSubCategories(
-              data.category,
-            );
+          const subs = await ProductSubCategoriesService.postProductSubCategories(
+            data.category
+          );
           setSubCategories(subs || []);
         }
 
@@ -279,9 +299,9 @@ export default function ProductViewPage() {
   // Fetch subcategories when category changes
   useEffect(() => {
     if (!formState?.category) return;
-    ProductSubCategoriesService.postProductSubCategories(
-      formState.category,
-    ).then((subs: any) => setSubCategories(subs || []));
+    ProductSubCategoriesService.postProductSubCategories(formState.category).then(
+      (subs: any) => setSubCategories(subs || [])
+    );
   }, [formState?.category]);
 
   const handleChange = (field: keyof ProductForm, value: any) => {
@@ -303,8 +323,19 @@ export default function ProductViewPage() {
         fabricIds: selectedFabrics,
         tagIds: selectedTags,
       });
+      // Change the strucutre for compatibility
+      const adjustedForm = {
+        ...parsedForm,
+        brand: String(parsedForm.brand),
+        category: String(parsedForm.category),
+        sub_category: String(parsedForm.sub_category),
+        hsn: String(parsedForm.hsn),
+        classification: String(parsedForm.classification),
+        size: String(parsedForm.size),
+      };
+
       // Send to backend
-      const updated = await ProductsService.patchProductEdit(parsedForm);
+      const updated = await ProductsService.patchProductEdit(adjustedForm);
       // Update product display and form state with fully populated structure
       setProduct(updated);
 
@@ -326,7 +357,7 @@ export default function ProductViewPage() {
   const handleDelete = async () => {
     try {
       await ProductsService.deleteProductDelete({ id: id });
-      router.push("/products");
+      router.push("/product-master/products");
       toast.success("Product deleted successfully");
     } catch (error: any) {
       toast.error("Failed to delete product");
@@ -405,10 +436,7 @@ export default function ProductViewPage() {
               Edit
             </Button>
           )}
-          <Button
-            variant="destructive"
-            onClick={() => setDeleteDialogOpen(true)}
-          >
+          <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)}>
             Delete
           </Button>
         </div>
@@ -434,7 +462,7 @@ export default function ProductViewPage() {
                         field.name as keyof ProductForm,
                         field.type === "number"
                           ? Number(e.target.value)
-                          : e.target.value,
+                          : e.target.value
                       )
                     }
                   />
@@ -461,13 +489,9 @@ export default function ProductViewPage() {
                       value: String(cat.id),
                     }))}
                     value={
-                      formState.category
-                        ? String(formState.category)
-                        : undefined
+                      formState.category ? String(formState.category) : undefined
                     }
-                    onChange={(value) =>
-                      handleChange("category", Number(value))
-                    }
+                    onChange={(value) => handleChange("category", Number(value))}
                     placeholder="Select category"
                   />
                 ) : (
@@ -494,7 +518,7 @@ export default function ProductViewPage() {
                       handleChange("sub_category", Number(value))
                     }
                     placeholder="Select sub category"
-                    disabled={!formState.category || subCategories.length === 0}
+                  // disabled={!formState.category || subCategories.length === 0}
                   />
                 ) : (
                   <p className="text-muted-foreground">
@@ -511,9 +535,7 @@ export default function ProductViewPage() {
                       label: brand.name,
                       value: String(brand.id),
                     }))}
-                    value={
-                      formState.brand ? String(formState.brand) : undefined
-                    }
+                    value={formState.brand ? String(formState.brand) : undefined}
                     onChange={(value) => handleChange("brand", Number(value))}
                     placeholder="Select brand"
                   />
@@ -595,12 +617,10 @@ export default function ProductViewPage() {
                   <MultiSelect
                     options={fabricOptions}
                     selected={fabricOptions.filter((opt) =>
-                      selectedFabrics.includes(Number(opt.value)),
+                      selectedFabrics.includes(Number(opt.value))
                     )}
                     onChange={(selected) => {
-                      const fabricIds = selected.map((item) =>
-                        Number(item.value),
-                      );
+                      const fabricIds = selected.map((item) => Number(item.value));
                       setSelectedFabrics(fabricIds);
                       handleChange("fabricIds", fabricIds);
                     }}
@@ -643,10 +663,7 @@ export default function ProductViewPage() {
                 <Carousel>
                   <CarouselContent>
                     {imageUrls.map((url: string, index: number) => (
-                      <CarouselItem
-                        key={`${url}-${index}`}
-                        className="relative"
-                      >
+                      <CarouselItem key={`${url}-${index}`} className="relative">
                         <img
                           src={url}
                           alt={`Product image ${index + 1}`}
@@ -672,29 +689,14 @@ export default function ProductViewPage() {
         </div>
       </Card>
 
-      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Product</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to delete this product? This action cannot
-              be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDeleteDialogOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button variant="destructive" onClick={handleDelete}>
-              <Trash2 className="w-4 h-4 mr-2" />
-              Delete
-            </Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DeleteConfirmationDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        onConfirm={handleDelete}
+        itemName="Product"
+        strict={true}
+        confirmPhrase="delete product permanently"
+      />
     </div>
   );
 }

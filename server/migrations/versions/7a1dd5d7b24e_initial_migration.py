@@ -6,13 +6,13 @@ Create Date: 2025-04-30 12:50:16.516977
 
 """
 
-from datetime import datetime
 
 import sqlalchemy as sa
 from alembic import op
 from core.libs.user_helper import hash_password
+from core.libs.helpers import get_ist_now
 
-now = datetime.utcnow().isoformat()
+now = get_ist_now()
 
 # revision identifiers, used by Alembic.
 revision = "7a1dd5d7b24e"
@@ -68,7 +68,7 @@ def upgrade():
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
+            server_default=get_ist_now(),
             nullable=False,
         ),
         sa.ForeignKeyConstraint(
@@ -87,7 +87,7 @@ def upgrade():
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
+            server_default=get_ist_now(),
             nullable=False,
         ),
         sa.Column("created_by", sa.Integer(), nullable=False),
@@ -112,7 +112,7 @@ def upgrade():
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
+            server_default=get_ist_now(),
             nullable=False,
         ),
         sa.Column("created_by", sa.Integer(), nullable=False),
@@ -135,7 +135,7 @@ def upgrade():
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
+            server_default=get_ist_now(),
             nullable=False,
         ),
         sa.Column("created_by", sa.Integer(), nullable=False),
@@ -160,7 +160,7 @@ def upgrade():
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
+            server_default=get_ist_now(),
             nullable=False,
         ),
         sa.Column("created_by", sa.Integer(), nullable=False),
@@ -214,7 +214,7 @@ def upgrade():
         sa.Column(
             "created_at",
             sa.DateTime(timezone=True),
-            server_default=sa.func.now(),
+            server_default=get_ist_now(),
             nullable=False,
         ),
         sa.Column("created_by", sa.Integer(), nullable=False),
