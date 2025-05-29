@@ -360,7 +360,6 @@ export default function ProductsPage() {
       router.push(notFound());
     }
     router.push(`/product-master/products/${productId}`);
-
   };
 
   useEffect(() => {
