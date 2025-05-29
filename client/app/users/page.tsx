@@ -7,6 +7,7 @@ import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DeleteConfirmationDialog } from "@/components/ui/confirm-delete";
 import {
   Dialog,
   DialogContent,
@@ -14,16 +15,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  AlertDialogAction,
-} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -63,6 +54,7 @@ export default function UsersPage() {
   const [editingUser, setEditingUser] = useState<any | null>(null);
   const router = useRouter();
 
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const validationToken = useStore((state) => state.validationToken);
   const searchTerm = useSearchStore((state) => state.searchTerm);
 
@@ -70,7 +62,7 @@ export default function UsersPage() {
     setLoading(true);
     const valid = await validationToken();
     if (!valid) {
-      router.push("/");
+      router.push("/auth/login");
       return;
     }
     try {
@@ -129,9 +121,13 @@ export default function UsersPage() {
         if (roleId === 1) {
           roleLabel = "Admin";
         } else if (roleId === 2) {
-          roleLabel = "Manager";
-        } else if (roleId >= 3) {
-          roleLabel = "User";
+          roleLabel = "Production";
+        } else if (roleId === 3) {
+          roleLabel = "Sales";
+        } else if (roleId === 4) {
+          roleLabel = "Warehouse";
+        } else if (roleId === 5) {
+          roleLabel = "Marketing";
         }
         return <Badge variant="outline">{roleLabel}</Badge>;
       },
@@ -272,26 +268,17 @@ export default function UsersPage() {
                     </SelectContent>
                   </Select>
                 </div>
+
                 <div className="flex justify-between mt-4">
                   {editingUser && (
-                    <AlertDialog>
-                      <AlertDialogTrigger asChild>
-                        <Button variant="destructive">Delete</Button>
-                      </AlertDialogTrigger>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>
-                            Are you sure you want to delete this User?
-                          </AlertDialogTitle>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction onClick={handleDeleteUser}>
-                            Confirm
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    <DeleteConfirmationDialog
+                      open={deleteDialogOpen}
+                      onOpenChange={setDeleteDialogOpen}
+                      onConfirm={handleDeleteUser}
+                      itemName="User"
+                      strict={true}
+                      confirmPhrase="delete subcategory"
+                    />
                   )}
                   <Button className="ml-auto" onClick={handleSaveUser}>
                     {editingUser ? "Save" : "Create"}

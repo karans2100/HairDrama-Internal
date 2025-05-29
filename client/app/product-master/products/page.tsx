@@ -1,8 +1,7 @@
 "use client";
+
 import { useEffect, useState, useRef } from "react";
-import { useRouter } from "next/navigation";
-import useStore from "@/stores/authStore";
-import useSearchStore from "@/stores/searchStore";
+import { notFound, useRouter } from "next/navigation";
 import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -21,23 +20,28 @@ import {
   ProductClassificationsService,
   ProductFabricsService,
 } from "@/middleware";
+
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
-import { Product } from "@/middleware";
-import { ProductSubCategory } from "@/middleware/models/ProductSubCategory"
+import { Product } from "@/middleware/models/Product";
+import { ProductSubCategory } from "@/middleware/models/ProductSubCategory";
 import { ProductBrand } from "@/middleware/models/ProductBrand";
 import { ProductSize } from "@/middleware/models/ProductSize";
-import { ProductClassificationResponse } from "@/middleware/models/ProductClassification";
-import { ProductCategory } from "@/middleware";
+import { ProductClassification } from "@/middleware/models/ProductClassification";
+import { ProductCategory } from "@/middleware/models/ProductCategory";
+import { ProductFabric } from "@/middleware/models/ProductFabric";
 import { HsnCode } from "@/middleware/models/HsnCode";
-import { ProductTag } from "@/middleware/models/ProductTag";
+
 import { z } from "zod";
 import { toast } from "sonner";
-import { ProductFabric } from "@/middleware/models/ProductFabric";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCardGrid } from "@/components/product-card-grid";
 import { ProductTable } from "@/components/product-table";
 import { ProductFormDialog } from "@/components/product-create-dialog";
 import InfiniteScroll from "react-infinite-scroll-component";
+
+import { useDropdownStore } from "@/stores/dropdownStore";
+import useStore from "@/stores/authStore";
+import useSearchStore from "@/stores/searchStore";
 
 // Schema
 const ProductSchema = z.object({
@@ -89,6 +93,7 @@ export default function ProductsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"card" | "table">("table");
+  const { hasLoaded, setDropdowns, setHasLoaded } = useDropdownStore();
 
   // Pagination state
   const [page, setPage] = useState<number>(1);
@@ -98,9 +103,7 @@ export default function ProductsPage() {
   const PER_PAGE = 12; // Number of items per page
 
   // Show Print label Button
-  const [showPrintLabelButton, setShowPrintLabelButton] = useState<number[]>(
-    []
-  );
+  const [showPrintLabelButton, setShowPrintLabelButton] = useState<number[]>([]);
   const handlePrintLabelCheckboxChange = (id: number, checked: boolean) => {
     if (checked) {
       setShowPrintLabelButton((prev) => [...prev, id]);
@@ -120,13 +123,11 @@ export default function ProductsPage() {
   const [sizes, setSizes] = useState<ProductSize[]>([]);
   const [hsnCodes, setHsnCodes] = useState<HsnCode[]>([]);
   const [classification, setClassification] = useState<
-    ProductClassificationResponse[]
+    ProductClassification[]
   >([]);
-  const [subCategories, setSubCategories] = useState<
-    ProductSubCategory[]
-  >([]);
+  const [subCategories, setSubCategories] = useState<ProductSubCategory[]>([]);
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
-  const [tags, setTags] = useState<ProductTag[]>([]);
+  const [tags, setTags] = useState<Array<{ value: string; label: string }>>([]);
   const numericFields = [
     "mrp",
     "cop",
@@ -190,7 +191,7 @@ export default function ProductsPage() {
     const valid = await validationToken();
 
     if (!valid) {
-      router.push("/");
+      router.push("/auth/login");
       return;
     }
 
@@ -232,11 +233,7 @@ export default function ProductsPage() {
     setIsLoading(true);
 
     try {
-      const res = await ProductsService.getProducts(
-        nextPage,
-        PER_PAGE,
-        searchTerm
-      );
+      const res = await ProductsService.getProducts(nextPage, PER_PAGE, searchTerm);
 
       if (res.products && res.products.length > 0) {
         setProducts((prev) => [...prev, ...res.products!]);
@@ -337,11 +334,33 @@ export default function ProductsPage() {
     }
   }, [searchTerm]);
 
+  // Load all Dropdowns once
+  useEffect(() => {
+    if (hasLoaded) return;
+
+    const loadDropdownData = async () => {
+      const [globalbrands, globalhsnCodes, globalclassifications] =
+        await Promise.all([
+          ProductBrandsService.getBrands(),
+          HsnCodesService.getCodes(),
+          ProductClassificationsService.getClassifications(),
+        ]);
+
+      setDropdowns({ globalbrands, globalhsnCodes, globalclassifications });
+      setHasLoaded(true);
+    };
+
+    loadDropdownData();
+  }, [hasLoaded]);
+
   useEffect(() => {
     loadInitialData(searchTerm.trim());
   }, [searchTerm]);
 
-  const handleViewProduct = (productId: number) => {
+  const handleViewProduct = (productId: number | undefined) => {
+    if (productId === undefined) {
+      router.push(notFound())
+    }
     router.push(`/products/${productId}`);
   };
 
@@ -367,15 +386,16 @@ export default function ProductsPage() {
 
   useEffect(() => {
     if (formState.category) {
-      ProductSubCategoriesService.postProductSubCategories(
-        formState.category
-      ).then((subs) => {
-        setSubCategories(subs || []);
-        setFormState((prev: any) => ({
-          ...prev,
-          sub_category: subs?.length ? undefined : null,
-        }));
-      });
+      ProductSubCategoriesService.postProductSubCategories(formState.category).then(
+        (response) => {
+          const subs = response.products || [];
+          setSubCategories(subs);
+          setFormState((prev: any) => ({
+            ...prev,
+            sub_category: subs.length ? undefined : null,
+          }));
+        }
+      );
     } else {
       setSubCategories([]);
       setFormState((prev: any) => ({
@@ -466,9 +486,7 @@ export default function ProductsPage() {
               <List
                 size={18}
                 className={
-                  viewMode === "table"
-                    ? "text-primary"
-                    : "text-muted-foreground"
+                  viewMode === "table" ? "text-primary" : "text-muted-foreground"
                 }
               />
             </div>
@@ -484,9 +502,7 @@ export default function ProductsPage() {
               </Button>
             )}
             {role !== undefined && role === 1 && (
-              <Button onClick={() => setUploadDialogOpen(true)}>
-                Bulk Upload
-              </Button>
+              <Button onClick={() => setUploadDialogOpen(true)}>Bulk Upload</Button>
             )}
             <UploadFileDialog
               onUpload={handleFileUpload}
@@ -564,7 +580,7 @@ export default function ProductsPage() {
             <p className="text-muted-foreground text-base md:text-lg">
               No products in the database.
             </p>
-            <Button variant="secondary" onClick={loadInitialData}>
+            <Button variant="secondary" onClick={() => loadInitialData()}>
               Reload
             </Button>
           </div>
@@ -573,6 +589,11 @@ export default function ProductsPage() {
             dataLength={filteredProducts.length}
             next={loadMoreData}
             hasMore={hasMore}
+            loader={
+              <p className="text-center text-muted-foreground py-4">
+                Loading more products...
+              </p>
+            }
             endMessage={
               <p className="text-center text-muted-foreground py-4">
                 {filteredProducts.length > 0

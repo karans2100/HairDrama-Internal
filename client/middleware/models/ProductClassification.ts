@@ -2,7 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-export type ProductClassificationResponse = {
+export type ProductClassification = {
   id?: number;
   name?: string;
 };

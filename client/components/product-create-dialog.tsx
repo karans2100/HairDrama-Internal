@@ -1,3 +1,4 @@
+import { ChangeEvent, FC } from "react";
 import {
   Dialog,
   DialogTrigger,
@@ -10,56 +11,74 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ImagePlus } from "lucide-react";
+// import { ImagePlus } from "lucide-react";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { MultiSelectTag } from "@/components/ui/tags";
 import { Combobox } from "@/components/ui/combobox";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-} from "@/components/ui/carousel";
+// import {
+//   Carousel,
+//   CarouselContent,
+//   CarouselItem,
+//   CarouselNext,
+//   CarouselPrevious,
+// } from "@/components/ui/carousel";
+import { ProductFabric } from "@/middleware/models/ProductFabric";
+import { ProductCategory } from "@/middleware/models/ProductCategory";
+import { ProductSubCategory } from "@/middleware/models/ProductSubCategory";
+import { ProductSize } from "@/middleware/models/ProductSize";
+import { ProductBrand } from "@/middleware/models/ProductBrand";
+import { HsnCode } from "@/middleware/models/HsnCode";
+import { ProductClassification } from "@/middleware/models/ProductClassification";
 
 type Option = { value: string; label: string };
+
+interface ProductFormState {
+  [key: string]: any;
+  tagIds?: number[];
+  fabricIds?: number[];
+  category?: number;
+  sub_category?: number;
+  brand?: number;
+  size?: number;
+  hsn?: number;
+  classification?: number;
+}
 
 interface ProductFormDialogProps {
   open: boolean;
   setOpen: (open: boolean) => void;
-  formState: any;
+  formState: ProductFormState;
   handleFormChange: (key: string, value: any) => void;
-  handleImageChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleImageChange: (e: ChangeEvent<HTMLInputElement>) => void;
   handleSave: () => void;
   imagePreviews: string[];
 
-  // Dropdown & multi-select data
   tags: Option[];
   setTags: (tags: Option[]) => void;
-  fabrics: Option[]
-  setFabrics: (tags: Option[]) => void
-  categories: { id: number; code: string }[];
-  subCategories: { id: number; code: string }[];
-  brands: { id: number; name: string }[];
-  sizes: { id: number; name: string }[];
-  hsnCodes: { id: number; code: string; tax: number }[];
-  classification: { id: number; name: string }[];
+  fabrics: ProductFabric[];
+  setFabrics: (fabrics: ProductFabric[]) => void;
+  categories: ProductCategory[];
+  subCategories: ProductSubCategory[];
+  brands: ProductBrand[];
+  sizes: ProductSize[];
+  hsnCodes: HsnCode[];
+  classification: ProductClassification[];
 
   fields: {
     other: string[];
     numeric: string[];
-    textbox: string[]
+    textbox: string[];
   };
 }
 
-export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
+export const ProductFormDialog: FC<ProductFormDialogProps> = ({
   open,
   setOpen,
   formState,
   handleFormChange,
-  handleImageChange,
+  // handleImageChange,
   handleSave,
-  imagePreviews,
+  // imagePreviews,
   fabrics,
   categories,
   subCategories,
@@ -70,19 +89,14 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
   fields,
 }) => {
   const role = useStore((state) => state.user?.role);
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {role !== undefined && role === 1 && (
-          <Button>
-            Create Product
-          </Button>)}
+        {role === 1 && <Button>Create Product</Button>}
       </DialogTrigger>
 
-      <DialogContent
-        aria-describedby=""
-        className="max-w-full sm:max-w-[90vw] md:max-w-5xl p-0 h-[90vh] md:h-auto"
-      >
+      <DialogContent className="max-w-full sm:max-w-[90vw] md:max-w-5xl p-0 h-[90vh] md:h-auto">
         <div className="border-b px-4 md:px-6 py-3 md:py-4 flex items-center justify-between">
           <DialogTitle className="text-base md:text-lg font-semibold">
             Create New Product
@@ -91,9 +105,8 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
 
         <div className="overflow-y-auto max-h-[calc(90vh-8rem)] md:max-h-[70vh]">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Left Side */}
+            {/* Left Panel */}
             <div className="col-span-1 md:col-span-2 px-4 md:px-6 py-4 space-y-4">
-              {/* Text Fields */}
               {["other", "numeric", "textbox"].map((group) =>
                 fields[group as keyof typeof fields]?.length ? (
                   <div
@@ -132,16 +145,16 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
               )}
             </div>
 
-            {/* Right Side */}
+            {/* Right Panel */}
             <div className="col-span-1 px-4 md:px-6 py-4 md:border-l space-y-4">
-              {/* Image carousel */}
+              {/* Image Preview Carousel */}
               {/* <div className="space-y-4"> */}
               {/*   {imagePreviews.length > 0 ? ( */}
               {/*     <div className="relative w-full"> */}
               {/*       <Carousel> */}
               {/*         <CarouselContent> */}
               {/*           {imagePreviews.map((preview, index) => ( */}
-              {/*             <CarouselItem key={index} className="relative"> */}
+              {/*             <CarouselItem key={index}> */}
               {/*               <div className="h-40 rounded-xl flex items-center justify-center"> */}
               {/*                 <img */}
               {/*                   src={preview} */}
@@ -165,29 +178,29 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
               {/*       <p className="text-muted-foreground">No images available</p> */}
               {/*     </div> */}
               {/*   )} */}
+              {/**/}
+              {/*   <div className="pt-2"> */}
+              {/*     <input */}
+              {/*       type="file" */}
+              {/*       id="imageInput" */}
+              {/*       multiple */}
+              {/*       accept="image/*" */}
+              {/*       onChange={handleImageChange} */}
+              {/*       className="hidden" */}
+              {/*     /> */}
+              {/*     <label htmlFor="imageInput"> */}
+              {/*       <Button className="w-full" type="button"> */}
+              {/*         <div className="flex items-center gap-2"> */}
+              {/*           <ImagePlus size={16} /> */}
+              {/*           <span>Upload Images</span> */}
+              {/*         </div> */}
+              {/*       </Button> */}
+              {/*     </label> */}
+              {/*   </div> */}
               {/* </div> */}
               {/**/}
-              {/* <div className="pt-2"> */}
-              {/*   <input */}
-              {/*     type="file" */}
-              {/*     id="imageInput" */}
-              {/*     multiple */}
-              {/*     accept="image/*" */}
-              {/*     onChange={handleImageChange} */}
-              {/*     className="hidden" */}
-              {/*   /> */}
-              {/*   <label htmlFor="imageInput"> */}
-              {/*     <Button className="w-full"asChild> */}
-              {/*       <div className="flex items-center gap-2"> */}
-              {/*         <ImagePlus size={16} /> */}
-              {/*         <span>Upload Images</span> */}
-              {/*       </div> */}
-              {/*     </Button> */}
-              {/*   </label> */}
-              {/* </div> */}
-
               {/* Tags */}
-              <div className="space-y-4">
+              <div className="space-y-2">
                 <Label>Tags</Label>
                 <MultiSelectTag
                   selectedIds={formState.tagIds ?? []}
@@ -197,31 +210,35 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
                   placeholder="Select tags..."
                 />
               </div>
-              <div className="space-y-4">
+
+              {/* Fabrics */}
+              <div className="space-y-2">
                 <Label>Fabrics</Label>
                 <MultiSelect
-                  options={fabrics.map((f) => ({
-                    label: `${f.code} - ${f.name}`,
-                    value: f.id.toString(),
+                  options={fabrics.map((item) => ({
+                    value: String(item.id),
+                    label: `${item.code} - ${item.name}`,
                   }))}
-                  selected={formState.fabricIds.map((id: number) => {
-                    const fabric = fabrics.find((f) => f.id === id);
-                    return {
-                      label: fabric ? `${fabric.code} - ${fabric.name}` : "",
-                      value: id.toString(),
-                    };
-                  })}
-                  onChange={(selectedOptions) =>
+                  selected={
+                    formState.fabricIds?.map((id: number) => {
+                      const fabric = fabrics.find((f) => f.id === id);
+                      return {
+                        value: String(id),
+                        label: fabric ? `${fabric.code} - ${fabric.name}` : "",
+                      };
+                    }) ?? []
+                  }
+                  onChange={(selected) =>
                     handleFormChange(
                       "fabricIds",
-                      selectedOptions.map((option) => Number(option.value))
+                      selected.map((s) => Number(s.value))
                     )
                   }
                   placeholder="Select fabrics..."
                 />
               </div>
 
-              {/* Dropdowns */}
+              {/* Combobox Dropdowns */}
               {[
                 { label: "Category", name: "category", options: categories },
                 {
@@ -248,21 +265,17 @@ export const ProductFormDialog: React.FC<ProductFormDialogProps> = ({
                 <div className="space-y-2" key={name}>
                   <Label>{label}</Label>
                   <Combobox
-                    options={options.map((item) => ({
-                      value: String(item.id),
-                      label: item.name || item.code,
+                    options={options.map((opt) => ({
+                      value: String(opt.id),
+                      label: (opt as any).name ?? (opt as any).code ?? "Unnamed",
                     }))}
-                    value={
-                      formState[name]
-                        ? String(formState[name])
-                        : ""
-                    }
+                    value={formState[name] ? String(formState[name]) : ""}
                     onChange={(value) => handleFormChange(name, value)}
                     placeholder={`Select ${label}`}
                     searchPlaceholder={`Search ${label}`}
                     disabled={
                       name === "sub_category" &&
-                      (!formState.category || subCategories.length === 0)
+                      (!formState.category || formState.category === 0)
                     }
                     widthClass="w-full"
                   />

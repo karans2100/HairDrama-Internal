@@ -13,9 +13,7 @@ export class ProductCategoriesService {
    * @returns any A list of productCategory.
    * @throws ApiError
    */
-  public static getProductCategories(): CancelablePromise<{
-    products?: Array<ProductCategory>;
-  }> {
+  public static getProductCategories(): CancelablePromise<Array<ProductCategory>> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/product/category/list",
@@ -51,9 +49,7 @@ export class ProductCategoriesService {
    * @returns any Product category deleted successfully.
    * @throws ApiError
    */
-  public static deleteProductCategoryDelete(
-    id: number
-  ): CancelablePromise<any> {
+  public static deleteProductCategoryDelete(id: number): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "DELETE",
       url: "/product/category/delete",
@@ -73,7 +69,7 @@ export class ProductCategoriesService {
   public static patchProductCategoryEdit(
     id: number,
     code: string,
-    description: string
+    description: string,
   ): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "PATCH",

@@ -1,18 +1,11 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { useInView } from 'react-intersection-observer';
-
-type Product = {
-  id: number;
-  name: string;
-  sku: string;
-  mrp: number;
-  image_url?: string;
-};
+import { Product } from "@/middleware/models/Product"
 
 interface ProductCardGridProps {
   products: Product[];
   isLoading: boolean;
-  onViewProduct: (productId: number) => void;
+  onViewProduct: (productId: number | undefined) => void;
   getImageUrl: (relativePath: string) => string;
 }
 
@@ -53,7 +46,7 @@ export const ProductCardGrid = ({
 // Lazy loading product card component
 const LazyProductCard = ({ product, onViewProduct, getImageUrl }: {
   product: Product;
-  onViewProduct: (productId: number) => void;
+  onViewProduct: (productId: number | undefined) => void;
   getImageUrl: (relativePath: string) => string;
 }) => {
   // Using intersection observer to detect when the card is visible

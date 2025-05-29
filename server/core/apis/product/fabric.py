@@ -171,7 +171,6 @@ def get_fabrics_for_product(user_id, user_role, product_id):
         return APIResponse.respond({"error": "Product not found"}, 404)
 
     fabrics = [{"id": fabric.id, "name": fabric.name} for fabric in product.fabrics]
-    print(product.fabrics)
     return APIResponse.respond(
         {"product_id": product.id, "product_name": product.name, "fabrics": fabrics},
         200,

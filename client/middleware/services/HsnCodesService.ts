@@ -13,9 +13,7 @@ export class HsnCodesService {
    * @returns any A list of hsncodes.
    * @throws ApiError
    */
-  public static getCodes(): CancelablePromise<{
-    products?: Array<HsnCode>;
-  }> {
+  public static getCodes(): CancelablePromise<Array<HsnCode>> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/hsn/list",

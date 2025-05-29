@@ -11,10 +11,9 @@ class productCategory(db.Model):
 
     # for backend only
     created_at = db.Column(
-        db.DateTime,
-        default=helpers.get_utc_now,
+        db.DateTime(timezone=True),
+        default=helpers.get_ist_now,
         nullable=False,
-        onupdate=helpers.get_utc_now,
     )
     created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)

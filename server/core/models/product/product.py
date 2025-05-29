@@ -16,7 +16,7 @@ class ProductFabric(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     product_id = db.Column(db.Integer, db.ForeignKey("products.id"))
     fabric_id = db.Column(db.Integer, db.ForeignKey("fabrics.id"))
-    added_on = db.Column(db.DateTime, default=helpers.get_utc_now)
+    added_on = db.Column(db.DateTime(timezone=True), default=helpers.get_ist_now)
 
     product = db.relationship("Product", back_populates="fabric_links")
     fabric = db.relationship("Fabric", back_populates="product_links")
@@ -38,7 +38,7 @@ class ProductTag(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     product_id = db.Column(db.Integer, db.ForeignKey("products.id"))
     tag_id = db.Column(db.Integer, db.ForeignKey("tags.id"))
-    added_on = db.Column(db.DateTime, default=helpers.get_utc_now)
+    added_on = db.Column(db.DateTime(timezone=True), default=helpers.get_ist_now)
 
     product = db.relationship("Product", back_populates="tag_links")
     tag = db.relationship("Tag", back_populates="product_links")
@@ -106,10 +106,9 @@ class Product(db.Model):
     length_dimesnion = db.Column(db.Float, nullable=True)
 
     created_at = db.Column(
-        db.TIMESTAMP(timezone=True),
-        default=helpers.get_utc_now,
+        db.DateTime(timezone=True),
+        default=helpers.get_ist_now,
         nullable=True,
-        onupdate=helpers.get_utc_now,
     )
     created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)
     updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)

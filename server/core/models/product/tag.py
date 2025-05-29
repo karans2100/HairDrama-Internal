@@ -9,10 +9,9 @@ class Tag(db.Model):
     product_links = db.relationship("ProductTag", back_populates="tag")
     name = db.Column(db.String(255), nullable=False, unique=True)
     created_at = db.Column(
-        db.DateTime,
-        default=helpers.get_utc_now,
+        db.DateTime(timezone=True),
+        default=helpers.get_ist_now,
         nullable=False,
-        onupdate=helpers.get_utc_now,
     )
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     updated_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)

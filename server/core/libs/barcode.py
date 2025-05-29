@@ -1,5 +1,5 @@
 from datetime import datetime
-
+import time, os
 from reportlab.graphics.barcode import code128
 from reportlab.lib.units import mm
 
@@ -67,7 +67,7 @@ def draw_amazon_label(c, width, height, product, sku, barcode_data, copies=1):
                 c.drawString(margin, y_desc, f"{' '.join(words[start:i])}")
                 y_desc -= 7
                 start = i
-            elif i == len(words) - 1:
+            if i == len(words) - 1:
                 c.drawString(margin, y_desc, f"{' '.join(words[start:i + 1])}")
                 y_desc -= 7
 
@@ -99,3 +99,12 @@ def clean_barcode(value):
     except (ValueError, TypeError):
         # If not numeric, return as string
         return str(value).strip()
+
+
+def delete_file_later(file_path):
+    # Wait for the response to be fully sent, then delete the file
+    time.sleep(5)
+    if os.path.exists(file_path):
+        os.remove(file_path)
+    else:
+        print(f"File {file_path} not found for deletion.")

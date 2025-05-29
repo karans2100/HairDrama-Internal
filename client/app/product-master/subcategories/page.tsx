@@ -2,8 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import useStore from "@/stores/authStore";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { DeleteConfirmationDialog } from "@/components/ui/confirm-delete";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
   DialogContent,
@@ -20,16 +23,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-  AlertDialogAction,
-} from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 
 import { ProductSubCategoriesService } from "@/middleware";
@@ -38,20 +31,31 @@ import useSearchStore from "@/stores/searchStore";
 
 export default function SubcategoriesPage() {
   const { searchTerm } = useSearchStore();
+  const validationToken = useStore((state) => state.validationToken);
   const [subcategories, setSubcategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingSubcategory, setEditingSubcategory] = useState<any | null>(
-    null
-  );
+  const [editingSubcategory, setEditingSubcategory] = useState<any | null>(null);
   const [subcategoryCode, setSubcategoryCode] = useState("");
   const [subcategoryDescription, setSubcategoryDescription] = useState("");
-
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [categoryId, setCategoryId] = useState<number | null>(null);
   const [categoryCodeParam, setCategoryCodeParam] = useState<string>("");
 
   const router = useRouter();
 
+  const isUserValid = async () => {
+    setLoading(true);
+    const valid = await validationToken();
+    if (!valid) {
+      router.push("/auth/login");
+      return;
+    }
+    setLoading(false);
+  }
+  useEffect(() => {
+    isUserValid();
+  }, []);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const id = params.get("id");
@@ -68,8 +72,9 @@ export default function SubcategoriesPage() {
   const loadSubcategories = async () => {
     if (!categoryId) return;
     try {
-      const res: any =
-        await ProductSubCategoriesService.postProductSubCategories(categoryId);
+      const res: any = await ProductSubCategoriesService.postProductSubCategories(
+        categoryId
+      );
       setSubcategories(res);
     } catch (error) {
       console.error("Failed to fetch subcategories", error);
@@ -180,9 +185,7 @@ export default function SubcategoriesPage() {
           <DialogContent>
             <DialogHeader>
               <DialogTitle>
-                {editingSubcategory
-                  ? "Edit Subcategory"
-                  : "Create New Subcategory"}
+                {editingSubcategory ? "Edit Subcategory" : "Create New Subcategory"}
               </DialogTitle>
             </DialogHeader>
             <div className="grid gap-4 py-4">
@@ -214,24 +217,14 @@ export default function SubcategoriesPage() {
               </div>
               <div className="flex justify-between mt-4">
                 {editingSubcategory && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="destructive">Delete</Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>
-                          Are you sure you want to delete this subcategory?
-                        </AlertDialogTitle>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction onClick={handleDeleteSubcategory}>
-                          Confirm
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
+                  <DeleteConfirmationDialog
+                    open={deleteDialogOpen}
+                    onOpenChange={setDeleteDialogOpen}
+                    onConfirm={handleDeleteSubcategory}
+                    itemName={subcategoryCode}
+                    strict={true}
+                    confirmPhrase="delete subcategory"
+                  />
                 )}
                 <Button className="ml-auto" onClick={handleSaveSubcategory}>
                   {editingSubcategory ? "Save" : "Create"}
@@ -251,8 +244,21 @@ export default function SubcategoriesPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {Array.isArray(filteredSubcategories) &&
-              filteredSubcategories.length ? (
+              {loading ? (
+                Array.from({ length: 5 }).map((_, index) => (
+                  <TableRow key={index}>
+                    <TableCell>
+                      <Skeleton className="h-4 w-6" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-32" />
+                    </TableCell>
+                    <TableCell>
+                      <Skeleton className="h-4 w-full max-w-md" />
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : Array.isArray(filteredSubcategories) && filteredSubcategories.length ? (
                 filteredSubcategories.map((subcategory, index) => (
                   <TableRow
                     key={subcategory.id}

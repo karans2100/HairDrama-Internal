@@ -33,6 +33,7 @@ interface ComboboxProps {
   onChange?: (value: string) => void;
   value?: string;
   className?: string;
+  disabled?: boolean
 }
 
 export function Combobox({
@@ -44,6 +45,7 @@ export function Combobox({
   onChange,
   value = "",
   className,
+  disabled = false
 }: ComboboxProps) {
   const [open, setOpen] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
@@ -89,6 +91,7 @@ export function Combobox({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          disabled={disabled}
           className={cn(
             "w-full justify-between border-input bg-background text-sm font-normal",
             widthClass,
@@ -99,46 +102,48 @@ export function Combobox({
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent
-        className="p-0 shadow-md"
-        style={{ width: triggerWidth ? `${triggerWidth}px` : undefined }}
-        align="start"
-        sideOffset={4}
-      >
-        <Command shouldFilter={false} className="max-h-[300px]">
-          <CommandInput
-            placeholder={searchPlaceholder}
-            value={searchTerm}
-            onValueChange={setSearchTerm}
-            className="border-none focus:ring-0"
-          />
-          <CommandEmpty className="py-2 text-center text-sm">
-            {emptyMessage}
-          </CommandEmpty>
-          <CommandList className="max-h-[220px] overflow-auto">
-            <CommandGroup>
-              {filteredOptions.map((option) => (
-                <CommandItem
-                  key={option.value}
-                  value={option.value}
-                  onSelect={handleSelect}
-                  className="flex items-center py-1.5 cursor-pointer"
-                >
-                  <div className="mr-2 flex h-4 w-4 items-center justify-center">
-                    <Check
-                      className={cn(
-                        "h-4 w-4",
-                        value === option.value ? "opacity-100" : "opacity-0",
-                      )}
-                    />
-                  </div>
-                  <span className="truncate">{option.label}</span>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
+      {!disabled && (
+        <PopoverContent
+          className="p-0 shadow-md"
+          style={{ width: triggerWidth ? `${triggerWidth}px` : undefined }}
+          align="start"
+          sideOffset={4}
+        >
+          <Command shouldFilter={false} className="max-h-[300px]">
+            <CommandInput
+              placeholder={searchPlaceholder}
+              value={searchTerm}
+              onValueChange={setSearchTerm}
+              className="border-none focus:ring-0"
+            />
+            <CommandEmpty className="py-2 text-center text-sm">
+              {emptyMessage}
+            </CommandEmpty>
+            <CommandList className="max-h-[220px] overflow-auto">
+              <CommandGroup>
+                {filteredOptions.map((option) => (
+                  <CommandItem
+                    key={option.value}
+                    value={option.value}
+                    onSelect={handleSelect}
+                    className="flex items-center py-1.5 cursor-pointer"
+                  >
+                    <div className="mr-2 flex h-4 w-4 items-center justify-center">
+                      <Check
+                        className={cn(
+                          "h-4 w-4",
+                          value === option.value ? "opacity-100" : "opacity-0",
+                        )}
+                      />
+                    </div>
+                    <span className="truncate">{option.label}</span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      )}
     </Popover>
   );
 }
