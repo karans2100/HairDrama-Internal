@@ -287,6 +287,120 @@ def upgrade():
         ),
         sa.PrimaryKeyConstraint("id"),
     )
+
+    # Migration for Procurement tables
+    op.create_table(
+        "vendors",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("code", sa.String(length=500), nullable=False, unique=True),
+        sa.Column("phone_number", sa.String(length=10), nullable=False, unique=True),
+
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_table(
+        "sku",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("code", sa.String(length=500), nullable=False, unique=True),
+        sa.Column("uom", sa.String(length=20), nullable=False),
+
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_table(
+        "budget",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("month", sa.Date(), nullable=False),
+        sa.Column("mrtype", sa.String(length=100), nullable=False),
+        sa.Column("amount", sa.Float(), nullable=False),
+
+        sa.PrimaryKeyConstraint("id")
+    )
+    op.create_table(
+        "mr",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("owner", sa.Integer(), nullable=False),
+        sa.Column("date", sa.Date(), nullable=False),
+        sa.Column("details", sa.String(length=500), nullable=False),
+        sa.Column("vendor_code", sa.Integer(), nullable=False),
+        sa.Column("purchase_state", sa.String(length=100), nullable=False),
+        sa.Column("total_amount", sa.Float(), nullable=False),
+        sa.Column("type", sa.String(length=200), nullable=False),
+        sa.Column("department", sa.String(length=100), nullable=False),
+        sa.Column("reason", sa.String(length=100), nullable=False),
+        sa.Column("location", sa.String(length=100), nullable=False),
+        sa.Column("payment_terms", sa.String(length=200), nullable=False),
+        sa.Column("po_number", sa.String(length=50), nullable=True),
+        sa.Column("po_created_date", sa.Date(), nullable=True),
+        sa.Column("po_created_by", sa.Integer(), nullable=True),
+        sa.Column("po_review_date", sa.Date(), nullable=True),
+        sa.Column("po_review_by", sa.Integer(), nullable=True),
+        sa.Column("po_approved_date", sa.Date(), nullable=True),
+        sa.Column("po_approved_by", sa.Integer(), nullable=True),
+        sa.Column("remarks", sa.String(length=500), nullable=True),
+        sa.Column("purchase_booking_ref_number", sa.String(length=50), nullable=True),
+        sa.Column("purchase_booking_ref_date", sa.Date(), nullable=True),
+        sa.Column("snooze_date", sa.Date(), nullable=True),
+
+        sa.ForeignKeyConstraint(
+            ["owner"],
+            ["users.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["vendor_code"],
+            ["vendors.id"]
+        ),
+
+        sa.PrimaryKeyConstraint("id")
+    )
+    op.create_table(
+        "amount_bifurcation",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("mrid", sa.Integer(), nullable=False),
+        sa.Column("amount", sa.Float(), nullable=False),
+        sa.Column("month", sa.Date(), nullable=False),
+
+        sa.ForeignKeyConstraint(
+            ["mrid"],
+            ["mr.id"]
+        ),
+
+        sa.PrimaryKeyConstraint("id")
+    )
+    op.create_table(
+        "sku_bifurcation",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("mrid", sa.Integer(), nullable=False),
+        sa.Column("sku", sa.Integer(), nullable=False),
+        sa.Column("rate", sa.Float(), nullable=False),
+        sa.Column("qty", sa.Integer(), nullable=False),
+        sa.Column("tax", sa.Float(), nullable=False),
+
+        sa.ForeignKeyConstraint(
+            ["mrid"],
+            ["mr.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["sku"],
+            ["sku.id"]
+        ),
+
+        sa.PrimaryKeyConstraint("id")
+    )
+    op.create_table(
+        "extra_charges_bifurcation",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("mrid", sa.Integer(), nullable=False),
+        sa.Column("amount", sa.Float(), nullable=False),
+        sa.Column("tax", sa.Float(), nullable=False),
+        sa.Column("remarks", sa.String(length=200), nullable=False),
+
+        sa.ForeignKeyConstraint(
+            ["mrid"],
+            ["mr.id"]
+        ),
+
+        sa.PrimaryKeyConstraint("id")
+    )
+
     op.create_index("ix_products_sku", "products", ["sku"])
     # ### end Alembic commands ###
     # Insert roles
