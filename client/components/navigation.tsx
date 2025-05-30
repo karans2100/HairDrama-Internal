@@ -3,11 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -20,7 +16,7 @@ import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 
 export function Navigation() {
@@ -31,6 +27,7 @@ export function Navigation() {
   const user = useStore((state) => state.user);
   const role = user?.role;
   const router = useRouter();
+  const pathname = usePathname();
 
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false);
 
@@ -40,6 +37,131 @@ export function Navigation() {
     if (success) {
       router.push("/auth/login");
     }
+  };
+
+  const isProductPage = pathname.startsWith("/product-master");
+  const isProcurementPage = pathname.startsWith("/procurement");
+
+  const productNavbarData = {
+    name: [
+      "Products",
+      "Procurement",
+      "Categories",
+      "Users",
+      "Brands",
+      "Fabrics",
+      "Sizes",
+      "HSN",
+    ],
+    url: [
+      "/product-master/products",
+      "/procurement",
+      "/product-master/categories",
+      "/users",
+      "/product-master/brands",
+      "/product-master/fabrics",
+      "/product-master/sizes",
+      "/product-master/hsn",
+    ],
+  };
+
+  const procurementNavbarData = {
+    name: ["Products", "New MRs", "All MRs", "Budget"],
+    url: [
+      "/product-master/products",
+      "/procurement/new-mrs",
+      "/procurement/all-mrs",
+      "/procurement/budget",
+    ],
+  };
+
+  const renderFullNavbar = (navbarData: {
+    name: Array<string>;
+    url: Array<string>;
+  }) => {
+    return (
+      <nav className="flex items-center space-x-6 text-sm font-medium">
+        <Link
+          href={navbarData.url[0]}
+          className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+        >
+          {navbarData.name[0]}
+        </Link>
+        <Link
+          href={navbarData.url[1]}
+          className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+        >
+          {navbarData.name[1]}
+        </Link>
+        {role !== undefined && role <= 1 && (
+          <>
+            {navbarData.name.map((item: string, index: number) => {
+              if (index < 2) return null;
+              return (
+                <Link
+                  href={navbarData.url[index]}
+                  key={navbarData.url[index]}
+                  className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                >
+                  {navbarData.name[index]}
+                </Link>
+              );
+            })}
+          </>
+        )}
+      </nav>
+    );
+  };
+
+  const renderMobileNavbar = (navbarData: {
+    name: Array<string>;
+    url: Array<string>;
+  }) => {
+    return (
+      <Sheet>
+        <SheetTrigger asChild>
+          <Button
+            variant="ghost"
+            className="mr-2 px-0 text-base hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 md:hidden"
+          >
+            <Menu className="h-6 w-6" />
+            <span className="sr-only">Toggle Menu</span>
+          </Button>
+        </SheetTrigger>
+        <SheetContent side="left" className="pr-0">
+          <DialogTitle className="sr-only">Main navigation</DialogTitle>
+          <nav className="grid gap-6 px-2 py-9">
+            <Link
+              href={navbarData.url[0]}
+              className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+            >
+              {navbarData.name[0]}
+            </Link>
+            <Link
+              href={navbarData.url[1]}
+              className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+            >
+              {navbarData.name[1]}
+            </Link>
+            {role !== undefined && role <= 1 && (
+              <>
+                {navbarData.name.map((item, index) => {
+                  return (
+                    <Link
+                      href={navbarData.url[index]}
+                      key={navbarData.url[index]}
+                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                    >
+                      {navbarData.name[index]}
+                    </Link>
+                  );
+                })}
+              </>
+            )}
+          </nav>
+        </SheetContent>
+      </Sheet>
+    );
   };
 
   return (
@@ -57,123 +179,16 @@ export function Navigation() {
                 href="/"
                 className="mr-6 flex items-center space-x-2 hover:scale-105 transition-all duration-200"
               >
-                <span className="hidden font-bold sm:inline-block">
-                  Hair Drama
-                </span>
+                <span className="hidden font-bold sm:inline-block">Hair Drama</span>
               </Link>
-              <nav className="flex items-center space-x-6 text-sm font-medium">
-                <Link
-                  href="/product-master/products"
-                  className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                >
-                  Products
-                </Link>
-                {role !== undefined && role <= 1 && (
-                  <>
-                    <Link
-                      href="/product-master/categories"
-                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                    >
-                      Categories
-                    </Link>
-                    <Link
-                      href="/users"
-                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                    >
-                      Users
-                    </Link>
-                    <Link
-                      href="/product-master/brands"
-                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                    >
-                      Brands
-                    </Link>
-                    <Link
-                      href="/product-master/fabrics"
-                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                    >
-                      Fabrics
-                    </Link>
-
-                    <Link
-                      href="/product-master/sizes"
-                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                    >
-                      Sizes
-                    </Link>
-                    <Link
-                      href="/product-master/hsn"
-                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                    >
-                      HSN
-                    </Link>
-                  </>
-                )}
-              </nav>
+              {isProcurementPage
+                ? renderFullNavbar(procurementNavbarData)
+                : renderFullNavbar(productNavbarData)}
             </div>
 
-            <Sheet>
-              <SheetTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="mr-2 px-0 text-base hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 md:hidden"
-                >
-                  <Menu className="h-6 w-6" />
-                  <span className="sr-only">Toggle Menu</span>
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="pr-0">
-                <DialogTitle className="sr-only">Main navigation</DialogTitle>
-                <nav className="grid gap-6 px-2 py-9">
-                  <Link
-                    href="/product-master/products"
-                    className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                  >
-                    Products
-                  </Link>
-                  {role !== undefined && role <= 1 && (
-                    <>
-                      <Link
-                        href="/product-master/categories"
-                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                      >
-                        Categories
-                      </Link>
-                      <Link
-                        href="/product-master/users"
-                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                      >
-                        Users
-                      </Link>
-                      <Link
-                        href="/product-master/brands"
-                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                      >
-                        Brands
-                      </Link>
-                      <Link
-                        href="/product-master/fabrics"
-                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                      >
-                        Fabrics
-                      </Link>
-                      <Link
-                        href="/product-master/hsn"
-                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                      >
-                        HSN
-                      </Link>
-                      <Link
-                        href="/product-master/sizes"
-                        className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                      >
-                        Sizes
-                      </Link>
-                    </>
-                  )}
-                </nav>
-              </SheetContent>
-            </Sheet>
+            {isProcurementPage
+              ? renderMobileNavbar(procurementNavbarData)
+              : renderMobileNavbar(productNavbarData)}
 
             <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
               <div className="w-full flex-1 md:w-auto md:flex-none">
@@ -210,10 +225,7 @@ export function Navigation() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              <Dialog
-                open={logoutDialogOpen}
-                onOpenChange={setLogoutDialogOpen}
-              >
+              <Dialog open={logoutDialogOpen} onOpenChange={setLogoutDialogOpen}>
                 <DialogContent aria-describedby="" className="max-w-sm">
                   <DialogTitle asChild>
                     <VisuallyHidden>Logout Confirmation</VisuallyHidden>
