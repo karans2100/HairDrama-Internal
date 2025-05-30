@@ -210,7 +210,7 @@ export function PrintLabelDialog({
                         const updatedBarcodes = [...barcodes];
                         if (value === "amazon") {
                           updatedBarcodes[index] = allProducts[index].fnsku || "";
-                        } else if (value === "general") {
+                        } else {
                           updatedBarcodes[index] = allProducts[index].barcode || "";
                         }
                         setBarcodes(updatedBarcodes);
@@ -222,6 +222,7 @@ export function PrintLabelDialog({
                       <SelectContent>
                         <SelectItem value="general">General</SelectItem>
                         <SelectItem value="amazon">Amazon</SelectItem>
+                        <SelectItem value="inventory">Inventory</SelectItem>
                       </SelectContent>
                     </Select>
                   </TableCell>
