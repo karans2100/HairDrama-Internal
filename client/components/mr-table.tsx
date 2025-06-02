@@ -1,44 +1,54 @@
-import useStore from "@/stores/authStore";
-import {
-  ColumnDef,
-  flexRender,
-  getCoreRowModel,
-  useReactTable,
-} from "@tanstack/react-table";
+import { ColumnDef, HeaderContext } from "@tanstack/react-table";
+import { ArrowUpDown } from "lucide-react";
+import { DataTable } from "./data-table";
+import { Button } from "./ui/button";
 
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import React from "react";
+// Function to sort columns by clicking on headers
+const sortHeader =
+  <TData, TValue>(label: string) =>
+  (header: HeaderContext<TData, TValue>) => {
+    const { column } = header;
+    return (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      >
+        {label}
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    );
+  };
 
-interface MRTableProps {
-  mrid: Array<number>;
-  mrowner: Array<string>;
-  mrdate: Array<string>;
-  mrtype: Array<string>;
-  mrdetails: Array<string>;
-  vendorcode: Array<string>;
-  amount: Array<number>;
-  //   ponumber: Array<string>;
-  //   pocreateddate: Array<string>;
-  //   poreviewdate: Array<string>;
-  //   poapproveddate: Array<string>;
-  //   remarks: Array<string>;
-}
-
-export const MRTable = ({
-  mrid,
-  mrowner,
-  mrdate,
-  mrtype,
-  mrdetails,
-  vendorcode,
-  amount,
-}: MRTableProps) => {
-  const role = useStore((state) => state.user?.role);
+export type Payment = {
+  id: string;
+  amount: number;
+  status: "pending" | "processing" | "success" | "failed";
+  email: string;
 };
+
+type MRTableProps = {
+  data: Payment[];
+};
+
+const columns: ColumnDef<Payment>[] = [
+  {
+    accessorKey: "status",
+    header: "Status",
+  },
+  {
+    accessorKey: "amount",
+    header: "Amount",
+  },
+  {
+    accessorKey: "email",
+    header: sortHeader("Email"),
+  },
+];
+
+export function MRTable({ data }: MRTableProps) {
+  return (
+    <div className="container mx-auto py-10">
+      <DataTable columns={columns} data={data} />
+    </div>
+  );
+}

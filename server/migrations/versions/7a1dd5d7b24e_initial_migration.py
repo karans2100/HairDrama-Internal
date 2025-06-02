@@ -306,11 +306,44 @@ def upgrade():
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_table(
+        "mr_types",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("name", sa.String(length=200), nullable=False, unique=True),
+
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_table(
+        "mr_departments",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("name", sa.String(length=100), nullable=False, unique=True),
+
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_table(
+        "mr_reasons",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("name", sa.String(length=100), nullable=False, unique=True),
+
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_table(
+        "mr_locations",
+        sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
+        sa.Column("name", sa.String(length=100), nullable=False, unique=True),
+
+        sa.PrimaryKeyConstraint("id"),
+    )
+    op.create_table(
         "budget",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("month", sa.Date(), nullable=False),
-        sa.Column("mrtype", sa.String(length=100), nullable=False),
+        sa.Column("mr_type", sa.Integer(), nullable=False),
         sa.Column("amount", sa.Float(), nullable=False),
+
+        sa.ForeignKeyConstraint(
+            ["mr_type"],
+            ["mr_types.id"]
+        ),
 
         sa.PrimaryKeyConstraint("id")
     )
@@ -323,10 +356,10 @@ def upgrade():
         sa.Column("vendor_code", sa.Integer(), nullable=False),
         sa.Column("purchase_state", sa.String(length=100), nullable=False),
         sa.Column("total_amount", sa.Float(), nullable=False),
-        sa.Column("type", sa.String(length=200), nullable=False),
-        sa.Column("department", sa.String(length=100), nullable=False),
-        sa.Column("reason", sa.String(length=100), nullable=False),
-        sa.Column("location", sa.String(length=100), nullable=False),
+        sa.Column("type", sa.Integer(), nullable=False),
+        sa.Column("department", sa.Integer(), nullable=False),
+        sa.Column("reason", sa.Integer(), nullable=False),
+        sa.Column("location", sa.Integer(), nullable=False),
         sa.Column("payment_terms", sa.String(length=200), nullable=False),
         sa.Column("po_number", sa.String(length=50), nullable=True),
         sa.Column("po_created_date", sa.Date(), nullable=True),
@@ -347,6 +380,34 @@ def upgrade():
         sa.ForeignKeyConstraint(
             ["vendor_code"],
             ["vendors.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["type"],
+            ["mr_types.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["department"],
+            ["mr_departments.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["reason"],
+            ["mr_reasons.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["location"],
+            ["mr_locations.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["po_created_by"],
+            ["users.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["po_review_by"],
+            ["users.id"]
+        ),
+        sa.ForeignKeyConstraint(
+            ["po_approved_by"],
+            ["users.id"]
         ),
 
         sa.PrimaryKeyConstraint("id")
