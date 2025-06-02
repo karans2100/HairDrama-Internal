@@ -45,70 +45,61 @@ export function Navigation() {
   const productNavbarData = {
     name: [
       "Products",
-      "Procurement",
       "Categories",
       "Users",
       "Brands",
       "Fabrics",
       "Sizes",
       "HSN",
+      "Procurement",
     ],
     url: [
       "/product-master/products",
-      "/procurement",
       "/product-master/categories",
       "/users",
       "/product-master/brands",
       "/product-master/fabrics",
       "/product-master/sizes",
       "/product-master/hsn",
+      "/procurement",
     ],
+    access: [10, 10, 20, 2, 2, 2, 2, 2, 10],
   };
 
   const procurementNavbarData = {
-    name: ["Products", "New MRs", "All MRs", "Budget"],
+    name: ["Add MR", "New MRs", "All MRs", "Budget", "Products"],
     url: [
-      "/product-master/products",
+      "/procurement/add-mr",
       "/procurement/new-mrs",
       "/procurement/all-mrs",
       "/procurement/budget",
+      "/product-master/products",
     ],
+    access: [2, 2, 1, 1, 10],
   };
 
   const renderFullNavbar = (navbarData: {
     name: Array<string>;
     url: Array<string>;
+    access: Array<number>;
   }) => {
     return (
       <nav className="flex items-center space-x-6 text-sm font-medium">
-        <Link
-          href={navbarData.url[0]}
-          className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-        >
-          {navbarData.name[0]}
-        </Link>
-        <Link
-          href={navbarData.url[1]}
-          className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-        >
-          {navbarData.name[1]}
-        </Link>
-        {role !== undefined && role <= 1 && (
-          <>
-            {navbarData.name.map((item: string, index: number) => {
-              if (index < 2) return null;
-              return (
-                <Link
-                  href={navbarData.url[index]}
-                  key={navbarData.url[index]}
-                  className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                >
-                  {navbarData.name[index]}
-                </Link>
-              );
-            })}
-          </>
-        )}
+        {navbarData.name.map((item: string, index: number) => {
+          if (role != undefined && role <= navbarData.access[index]) {
+            return (
+              <Link
+                href={navbarData.url[index]}
+                key={navbarData.url[index]}
+                className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+              >
+                {navbarData.name[index]}
+              </Link>
+            );
+          } else {
+            return null;
+          }
+        })}
       </nav>
     );
   };
@@ -116,6 +107,7 @@ export function Navigation() {
   const renderMobileNavbar = (navbarData: {
     name: Array<string>;
     url: Array<string>;
+    access: Array<number>;
   }) => {
     return (
       <Sheet>
@@ -131,33 +123,19 @@ export function Navigation() {
         <SheetContent side="left" className="pr-0">
           <DialogTitle className="sr-only">Main navigation</DialogTitle>
           <nav className="grid gap-6 px-2 py-9">
-            <Link
-              href={navbarData.url[0]}
-              className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-            >
-              {navbarData.name[0]}
-            </Link>
-            <Link
-              href={navbarData.url[1]}
-              className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-            >
-              {navbarData.name[1]}
-            </Link>
-            {role !== undefined && role <= 1 && (
-              <>
-                {navbarData.name.map((item, index) => {
-                  return (
-                    <Link
-                      href={navbarData.url[index]}
-                      key={navbarData.url[index]}
-                      className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
-                    >
-                      {navbarData.name[index]}
-                    </Link>
-                  );
-                })}
-              </>
-            )}
+            {navbarData.name.map((item, index) => {
+              if (role != undefined && role <= navbarData.access[index]) {
+                return (
+                  <Link
+                    href={navbarData.url[index]}
+                    key={navbarData.url[index]}
+                    className="text-foreground px-2 py-1.5 rounded-md transition-all duration-200 hover:bg-primary hover:text-primary-foreground"
+                  >
+                    {navbarData.name[index]}
+                  </Link>
+                );
+              }
+            })}
           </nav>
         </SheetContent>
       </Sheet>
