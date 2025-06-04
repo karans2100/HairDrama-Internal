@@ -20,10 +20,22 @@ const sortHeader =
   };
 
 export type Payment = {
-  id: string;
+  mrid: string;
+  owner: string;
+  date: string;
+  type: string;
+  details: string;
+  vendorcode: string;
   amount: number;
-  status: "pending" | "processing" | "success" | "failed";
-  email: string;
+  mrReviewDate: string;
+  poNumber: string;
+  poCreatedDate: string;
+  poReviewDate: string;
+  poApprovedDate: string;
+  remarks: string;
+  purchaseBookRefNo: string;
+  purchaseBookingDate: string;
+  snoozeDate: string;
 };
 
 type MRTableProps = {
@@ -32,22 +44,38 @@ type MRTableProps = {
 
 const columns: ColumnDef<Payment>[] = [
   {
-    accessorKey: "status",
-    header: "Status",
+    accessorKey: "mrid",
+    header: sortHeader("MR ID"),
+  },
+  {
+    accessorKey: "owner",
+    header: sortHeader("MR Owner"),
+  },
+  {
+    accessorKey: "date",
+    header: sortHeader("Date"),
+  },
+  {
+    accessorKey: "type",
+    header: sortHeader("MR Type"),
+  },
+  {
+    accessorKey: "details",
+    header: "MR Details",
+  },
+  {
+    accessorKey: "vendorcode",
+    header: sortHeader("Vendor Code"),
   },
   {
     accessorKey: "amount",
     header: "Amount",
   },
-  {
-    accessorKey: "email",
-    header: sortHeader("Email"),
-  },
 ];
 
 export function MRTable({ data }: MRTableProps) {
   return (
-    <div className="container mx-auto py-10">
+    <div className="container mx-auto py-4">
       <DataTable columns={columns} data={data} />
     </div>
   );
