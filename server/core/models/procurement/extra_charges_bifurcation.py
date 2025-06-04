@@ -1,5 +1,5 @@
 from core import db
-from server.core.models.procurement.mr import MR
+from core.models.procurement.mr import MR
 
 class ExtraChargesBifurcation(db.Model):
     __tablename__="extra_charges_bifurcation"

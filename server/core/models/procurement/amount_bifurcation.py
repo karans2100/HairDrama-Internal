@@ -1,5 +1,5 @@
 from core import db
-from server.core.models.procurement.mr import MR
+from core.models.procurement.mr import MR
 
 class AmountBifurcation(db.Model):
     __tablename__="amount_bifurcation"

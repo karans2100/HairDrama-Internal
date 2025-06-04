@@ -1,6 +1,6 @@
 from core import db
-from server.core.libs import helpers
-from server.core.models.procurement.mr_type import MRType
+from core.libs import helpers
+from core.models.procurement.mr_type import MRType
 
 class Budget(db.Model):
     __tablename__="budget"

@@ -1,6 +1,6 @@
 from core import db
-from server.core.models.procurement.mr import MR
-from server.core.models.procurement.sku import Sku
+from core.models.procurement.mr import MR
+from core.models.procurement.sku import Sku
 
 class SKUBifurcation(db.Model):
     __tablename__="sku_bifurcation"

@@ -1,11 +1,11 @@
 from core import db
-from server.core.libs import helpers
-from server.core.models.procurement.mr_department import MRDepartment
-from server.core.models.procurement.mr_location import MRLocation
-from server.core.models.procurement.mr_reason import MRReason
-from server.core.models.procurement.mr_type import MRType
-from server.core.models.procurement.vendor import Vendor
-from server.core.models.user.user import User
+from core.libs import helpers
+from core.models.procurement.mr_department import MRDepartment
+from core.models.procurement.mr_location import MRLocation
+from core.models.procurement.mr_reason import MRReason
+from core.models.procurement.mr_type import MRType
+from core.models.procurement.vendor import Vendor
+from core.models.user.user import User
 
 class MR(db.Model):
     __tablename__="mr"
@@ -22,7 +22,7 @@ class MR(db.Model):
     purchase_state = db.Column(db.String(100), nullable=False)
     total_amount = db.Column(db.Float, nullable=False)
 
-    type = db.Column(db.Integer, db.ForeignKey(MRType,id), nullable=False)
+    type = db.Column(db.Integer, db.ForeignKey(MRType.id), nullable=False)
     department = db.Column(db.Integer, db.ForeignKey(MRDepartment.id), nullable=False)
     reason = db.Column(db.Integer, db.ForeignKey(MRReason.id), nullable=False)
     location = db.Column(db.Integer, db.ForeignKey(MRLocation.id), nullable=False)
