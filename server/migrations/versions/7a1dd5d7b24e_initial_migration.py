@@ -260,7 +260,7 @@ def upgrade():
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("product_id", sa.Integer(), nullable=True),
         sa.Column("fabric_id", sa.Integer(), nullable=True),
-        sa.Column("added_on", sa.DateTime(), nullable=True),
+        sa.Column("added_on", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(
             ["fabric_id"],
             ["fabrics.id"],
@@ -276,7 +276,7 @@ def upgrade():
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("product_id", sa.Integer(), nullable=True),
         sa.Column("tag_id", sa.Integer(), nullable=True),
-        sa.Column("added_on", sa.DateTime(), nullable=True),
+        sa.Column("added_on", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(
             ["product_id"],
             ["products.id"],
@@ -294,6 +294,10 @@ def upgrade():
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("code", sa.String(length=500), nullable=False, unique=True),
         sa.Column("phone_number", sa.String(length=10), nullable=False, unique=True),
+        sa.Column("created_by", sa.Integer(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_by", sa.Integer(), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -302,6 +306,10 @@ def upgrade():
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("code", sa.String(length=500), nullable=False, unique=True),
         sa.Column("uom", sa.String(length=20), nullable=False),
+        sa.Column("created_by", sa.Integer(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_by", sa.Integer(), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
 
         sa.PrimaryKeyConstraint("id"),
     )

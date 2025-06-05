@@ -2,7 +2,7 @@ from core import db
 from core.models.procurement.mr import MR
 from core.models.procurement.sku import Sku
 
-class SKUBifurcation(db.Model):
+class SkuBifurcation(db.Model):
     __tablename__="sku_bifurcation"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)

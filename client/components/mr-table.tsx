@@ -2,6 +2,7 @@ import { ColumnDef, HeaderContext } from "@tanstack/react-table";
 import { ArrowUpDown } from "lucide-react";
 import { DataTable } from "./data-table";
 import { Button } from "./ui/button";
+import { MR } from "@/middleware/models/MR";
 
 // Function to sort columns by clicking on headers
 const sortHeader =
@@ -39,12 +40,12 @@ export type Payment = {
 };
 
 type MRTableProps = {
-  data: Payment[];
+  data: MR[];
 };
 
-const columns: ColumnDef<Payment>[] = [
+const columns: ColumnDef<MR>[] = [
   {
-    accessorKey: "mrid",
+    accessorKey: "id",
     header: sortHeader("MR ID"),
   },
   {
@@ -64,11 +65,11 @@ const columns: ColumnDef<Payment>[] = [
     header: "MR Details",
   },
   {
-    accessorKey: "vendorcode",
+    accessorKey: "vendor_code",
     header: sortHeader("Vendor Code"),
   },
   {
-    accessorKey: "amount",
+    accessorKey: "total_amount",
     header: "Amount",
   },
 ];

@@ -1,4 +1,5 @@
 from core import db
+from core.libs import helpers
 
 class Sku(db.Model):
     __tablename__="sku"
@@ -6,6 +7,18 @@ class Sku(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     code = db.Column(db.String(500), nullable=False, unique=True)
     uom = db.Column(db.String(20), nullable=False)
+
+    created_by = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(
+        db.DateTime(), 
+        default=helpers.get_ist_now,
+        nullable=False)
+    updated_by = db.Column(db.Integer, nullable=False)
+    updated_at = db.Column(
+        db.DateTime(),
+        default=helpers.get_ist_now,
+        onupdate=helpers.get_ist_now,
+        nullable=False)
 
     @classmethod
     def get_by_id(cls, id):

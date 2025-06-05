@@ -185,5 +185,10 @@ class MR(db.Model):
         return cls.query.filter(cls.purchase_booking_ref_date >= start_date, cls.purchase_booking_ref_date <= end_date).all()
     
     @classmethod
+    def get_new_mrs(cls):
+        """Retrives all MRs which are not yet approved."""
+        return cls.query.filter(cls.po_approved_date.is_(None)).all()
+    
+    @classmethod
     def get_all(cls):
         return cls.query.all()

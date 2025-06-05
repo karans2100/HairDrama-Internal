@@ -12,6 +12,8 @@ from core.apis.product.classification import product_classification_resources
 from core.apis.product.tag import product_tag_resources
 from core.apis.product.barcode import product_barcode_resources
 from core.apis.procurement.mr import mr_resources
+from core.apis.procurement.vendor import vendor_resources
+from core.apis.procurement.sku import sku_resources
 
 ALL_API_ROUTES = [
     (user_resources, "/user"),
@@ -27,5 +29,7 @@ ALL_API_ROUTES = [
     (product_tag_resources, "/product/tag"),
     (product_classification_resources, "/product/classification"),
     (product_barcode_resources, "/product/barcode"),
-    (mr_resources, "/procurement/mr")
+    (mr_resources, "/procurement/mr"),
+    (vendor_resources, "/procurement/vendor"),
+    (sku_resources, "/procurement/sku"),
 ]

@@ -1,67 +1,44 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { MRTable, Payment } from "@/components/mr-table";
+import React, { useEffect, useMemo, useState } from "react";
+import { MRTable } from "@/components/mr-table";
 import useSearchStore from "@/stores/searchStore";
-
-const payments: Payment[] = [
-  {
-    mrid: "1",
-    owner: "karan",
-    date: "1-1-2025",
-    type: "Marketing",
-    details: "Spending",
-    vendorcode: "Manan Enterprises",
-    amount: 1000,
-    mrReviewDate: "2-1-2025",
-    poNumber: "123456",
-    poCreatedDate: "3-1-2025",
-    poReviewDate: "4-1-2025",
-    poApprovedDate: "5-1-2025",
-    remarks: "no remarks",
-    purchaseBookRefNo: "98765",
-    purchaseBookingDate: "10-1-2025",
-    snoozeDate: "20-1-2025",
-  },
-  {
-    mrid: "2",
-    owner: "manan",
-    date: "1-1-2025",
-    type: "Production",
-    details: "Producing Products",
-    vendorcode: "Karan Enterprises",
-    amount: 3000,
-    mrReviewDate: "2-1-2025",
-    poNumber: "123456",
-    poCreatedDate: "3-1-2025",
-    poReviewDate: "4-1-2025",
-    poApprovedDate: "5-1-2025",
-    remarks: "no remarks",
-    purchaseBookRefNo: "98765",
-    purchaseBookingDate: "10-1-2025",
-    snoozeDate: "20-1-2025",
-  },
-];
+import { MRService } from "@/middleware/services/MRService";
+import { MR } from "@/middleware/models/MR";
 
 export default function AllMRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
+  const [allMRs, setAllMRs] = useState<Array<MR>>([]);
 
-  const filteredPayments = useMemo(() => {
+  const loadAllData = async () => {
+    try {
+      const getAllMRs = await MRService.getAllMRs();
+      setAllMRs(getAllMRs);
+    } catch (error) {
+      console.log(`MR Data Fetching Error: ${error}`);
+    }
+  };
+
+  useEffect(() => {
+    loadAllData();
+  }, []);
+
+  const filteredMRs = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
-    if (!term) return payments;
+    if (!term) return allMRs;
 
-    return payments.filter((c) => {
+    return allMRs.filter((c) => {
       const ownermatch = c.owner.toLowerCase().includes(term);
       const typematch = c.type.toLowerCase().includes(term);
       const vendormatch = c.vendorcode.toLowerCase().includes(term);
 
       return ownermatch || typematch || vendormatch;
     });
-  }, [payments, searchTerm]);
+  }, [allMRs, searchTerm]);
 
   return (
     <div className="overflow-x-auto">
-      <MRTable data={filteredPayments} />
+      <MRTable data={filteredMRs} />
     </div>
   );
 }
