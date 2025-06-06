@@ -61,7 +61,7 @@ export function Navigation() {
       "/product-master/fabrics",
       "/product-master/sizes",
       "/product-master/hsn",
-      "/procurement",
+      "/procurement/new-mrs",
     ],
     access: [10, 10, 20, 2, 2, 2, 2, 2, 10],
   };

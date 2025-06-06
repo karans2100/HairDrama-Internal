@@ -11,7 +11,7 @@ mr_resources = Blueprint("mr_resources", __name__)
 @mr_resources.route("/all", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
-def list_all_mrs():
+def list_all_mrs(user_id, user_role):
     """List all MRs."""
     try:
         mr = MR.get_all()
@@ -24,7 +24,7 @@ def list_all_mrs():
 @mr_resources.route("/new", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
-def list_new_mrs():
+def list_new_mrs(user_id, user_role):
     """List New MRs which are not yet approved."""
     try:
         mr = MR.get_new_mrs()

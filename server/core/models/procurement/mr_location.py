@@ -1,10 +1,24 @@
 from core import db
+from core.libs import helpers
 
 class MRLocation(db.Model):
     __tablename__="mr_locations"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     name = db.Column(db.String(100), nullable=False, unique=True)
+    created_by = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(
+        db.DateTime(),
+        default=helpers.get_ist_now,
+        nullable=False
+    )
+    updated_by = db.Column(db.Integer, nullable=False)
+    updated_at = db.Column(
+        db.DateTime(),
+        default=helpers.get_ist_now,
+        onupdate=helpers.get_ist_now,
+        nullable=False
+    )
 
     @classmethod
     def get_by_id(cls, id):

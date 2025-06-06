@@ -317,6 +317,10 @@ def upgrade():
         "mr_types",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("name", sa.String(length=200), nullable=False, unique=True),
+        sa.Column("created_by", sa.Integer(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_by", sa.Integer(), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -324,6 +328,10 @@ def upgrade():
         "mr_departments",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("name", sa.String(length=100), nullable=False, unique=True),
+        sa.Column("created_by", sa.Integer(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_by", sa.Integer(), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -331,6 +339,10 @@ def upgrade():
         "mr_reasons",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("name", sa.String(length=100), nullable=False, unique=True),
+        sa.Column("created_by", sa.Integer(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_by", sa.Integer(), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -338,6 +350,10 @@ def upgrade():
         "mr_locations",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("name", sa.String(length=100), nullable=False, unique=True),
+        sa.Column("created_by", sa.Integer(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_by", sa.Integer(), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -380,6 +396,11 @@ def upgrade():
         sa.Column("purchase_booking_ref_number", sa.String(length=50), nullable=True),
         sa.Column("purchase_booking_ref_date", sa.Date(), nullable=True),
         sa.Column("snooze_date", sa.Date(), nullable=True),
+
+        sa.Column("created_by", sa.Integer(), nullable=False),
+        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+        sa.Column("updated_by", sa.Integer(), nullable=True),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
 
         sa.ForeignKeyConstraint(
             ["owner"],
@@ -578,53 +599,53 @@ def upgrade():
     # Insert MR Type
     op.execute(
         f"""
-        INSERT INTO mr_types (name)
+        INSERT INTO mr_types (name, created_by, created_at, updated_by, updated_at)
         VALUES
-        ('Raw Material'),
-        ('Finished Goods'),
-        ('Job Work'),
-        ('Packaging Material'),
-        ('Courier/Freight Expenses'),
-        ('Web/IT Maintenance'),
-        ('Marketing/Advertisement'),
-        ('Salary & Consultancy Expenses'),
-        ('Other Expenses'),
-        ('Services')
+        ('Raw Material', 1, '{now}', 1, '{now}'),
+        ('Finished Goods', 1, '{now}', 1, '{now}'),
+        ('Job Work', 1, '{now}', 1, '{now}'),
+        ('Packaging Material', 1, '{now}', 1, '{now}'),
+        ('Courier/Freight Expenses', 1, '{now}', 1, '{now}'),
+        ('Web/IT Maintenance', 1, '{now}', 1, '{now}'),
+        ('Marketing/Advertisement', 1, '{now}', 1, '{now}'),
+        ('Salary & Consultancy Expenses', 1, '{now}', 1, '{now}'),
+        ('Other Expenses', 1, '{now}', 1, '{now}'),
+        ('Services', 1, '{now}', 1, '{now}')
         """
     )
 
     # Insert MR Department
     op.execute(
         f"""
-        INSERT INTO mr_departments (name)
+        INSERT INTO mr_departments (name, created_by, created_at, updated_by, updated_at)
         VALUES
-        ('Marketing'),
-        ('Production'),
-        ('Warehouse'),
-        ('Accounts'),
-        ('Others')
+        ('Marketing', 1, '{now}', 1, '{now}'),
+        ('Production', 1, '{now}', 1, '{now}'),
+        ('Warehouse', 1, '{now}', 1, '{now}'),
+        ('Accounts', 1, '{now}', 1, '{now}'),
+        ('Others', 1, '{now}', 1, '{now}')
         """
     )
 
     # Insert MR Reasons
     op.execute(
         f"""
-        INSERT INTO mr_reasons (name)
+        INSERT INTO mr_reasons (name, created_by, created_at, updated_by, updated_at)
         VALUES
-        ('Inventory'),
-        ('NPD'),
-        ('Special Project'),
-        ('Others')
+        ('Inventory', 1, '{now}', 1, '{now}'),
+        ('NPD', 1, '{now}', 1, '{now}'),
+        ('Special Project', 1, '{now}', 1, '{now}'),
+        ('Others', 1, '{now}', 1, '{now}')
         """
     )
 
     # Insert MR Locations
     op.execute(
         f"""
-        INSERT INTO mr_locations (name)
+        INSERT INTO mr_locations (name, created_by, created_at, updated_by, updated_at)
         VALUES
-        ('Ahmedabad'),
-        ('Delhi')
+        ('Ahmedabad', 1, '{now}', 1, '{now}'),
+        ('Delhi', 1, '{now}', 1, '{now}')
         """
     )
 

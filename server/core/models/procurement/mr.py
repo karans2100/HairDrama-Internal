@@ -64,6 +64,20 @@ class MR(db.Model):
         nullable=True
     )
 
+    created_by = db.Column(db.Integer, nullable=False)
+    created_at = db.Column(
+        db.DateTime(),
+        default=helpers.get_ist_now,
+        nullable=False
+    )
+    updated_by = db.Column(db.Integer, nullable=False)
+    updated_at = db.Column(
+        db.DateTime(),
+        default=helpers.get_ist_now,
+        onupdate=helpers.get_ist_now,
+        nullable=False
+    )
+
     @classmethod
     def get_by_id(cls, id):
         """Retrives the MR from its id."""

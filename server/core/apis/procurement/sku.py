@@ -56,7 +56,6 @@ def edit(user_id, user_role):
     data = request.get_json()
     sku_id = int(data["id"])
     sku_code = data["code"]
-    uom = data["uom"]
 
     # Checking if the user is trying to edit another sku's data
     db_sku_code_entry = Sku.get_by_code(sku_code)

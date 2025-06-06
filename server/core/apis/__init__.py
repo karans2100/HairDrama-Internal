@@ -14,6 +14,10 @@ from core.apis.product.barcode import product_barcode_resources
 from core.apis.procurement.mr import mr_resources
 from core.apis.procurement.vendor import vendor_resources
 from core.apis.procurement.sku import sku_resources
+from core.apis.procurement.mr_type import mr_type_resources
+from core.apis.procurement.mr_reason import mr_reason_resources
+from core.apis.procurement.mr_location import mr_location_resources
+from core.apis.procurement.mr_department import mr_department_resources
 
 ALL_API_ROUTES = [
     (user_resources, "/user"),
@@ -32,4 +36,8 @@ ALL_API_ROUTES = [
     (mr_resources, "/procurement/mr"),
     (vendor_resources, "/procurement/vendor"),
     (sku_resources, "/procurement/sku"),
+    (mr_type_resources, "/procurement/mr-type"),
+    (mr_reason_resources, "/procurement/mr-reason"),
+    (mr_location_resources, "/procurement/mr-location"),
+    (mr_department_resources, "/procurement/mr-department"),
 ]
