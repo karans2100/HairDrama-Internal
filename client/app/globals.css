@@ -74,3 +74,10 @@
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  label.required::after {
+    content: " *";
+    color: theme("colors.red.500");
+  }
+}

@@ -296,8 +296,8 @@ def upgrade():
         sa.Column("phone_number", sa.String(length=10), nullable=False, unique=True),
         sa.Column("created_by", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_by", sa.Integer(), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_by", sa.Integer(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -308,8 +308,8 @@ def upgrade():
         sa.Column("uom", sa.String(length=20), nullable=False),
         sa.Column("created_by", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_by", sa.Integer(), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_by", sa.Integer(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -319,8 +319,8 @@ def upgrade():
         sa.Column("name", sa.String(length=200), nullable=False, unique=True),
         sa.Column("created_by", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_by", sa.Integer(), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_by", sa.Integer(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -330,8 +330,8 @@ def upgrade():
         sa.Column("name", sa.String(length=100), nullable=False, unique=True),
         sa.Column("created_by", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_by", sa.Integer(), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_by", sa.Integer(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -341,8 +341,8 @@ def upgrade():
         sa.Column("name", sa.String(length=100), nullable=False, unique=True),
         sa.Column("created_by", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_by", sa.Integer(), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_by", sa.Integer(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -352,8 +352,8 @@ def upgrade():
         sa.Column("name", sa.String(length=100), nullable=False, unique=True),
         sa.Column("created_by", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
-        sa.Column("updated_by", sa.Integer(), nullable=True),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=True),
+        sa.Column("updated_by", sa.Integer(), nullable=False),
+        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
 
         sa.PrimaryKeyConstraint("id"),
     )
@@ -380,11 +380,14 @@ def upgrade():
         sa.Column("vendor_code", sa.Integer(), nullable=False),
         sa.Column("purchase_state", sa.String(length=100), nullable=False),
         sa.Column("total_amount", sa.Float(), nullable=False),
+        sa.Column("po_due_date", sa.Date(), nullable=False),
         sa.Column("type", sa.Integer(), nullable=False),
         sa.Column("department", sa.Integer(), nullable=False),
         sa.Column("reason", sa.Integer(), nullable=False),
         sa.Column("location", sa.Integer(), nullable=False),
         sa.Column("payment_terms", sa.String(length=200), nullable=False),
+        sa.Column("mr_review_date", sa.Date(), nullable=True),
+        sa.Column("mr_review_by", sa.Integer(), nullable=True),
         sa.Column("po_number", sa.String(length=50), nullable=True),
         sa.Column("po_created_date", sa.Date(), nullable=True),
         sa.Column("po_created_by", sa.Integer(), nullable=True),

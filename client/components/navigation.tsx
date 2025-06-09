@@ -43,16 +43,7 @@ export function Navigation() {
   const isProcurementPage = pathname.startsWith("/procurement");
 
   const productNavbarData = {
-    name: [
-      "Products",
-      "Categories",
-      "Users",
-      "Brands",
-      "Fabrics",
-      "Sizes",
-      "HSN",
-      "Procurement",
-    ],
+    name: ["Products", "Categories", "Users", "Brands", "Fabrics", "Sizes", "HSN"],
     url: [
       "/product-master/products",
       "/product-master/categories",
@@ -61,22 +52,26 @@ export function Navigation() {
       "/product-master/fabrics",
       "/product-master/sizes",
       "/product-master/hsn",
-      "/procurement/new-mrs",
     ],
     access: [10, 10, 20, 2, 2, 2, 2, 2, 10],
   };
 
   const procurementNavbarData = {
-    name: ["Add MR", "New MRs", "All MRs", "Vendors", "Budget", "Products"],
+    name: ["Add MR", "New MRs", "All MRs", "Vendors", "Budget"],
     url: [
       "/procurement/add-mr",
       "/procurement/new-mrs",
       "/procurement/all-mrs",
       "/procurement/vendors",
       "/procurement/budget",
-      "/product-master/products",
     ],
     access: [2, 2, 1, 1, 1, 10],
+  };
+
+  const homeNavbarData = {
+    name: ["Products", "Procurement"],
+    url: ["/product-master/products", "/procurement/new-mrs"],
+    access: [2, 2],
   };
 
   const renderFullNavbar = (navbarData: {
@@ -162,12 +157,16 @@ export function Navigation() {
               </Link>
               {isProcurementPage
                 ? renderFullNavbar(procurementNavbarData)
-                : renderFullNavbar(productNavbarData)}
+                : isProductPage
+                ? renderFullNavbar(productNavbarData)
+                : renderFullNavbar(homeNavbarData)}
             </div>
 
             {isProcurementPage
               ? renderMobileNavbar(procurementNavbarData)
-              : renderMobileNavbar(productNavbarData)}
+              : isProductPage
+              ? renderMobileNavbar(productNavbarData)
+              : renderMobileNavbar(homeNavbarData)}
 
             <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
               <div className="w-full flex-1 md:w-auto md:flex-none">

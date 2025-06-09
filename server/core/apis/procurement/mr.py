@@ -1,9 +1,17 @@
-from flask import Blueprint
+from core import db
+from flask import Blueprint, request
 from core.libs.response import APIResponse
 from core.libs.exceptions import HDCoError
 from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
 from core.models.procurement.mr import MR
+from core.models.procurement.vendor import Vendor
+from core.models.procurement.mr_type import MRType
+from core.models.procurement.mr_department import MRDepartment
+from core.models.procurement.mr_reason import MRReason
+from core.models.procurement.mr_location import MRLocation
+from sqlalchemy import update
+from core.libs import helpers
 from .schemas import mr_schema, mrs_schema
 
 mr_resources = Blueprint("mr_resources", __name__)
@@ -33,3 +41,141 @@ def list_new_mrs(user_id, user_role):
         return APIResponse.respond(mrs_schema.dump(mr), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
+
+@mr_resources.route("/create", methods=["POST"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def create(user_id, user_role):
+    """Create a new MR."""
+    data = request.get_json()
+
+    details = data["details"]
+    vendor_code_fk = data["vendor_code"]
+    purchase_state = data["purchase_state"]
+    total_amount = data["total_amount"]
+    po_due_date = data["po_due_date"]
+
+    type_fk = data["type"]
+    department_fk = data["department"]
+    reason_fk = data["reason"]
+    location_fk = data["location"]
+
+    payment_terms = data["payment_terms"]
+
+    vendor_code_db = Vendor.get_by_code(vendor_code_fk)
+    type_db  = MRType.get_by_name(type_fk)
+    department_db = MRDepartment.get_by_name(department_fk)
+    reason_db = MRReason.get_by_name(reason_fk)
+    location_db = MRLocation.get_by_name(location_fk)
+
+    if not vendor_code_db:
+        return APIResponse.respond({"message": f"Vendor Code {vendor_code_fk} does not exist."}, 403)
+    if not type_db:
+        return APIResponse.respond({"message": f"MR Type {type_fk} does not exist."}, 403)
+    if not department_db:
+        return APIResponse.respond({"message": f"MR Department {department_fk} does not exist."}, 403)
+    if not reason_db:
+        return APIResponse.respond({"message": f"MR Reason {reason_fk} does not exist."}, 403)
+    if not location_db:
+        return APIResponse.respond({"message": f"MR Location {location_fk} does not exist."}, 403)
+    
+    try:
+        mr = MR(
+            details=details,
+            vendor_code = vendor_code_db.id,
+            purchase_state=purchase_state,
+            total_amount=total_amount,
+            po_due_date=po_due_date,
+
+            type=type_db.id,
+            department=department_db.id,
+            reason=reason_db.id,
+            location=location_db.id,
+
+            payment_terms=payment_terms,
+
+            owner=user_id,
+            date=helpers.get_today_date(),
+            created_by=user_id,
+            updated_by=user_id
+        )
+        db.session.add(mr)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(mr), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)
+
+@mr_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def edit(user_id, user_role):
+    """Edit an existing MR."""
+    data = request.get_json()
+    mrid = int(data["id"])
+    mrowner = int(data["owner"])
+
+    if not MR.get_by_id(mrid):
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 403)
+    if mrowner != user_id:
+        return APIResponse.respond({"message": "You are not authorized to edit this MR."}, 403)
+    
+    vendor_code_fk = data["vendor_code"]
+    type_fk = data["type"]
+    department_fk = data["department"]
+    reason_fk = data["reason"]
+    location_fk = data["location"]
+    
+    vendor_code_db = Vendor.get_by_code(vendor_code_fk)
+    type_db  = MRType.get_by_name(type_fk)
+    department_db = MRDepartment.get_by_name(department_fk)
+    reason_db = MRReason.get_by_name(reason_fk)
+    location_db = MRLocation.get_by_name(location_fk)
+
+    if not vendor_code_db:
+        return APIResponse.respond({"message": f"Vendor Code {vendor_code_fk} does not exist."}, 403)
+    if not type_db:
+        return APIResponse.respond({"message": f"MR Type {type_fk} does not exist."}, 403)
+    if not department_db:
+        return APIResponse.respond({"message": f"MR Department {department_fk} does not exist."}, 403)
+    if not reason_db:
+        return APIResponse.respond({"message": f"MR Reason {reason_fk} does not exist."}, 403)
+    if not location_db:
+        return APIResponse.respond({"message": f"MR Location {location_fk} does not exist."}, 403)
+    
+    data["vendor_code"] = vendor_code_db.id
+    data["type"] = type_db.id
+    data["department"] = department_db.id
+    data["reason"] = reason_db.id
+    data["location"] = location_db.id
+    
+    data.pop("id")
+    data["updated_by"] = user_id
+    try:
+        mr_update = (
+            update(MR).where(MR.id == mrid).values(data)
+        )
+        db.session.execute(mr_update)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)
+
+@mr_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def delete(user_id, user_role):
+    """Delete an existing MR."""
+    data = request.get_json()
+    mrid = data["id"]
+
+    mr = MR.get_by_id(mrid)
+
+    if not mr:
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 403)
+    
+    try:
+        db.session.delete(mr)
+        db.session.commit()
+        return APIResponse.respond({"message": f"MR with {mrid} is deleted successfully."}, 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)

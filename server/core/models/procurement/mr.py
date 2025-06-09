@@ -21,6 +21,10 @@ class MR(db.Model):
     vendor_code = db.Column(db.Integer, db.ForeignKey(Vendor.id), nullable=False)
     purchase_state = db.Column(db.String(100), nullable=False)
     total_amount = db.Column(db.Float, nullable=False)
+    po_due_date = db.Column(
+        db.Date(),
+        nullable=False
+    )
 
     type = db.Column(db.Integer, db.ForeignKey(MRType.id), nullable=False)
     department = db.Column(db.Integer, db.ForeignKey(MRDepartment.id), nullable=False)
@@ -29,24 +33,27 @@ class MR(db.Model):
 
     payment_terms = db.Column(db.String(200), nullable=False)
 
+    mr_review_date = db.Column(
+        db.Date(),
+        nullable=True
+    )
+    mr_review_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)
+
     po_number = db.Column(db.String(50), nullable=True)
     po_created_date = db.Column(
         db.Date(),
-        default=helpers.get_today_date,
         nullable=True
     )
     po_created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)
 
     po_review_date = db.Column(
         db.Date(),
-        default=helpers.get_today_date,
         nullable=True
     )
     po_review_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)
 
     po_approved_date = db.Column(
         db.Date(),
-        default=helpers.get_today_date,
         nullable=True
     )
     po_approved_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)
@@ -55,7 +62,6 @@ class MR(db.Model):
     purchase_booking_ref_number = db.Column(db.String(50), nullable=True)
     purchase_booking_ref_date = db.Column(
         db.Date(),
-        default=helpers.get_today_date,
         nullable=True
     )
 
