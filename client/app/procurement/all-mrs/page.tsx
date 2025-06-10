@@ -3,14 +3,23 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { MRTable } from "@/components/mr-table";
 import useSearchStore from "@/stores/searchStore";
-import { MRService } from "@/middleware/services/MRService";
-import { MR } from "@/middleware/models/MR";
+import { MRService } from "@/middleware/services/procurement/MRService";
+import { MR } from "@/middleware/models/procurement/MR";
+import useStore from "@/stores/authStore";
+import { useRouter } from "next/navigation";
 
 export default function AllMRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
+  const validationToken = useStore((state) => state.validationToken);
+  const router = useRouter();
+
   const [allMRs, setAllMRs] = useState<Array<MR>>([]);
 
   const loadAllData = async () => {
+    const valid = await validationToken();
+    if (!valid) {
+      router.push("/auth/login");
+    }
     try {
       const getAllMRs = await MRService.getAllMRs();
       setAllMRs(getAllMRs);

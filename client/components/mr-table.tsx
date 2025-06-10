@@ -2,7 +2,7 @@ import { ColumnDef, HeaderContext } from "@tanstack/react-table";
 import { ArrowUpDown } from "lucide-react";
 import { DataTable } from "./data-table";
 import { Button } from "./ui/button";
-import { MR } from "@/middleware/models/MR";
+import { MR } from "@/middleware/models/procurement/MR";
 
 // Function to sort columns by clicking on headers
 const sortHeader =

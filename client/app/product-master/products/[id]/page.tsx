@@ -33,10 +33,10 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { Combobox } from "@/components/ui/combobox";
 import { MultiSelect } from "@/components/ui/multi-select";
-import { ProductFabric } from "@/middleware/models/ProductFabric";
-import { ProductTag } from "@/middleware/models/ProductTag";
+import { ProductFabric } from "@/middleware/models/product-master/ProductFabric";
+import { ProductTag } from "@/middleware/models/product-master/ProductTag";
 import { useDropdownStore } from "@/stores/dropdownStore";
-import { ProductSize } from "@/middleware/models/ProductSize";
+import { ProductSize } from "@/middleware/models/product-master/ProductSize";
 
 // Zod schema for product form
 const productSchema = z.object({
@@ -178,7 +178,7 @@ export default function ProductViewPage() {
       return;
     }
     setLoading(false);
-  }
+  };
   useEffect(() => {
     isUserValid();
   }, []);
@@ -201,9 +201,9 @@ export default function ProductViewPage() {
   const getFullImageUrl = (path: string) => `${path}`;
   const imageUrls = product?.image_url
     ? product.image_url
-      .split(",")
-      .filter((path: string) => path.trim() !== "")
-      .map((path: string) => getFullImageUrl(path.trim()))
+        .split(",")
+        .filter((path: string) => path.trim() !== "")
+        .map((path: string) => getFullImageUrl(path.trim()))
     : [];
 
   // Load dropdowns of the product
@@ -518,7 +518,7 @@ export default function ProductViewPage() {
                       handleChange("sub_category", Number(value))
                     }
                     placeholder="Select sub category"
-                  // disabled={!formState.category || subCategories.length === 0}
+                    // disabled={!formState.category || subCategories.length === 0}
                   />
                 ) : (
                   <p className="text-muted-foreground">

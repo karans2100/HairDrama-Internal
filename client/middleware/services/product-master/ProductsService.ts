@@ -1,7 +1,7 @@
-import type { Product } from "../models/Product";
-import type { CancelablePromise } from "../core/CancelablePromise";
-import { OpenAPI } from "../core/OpenAPI";
-import { request as __request } from "../core/request";
+import type { Product } from "../../models/product-master/Product";
+import type { CancelablePromise } from "../../core/CancelablePromise";
+import { OpenAPI } from "../../core/OpenAPI";
+import { request as __request } from "../../core/request";
 export class ProductsService {
   /**
    * Retrieve products by a list of IDs.

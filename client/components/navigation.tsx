@@ -57,12 +57,13 @@ export function Navigation() {
   };
 
   const procurementNavbarData = {
-    name: ["Add MR", "New MRs", "All MRs", "Vendors", "Budget"],
+    name: ["Add MR", "New MRs", "All MRs", "Vendors", "SKU", "Budget"],
     url: [
       "/procurement/add-mr",
       "/procurement/new-mrs",
       "/procurement/all-mrs",
       "/procurement/vendors",
+      "/procurement/skus",
       "/procurement/budget",
     ],
     access: [2, 2, 1, 1, 1, 10],

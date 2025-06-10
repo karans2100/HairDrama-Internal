@@ -1,7 +1,7 @@
-import { MR } from "../models/MR";
-import type { CancelablePromise } from "../core/CancelablePromise";
-import { OpenAPI } from "../core/OpenAPI";
-import { request as __request } from "../core/request";
+import { MR } from "../../models/procurement/MR";
+import type { CancelablePromise } from "../../core/CancelablePromise";
+import { OpenAPI } from "../../core/OpenAPI";
+import { request as __request } from "../../core/request";
 
 export class MRService {
   // List All MRs

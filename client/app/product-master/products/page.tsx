@@ -22,14 +22,14 @@ import {
 } from "@/middleware";
 
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
-import { Product } from "@/middleware/models/Product";
-import { ProductSubCategory } from "@/middleware/models/ProductSubCategory";
-import { ProductBrand } from "@/middleware/models/ProductBrand";
-import { ProductSize } from "@/middleware/models/ProductSize";
-import { ProductClassification } from "@/middleware/models/ProductClassification";
-import { ProductCategory } from "@/middleware/models/ProductCategory";
-import { ProductFabric } from "@/middleware/models/ProductFabric";
-import { HsnCode } from "@/middleware/models/HsnCode";
+import { Product } from "@/middleware/models/product-master/Product";
+import { ProductSubCategory } from "@/middleware/models/product-master/ProductSubCategory";
+import { ProductBrand } from "@/middleware/models/product-master/ProductBrand";
+import { ProductSize } from "@/middleware/models/product-master/ProductSize";
+import { ProductClassification } from "@/middleware/models/product-master/ProductClassification";
+import { ProductCategory } from "@/middleware/models/product-master/ProductCategory";
+import { ProductFabric } from "@/middleware/models/product-master/ProductFabric";
+import { HsnCode } from "@/middleware/models/product-master/HsnCode";
 
 import { z } from "zod";
 import { toast } from "sonner";

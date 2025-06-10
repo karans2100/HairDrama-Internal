@@ -7,6 +7,7 @@ export type MR = {
   vendor_code: number;
   purchase_state: string;
   total_amount: number;
+  po_due_date: string;
 
   type: number;
   department: number;
@@ -14,6 +15,9 @@ export type MR = {
   location: number;
 
   payment_terms: string;
+
+  mr_review_date: string;
+  mr_review_by: number;
 
   po_number: string;
   po_created_date: string;
