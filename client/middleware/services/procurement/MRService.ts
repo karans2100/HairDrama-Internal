@@ -2,6 +2,7 @@ import { MR } from "../../models/procurement/MR";
 import type { CancelablePromise } from "../../core/CancelablePromise";
 import { OpenAPI } from "../../core/OpenAPI";
 import { request as __request } from "../../core/request";
+import { json } from "stream/consumers";
 
 export class MRService {
   // List All MRs
@@ -24,6 +25,51 @@ export class MRService {
       errors: {
         500: "Internal Server Error.",
         403: "No MR Found.",
+      },
+    });
+  }
+
+  // Add New MR
+  public static postCreateMR(body: {
+    details: string;
+    vendor_code: string;
+    po_due_date: string;
+    purchase_state: string;
+    sku_bifurcation: {
+      sku: string;
+      uom: string;
+      rate: number;
+      qty: number;
+      amount_before_tax: number;
+      tax: number;
+      amount_after_tax: number;
+    }[];
+    extra_charges_bifurcation: {
+      extra_charges: number;
+      extra_charges_remarks?: string;
+      tax: number;
+      extra_charges_amount: number;
+    }[];
+    amount_bifurcation: {
+      amount: number;
+      amount_month: string;
+    }[];
+    total_amount: number;
+    type: string;
+    department: string;
+    reason: string;
+    location: string;
+  }): CancelablePromise<Array<MR>> {
+    return __request(OpenAPI, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: body,
+      url: "/procurement/mr/create",
+      errors: {
+        500: "Internal Server Error",
+        403: "Vendor Code, Type, Reason, Department or Location does not exist",
       },
     });
   }

@@ -462,7 +462,7 @@ def upgrade():
         "sku_bifurcation",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("mrid", sa.Integer(), nullable=False),
-        sa.Column("sku", sa.Integer(), nullable=False),
+        sa.Column("skuid", sa.Integer(), nullable=False),
         sa.Column("rate", sa.Float(), nullable=False),
         sa.Column("qty", sa.Integer(), nullable=False),
         sa.Column("tax", sa.Float(), nullable=False),
@@ -472,7 +472,7 @@ def upgrade():
             ["mr.id"]
         ),
         sa.ForeignKeyConstraint(
-            ["sku"],
+            ["skuid"],
             ["sku.id"]
         ),
 

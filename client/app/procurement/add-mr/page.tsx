@@ -9,6 +9,15 @@ import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkuService } from "@/middleware/services/procurement/SkuService";
 import { Sku } from "@/middleware/models/procurement/Sku";
+import { Footer } from "@/components/footer";
+import { MRType } from "@/middleware/models/procurement/MRType";
+import { MRTypeService } from "@/middleware/services/procurement/MRTypeService";
+import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
+import { MRDepartmentService } from "@/middleware/services/procurement/MRDepartmentService";
+import { MRReason } from "@/middleware/models/procurement/MRReason";
+import { MRReasonService } from "@/middleware/services/procurement/MRReasonService";
+import { MRLocation } from "@/middleware/models/procurement/MRLocation";
+import { MRLocationService } from "@/middleware/services/procurement/MRLocationService";
 
 export default function AddMRPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -16,6 +25,10 @@ export default function AddMRPage() {
 
   const [allVendors, setAllVendors] = useState<Array<Vendor>>([]);
   const [allSkus, setAllSkus] = useState<Array<Sku>>([]);
+  const [allTypes, setAllTypes] = useState<Array<MRType>>([]);
+  const [allDepartments, setAllDepartments] = useState<Array<MRDepartment>>([]);
+  const [allReasons, setAllReasons] = useState<Array<MRReason>>([]);
+  const [allLocations, setAllLocations] = useState<Array<MRLocation>>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const checkValidation = async () => {
@@ -29,8 +42,17 @@ export default function AddMRPage() {
     try {
       const vendorRes = await VendorService.getAllVendors();
       const skuRes = await SkuService.getAllSkus();
+      const mrTypeRes = await MRTypeService.getAllMRTypes();
+      const departmentRes = await MRDepartmentService.getAllMRDepartments();
+      const reasonRes = await MRReasonService.getAllMRReasons();
+      const locationRes = await MRLocationService.getAllMRLocations();
+
       setAllVendors(vendorRes);
       setAllSkus(skuRes);
+      setAllTypes(mrTypeRes);
+      setAllDepartments(departmentRes);
+      setAllReasons(reasonRes);
+      setAllLocations(locationRes);
     } catch (error) {
       console.error("Error loading vendors:", error);
     } finally {
@@ -49,32 +71,40 @@ export default function AddMRPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-8 m-4">
-        <div className="flex flex-col md:flex-row gap-4 w-full">
-          {/* MR Details Skeleton */}
-          <div className="w-full md:w-1/2">
-            <Skeleton className="h-4 w-20 mb-2" /> {/* Label */}
-            <Skeleton className="h-10 w-full" /> {/* Input */}
+      // Add a single parent div to wrap all the generated rows
+      <div className="space-y-6">
+        {" "}
+        {[...Array(5)].map((_, index1) => (
+          // Each of these divs represents one row
+          <div
+            key={`row-${index1}`}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 m-4"
+          >
+            {/* Loop to create 4 individual field skeletons within this single row */}
+            {[...Array(4)].map((_, index) => (
+              <div key={`field-${index1}-${index}`} className="w-full">
+                {" "}
+                <Skeleton className="h-10 w-full mb-2" />
+                <Skeleton className="h-10 w-12" />
+              </div>
+            ))}
           </div>
-
-          {/* Vendor Code Skeleton */}
-          <div className="w-full md:w-1/2">
-            <Skeleton className="h-4 w-24 mb-2" /> {/* Label */}
-            <Skeleton className="h-10 w-full" /> {/* Combobox */}
-          </div>
-
-          {/* PO Due Date Skeleton */}
-          <div className="w-full md:w-1/2">
-            <Skeleton className="h-4 w-24 mb-2" /> {/* Label */}
-            <Skeleton className="h-10 w-48" /> {/* Date Picker */}
-          </div>
-        </div>
-
-        {/* Submit Button Skeleton */}
-        <Skeleton className="h-10 w-20" />
+        ))}
       </div>
     );
   }
 
-  return <AddMRForm allVendors={allVendors} allSkus={allSkus} />;
+  return (
+    <>
+      <AddMRForm
+        allVendors={allVendors}
+        allSkus={allSkus}
+        allTypes={allTypes}
+        allDepartments={allDepartments}
+        allReasons={allReasons}
+        allLocations={allLocations}
+      />
+      <Footer />
+    </>
+  );
 }

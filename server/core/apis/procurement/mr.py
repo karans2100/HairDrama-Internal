@@ -12,6 +12,10 @@ from core.models.procurement.mr_reason import MRReason
 from core.models.procurement.mr_location import MRLocation
 from sqlalchemy import update
 from core.libs import helpers
+from core.models.procurement.amount_bifurcation import AmountBifurcation
+from core.models.procurement.sku import Sku
+from core.models.procurement.sku_bifurcation import SkuBifurcation
+from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
 from .schemas import mr_schema, mrs_schema
 
 mr_resources = Blueprint("mr_resources", __name__)
@@ -80,6 +84,7 @@ def create(user_id, user_role):
         return APIResponse.respond({"message": f"MR Location {location_fk} does not exist."}, 403)
     
     try:
+        # Adding entry to MR Table
         mr = MR(
             details=details,
             vendor_code = vendor_code_db.id,
@@ -101,7 +106,62 @@ def create(user_id, user_role):
         )
         db.session.add(mr)
         db.session.commit()
-        return APIResponse.respond(mr_schema.dump(mr), 200)
+
+        mrdb = mr_schema.dump(mr)
+        mrid = mrdb["id"]
+
+        # Adding entry to Amount Bifurcation Table
+        amount_bifurcation_data = data["amount_bifurcation"]
+        for i in range(0, len(amount_bifurcation_data)):
+            amount = int(amount_bifurcation_data[i]["amount"])
+            month = amount_bifurcation_data[i]["amount_month"]
+
+            amount_bifurcation = AmountBifurcation(
+                mrid=mrid,
+                amount=amount,
+                month=month
+            )
+            db.session.add(amount_bifurcation)
+        
+        # Adding entry to SKU Bifurcation Table
+        sku_bifurcation_data = data["sku_bifurcation"]
+        sku_data = Sku.get_all()
+        sku_lookup_map = {item.code: item.id for item in sku_data}
+        for i in range(0, len(sku_bifurcation_data)):
+            sku = sku_bifurcation_data[i]["sku"]
+            skuid = sku_lookup_map.get(sku)
+            rate = sku_bifurcation_data[i]["rate"]
+            qty = sku_bifurcation_data[i]["qty"]
+            tax = sku_bifurcation_data[i]["tax"]
+
+            sku_bifurcation = SkuBifurcation(
+                mrid=mrid,
+                skuid=skuid,
+                rate=rate,
+                qty=qty,
+                tax=tax
+            )
+            db.session.add(sku_bifurcation)
+        
+        # Adding entry to Extra Charges Bifurcation Table
+        extra_charges_bifurcation_data = data["extra_charges_bifurcation"]
+        for i in range(0, len(extra_charges_bifurcation_data)):
+            amount = int(extra_charges_bifurcation_data[i]["extra_charges"])
+            if amount > 0:
+                tax = extra_charges_bifurcation_data[i]["tax"]
+                remarks = extra_charges_bifurcation_data[i]["extra_charges_remarks"]
+
+                extra_charges_bifurcation = ExtraChargesBifurcation(
+                    mrid=mrid,
+                    amount=amount,
+                    tax=tax,
+                    remarks=remarks
+                )
+                db.session.add(extra_charges_bifurcation)
+
+        db.session.commit()
+
+        return APIResponse.respond(mrdb, 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
 

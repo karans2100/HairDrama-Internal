@@ -1,18 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Form,
   FormControl,
@@ -30,42 +19,121 @@ import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
 import { Plus, Minus } from "lucide-react";
 import { Sku } from "@/middleware/models/procurement/Sku";
+import { MRType } from "@/middleware/models/procurement/MRType";
+import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
+import { MRReason } from "@/middleware/models/procurement/MRReason";
+import { MRLocation } from "@/middleware/models/procurement/MRLocation";
+import MonthPicker from "./ui/month-picker";
+import { MRService } from "@/middleware/services/procurement/MRService";
 
-const mrFormSchema = z.object({
-  details: z.string().min(1, "MR Details is required").max(500),
-  vendor_code: z.string().min(1, "Vendor Code is required").max(500),
-  po_due_date: z.date({
-    required_error: "PO Due Date is required",
-    invalid_type_error: "Please select a valid date",
-  }),
-  purchase_state: z.string().min(1, "Purchase State is required").max(100),
-  sku_bifurcation: z
-    .array(
+const mrFormSchema = z
+  .object({
+    details: z.string().min(1, "MR Details is required").max(500),
+    vendor_code: z.string().min(1, "Vendor Code is required").max(500),
+    po_due_date: z.date({
+      required_error: "PO Due Date is required",
+      invalid_type_error: "Please select a valid date",
+    }),
+    purchase_state: z.string().min(1, "Purchase State is required").max(100),
+    payment_terms: z.string().min(1, "Payment Terms is required").max(200),
+    sku_bifurcation: z
+      .array(
+        z.object({
+          sku: z.string().min(1, "SKU is required"),
+          uom: z.string().min(1, "UOM is required"),
+          rate: z.coerce
+            .number()
+            .min(0.01, "Rate is required and must be positive"),
+          qty: z.coerce
+            .number()
+            .min(1, "Quantity is required and must be positive"),
+          amount_before_tax: z.coerce
+            .number()
+            .min(0.01, "Amount Before Tax should be positive"),
+          tax: z.coerce.number().min(0, "Tax should be positive"),
+          amount_after_tax: z.coerce
+            .number()
+            .min(0.01, "Amount After Tax should be positive"),
+        })
+      )
+      .min(1, "At least one row is required"),
+    extra_charges_bifurcation: z.array(
+      z
+        .object({
+          extra_charges: z.coerce.number().min(0, "Extra charges must be positive"),
+          extra_charges_remarks: z.string().optional(),
+          tax: z.coerce.number().min(-1, "Tax should be present"),
+          extra_charges_amount: z.coerce
+            .number()
+            .min(0, "Extra Charges Amount should be present"),
+        })
+        // Make Remarks and Tax required if Extra Charge is present
+        .superRefine((data, ctx) => {
+          // Only apply validation if extra charges is positive
+          if (data.extra_charges && data.extra_charges > 0) {
+            if (
+              !data.extra_charges_remarks ||
+              data.extra_charges_remarks.trim() === ""
+            ) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "Remarks is required if Extra Charges is present",
+                path: ["extra_charges_remarks"],
+              });
+            }
+            if (typeof data.tax === "undefined" || data.tax < 0) {
+              ctx.addIssue({
+                code: z.ZodIssueCode.custom,
+                message: "Tax is required if Extra Charges is present",
+                path: ["tax"],
+              });
+            }
+          }
+        })
+    ),
+    amount_bifurcation: z.array(
       z.object({
-        sku: z.string().min(1, "SKU is required"),
-        uom: z.string().min(1, "UOM is required"),
-        rate: z.coerce.number().min(0.01, "Rate is required and must be positive"),
-        qty: z.coerce.number().min(1, "Quantity is required and must be positive"),
-        amount_before_tax: z.coerce
-          .number()
-          .min(0.01, "Amount Before Tax should be positive"),
-        tax: z.coerce.number().min(0, "Tax should be positive"),
-        amount_after_tax: z.coerce
-          .number()
-          .min(0.01, "Amount After Tax should be positive"),
+        amount: z.coerce.number().min(1, "Amount Bifurcation should be positive"),
+        amount_month: z.date({
+          required_error: "Amount Bifurcation Month is required",
+          invalid_type_error: "Please select a valid date",
+        }),
       })
-    )
-    .min(1, "At least one row is required"),
-});
+    ),
+    total_amount: z.coerce.number().min(0.01, "Total Amount should be positive"),
+    type: z.string().min(1, "MR Type is required"),
+    department: z.string().min(1, "Department is required"),
+    reason: z.string().min(1, "MR Reason is required"),
+    location: z.string().min(1, "MR Location is required"),
+  })
+  // Check if sum of Amount Bifurcation is same as Total Amount
+  .superRefine((data, ctx) => {
+    const sumOfBifurcationAmounts = data.amount_bifurcation.reduce(
+      (sum, item) => sum + item.amount,
+      0
+    );
+
+    if (sumOfBifurcationAmounts != data.total_amount) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Sum of Amount Bifurcation must be equal to Total Amount",
+        path: ["total_amount"],
+      });
+    }
+  });
 
 interface AddMRProps {
   allVendors: Array<Vendor>;
   allSkus: Array<Sku>;
+  allTypes: Array<MRType>;
+  allDepartments: Array<MRDepartment>;
+  allReasons: Array<MRReason>;
+  allLocations: Array<MRLocation>;
 }
 
 type mrForm = z.infer<typeof mrFormSchema>;
 
-const formatDate = (dateValue: Date) => {
+const formatDate = (dateValue: string | Date) => {
   const date = new Date(dateValue);
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1);
@@ -74,24 +142,52 @@ const formatDate = (dateValue: Date) => {
   return `${year}-${month}-${day}`;
 };
 
-export default function AddMRForm({ allVendors, allSkus }: AddMRProps) {
+export default function AddMRForm({
+  allVendors,
+  allSkus,
+  allTypes,
+  allDepartments,
+  allReasons,
+  allLocations,
+}: AddMRProps) {
+  // Helpers for default form state
+  const defaultSkuItem = {
+    sku: "",
+    uom: "",
+    rate: 0,
+    qty: 0,
+    amount_before_tax: 0,
+    tax: -1,
+    amount_after_tax: 0,
+  };
+
+  const defaultExtraChargeItem = {
+    extra_charges: 0,
+    extra_charges_remarks: "",
+    tax: -1,
+    extra_charges_amount: 0,
+  };
+
+  const defaultAmountBifurcationItem = {
+    amount: 0,
+    amount_month: new Date(),
+  };
+
   // Default Form State
   const defaultFormState: Partial<mrForm> = {
     details: "",
     vendor_code: "",
     po_due_date: undefined,
     purchase_state: "",
-    sku_bifurcation: [
-      {
-        sku: "",
-        uom: "",
-        rate: 0,
-        qty: 0,
-        amount_before_tax: 0,
-        tax: -1,
-        amount_after_tax: 0,
-      },
-    ],
+    payment_terms: "",
+    sku_bifurcation: [defaultSkuItem],
+    extra_charges_bifurcation: [defaultExtraChargeItem],
+    amount_bifurcation: [defaultAmountBifurcationItem],
+    total_amount: 0,
+    type: "",
+    department: "",
+    reason: "",
+    location: "",
   };
 
   // Form Definition
@@ -100,14 +196,38 @@ export default function AddMRForm({ allVendors, allSkus }: AddMRProps) {
     defaultValues: defaultFormState,
   });
 
-  // Field Array for dynamic rows
-  const { fields, insert, remove } = useFieldArray({
+  // Field Array for SKU bifurcation
+  const {
+    fields: fieldsSku,
+    insert: insertSku,
+    remove: removeSku,
+  } = useFieldArray({
     control: form.control,
     name: "sku_bifurcation",
   });
 
+  // Field Array for Extra Charges bifurcation
+  const {
+    fields: fieldsExtraCharges,
+    insert: insertExtraCharges,
+    remove: removeExtraCharges,
+  } = useFieldArray({
+    control: form.control,
+    name: "extra_charges_bifurcation",
+  });
+
+  // Field Array for Amount Bifurcation
+  const {
+    fields: fieldsAmount,
+    insert: insertAmount,
+    remove: removeAmount,
+  } = useFieldArray({
+    control: form.control,
+    name: "amount_bifurcation",
+  });
+
   // Submit Handler
-  function onSubmit(values: mrForm) {
+  async function onSubmit(values: mrForm) {
     const dataToSend = {
       ...values,
       po_due_date: formatDate(values.po_due_date),
@@ -115,9 +235,16 @@ export default function AddMRForm({ allVendors, allSkus }: AddMRProps) {
         ...sku,
         rate: Number(sku.rate.toFixed(2)),
       })),
+      amount_bifurcation: values.amount_bifurcation.map((amount) => ({
+        ...amount,
+        amount_month: formatDate(amount.amount_month),
+      })),
     };
     console.log(dataToSend);
-    toast.success("MR Form submitted successfully!");
+    MRService.postCreateMR(dataToSend).then((response) => {
+      console.log(response);
+      toast.success("MR Form submitted successfully!");
+    });
   }
 
   // Handle form errors and show toasts
@@ -130,15 +257,55 @@ export default function AddMRForm({ allVendors, allSkus }: AddMRProps) {
     }
   };
 
+  // Function to calculate Total Amount
+  const calculateTotalAmount = () => {
+    let total_amount = 0;
+
+    // Adding all Amount After Tax of SKUs
+    form.getValues("sku_bifurcation").forEach((sku) => {
+      total_amount += sku.amount_after_tax;
+    });
+
+    // Adding all Extra Charges Amount
+    form.getValues("extra_charges_bifurcation")?.forEach((extra_charge) => {
+      total_amount += extra_charge.extra_charges_amount;
+    });
+    form.setValue("total_amount", Number(total_amount.toFixed(2)));
+  };
+
+  // Function to calculate Extra Charges Amount
+  const calculateExtraChargesAmount = (index: number) => {
+    let tax = Number(form.getValues(`extra_charges_bifurcation.${index}.tax`)) || 0;
+    if (tax < 0) {
+      tax = 0;
+    }
+    const extra_charges =
+      Number(form.getValues(`extra_charges_bifurcation.${index}.extra_charges`)) ||
+      0;
+    form.setValue(
+      `extra_charges_bifurcation.${index}.extra_charges_amount`,
+      Number(((1 + tax / 100) * extra_charges).toFixed(2))
+    );
+
+    // Update Total Amount
+    calculateTotalAmount();
+  };
+
   // Function to calculate Amount After Tax
   const calculateAmountAfterTax = (index: number) => {
-    const tax = Number(form.getValues(`sku_bifurcation.${index}.tax`)) || 0;
+    let tax = Number(form.getValues(`sku_bifurcation.${index}.tax`)) || 0;
+    if (tax < 0) {
+      tax = 0;
+    }
     const amount_before_tax =
       Number(form.getValues(`sku_bifurcation.${index}.amount_before_tax`)) || 0;
     form.setValue(
       `sku_bifurcation.${index}.amount_after_tax`,
       Number(((1 + tax / 100) * amount_before_tax).toFixed(2))
     );
+
+    // Update Total Amount
+    calculateTotalAmount();
   };
 
   // Function to calculate Amount Before Tax
@@ -162,7 +329,8 @@ export default function AddMRForm({ allVendors, allSkus }: AddMRProps) {
         onSubmit={form.handleSubmit(onSubmit, onError)}
         className="space-y-8 m-4"
       >
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+        {/* MR Basic Information Section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 w-full">
           {/* MR Details */}
           <div className="w-full">
             <FormField
@@ -244,16 +412,33 @@ export default function AddMRForm({ allVendors, allSkus }: AddMRProps) {
               )}
             />
           </div>
+
+          {/* Payment Terms */}
+          <div className="w-full">
+            <FormField
+              control={form.control}
+              name="payment_terms"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="required">Payment Terms</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Enter Payment Terms" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
         </div>
 
         {/* SKU Bifurcation Section */}
         <div className="space-y-4">
           <h3 className="text-lg font-medium">SKU Bifurcation</h3>
 
-          {fields.map((field, index) => (
+          {fieldsSku.map((field, index) => (
             <div
               key={field.id}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 border rounded-lg items-end"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 border border-gray-400 rounded-lg items-end"
             >
               {/* SKU */}
               <div className="w-full">
@@ -446,27 +631,17 @@ export default function AddMRForm({ allVendors, allSkus }: AddMRProps) {
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() =>
-                    insert(index + 1, {
-                      sku: "",
-                      uom: "",
-                      rate: 0,
-                      qty: 0,
-                      amount_before_tax: 0,
-                      tax: -1,
-                      amount_after_tax: 0,
-                    })
-                  }
+                  onClick={() => insertSku(index + 1, defaultSkuItem)}
                   className="flex items-center justify-center p-2"
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
-                {fields.length > 1 && (
+                {fieldsSku.length > 1 && (
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => remove(index)}
+                    onClick={() => removeSku(index)}
                     className="flex items-center justify-center p-2"
                   >
                     <Minus className="h-4 w-4" />
@@ -477,7 +652,350 @@ export default function AddMRForm({ allVendors, allSkus }: AddMRProps) {
           ))}
         </div>
 
-        <Button type="submit">Submit</Button>
+        {/* Extra Charges Bifurcation Section */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-medium">Extra Charges Bifurcation</h3>
+
+          {fieldsExtraCharges.map((field, index) => (
+            <div
+              key={field.id}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 border border-gray-400 rounded-lg items-end"
+            >
+              {/* Extra Charges */}
+              <div className="w-full">
+                <FormField
+                  control={form.control}
+                  name={`extra_charges_bifurcation.${index}.extra_charges`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Extra Charges</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Enter Extra Charges"
+                          type="number"
+                          {...field}
+                          // Calculate Extra Charges Amount
+                          onChange={(e) => {
+                            field.onChange(e);
+                            calculateExtraChargesAmount(index);
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Extra Charges Remarks */}
+              <div className="w-full">
+                <FormField
+                  control={form.control}
+                  name={`extra_charges_bifurcation.${index}.extra_charges_remarks`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Extra Charges Remarks</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Enter Extra Charges Remarks"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Tax on Extra Charges */}
+              <div className="w-full">
+                <FormField
+                  control={form.control}
+                  name={`extra_charges_bifurcation.${index}.tax`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Tax</FormLabel>
+                      <Combobox
+                        options={[
+                          { label: "0%", value: "0" },
+                          { label: "3%", value: "3" },
+                          { label: "5%", value: "5" },
+                          { label: "12%", value: "12" },
+                          { label: "18%", value: "18" },
+                          { label: "28%", value: "28" },
+                        ]}
+                        value={String(field.value)}
+                        // Calculate Extra Charges Amount
+                        onChange={(e) => {
+                          field.onChange(e);
+                          calculateExtraChargesAmount(index);
+                        }}
+                        placeholder="Select Tax on Extra Charges"
+                      />
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Extra Charges Amount */}
+              <div className="w-full">
+                <FormField
+                  control={form.control}
+                  name={`extra_charges_bifurcation.${index}.extra_charges_amount`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Extra Charges Amount</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Extra Charges Amount"
+                          type="number"
+                          readOnly
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    insertExtraCharges(index + 1, defaultExtraChargeItem)
+                  }
+                  className="flex items-center justify-center p-2"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+                {fieldsExtraCharges.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeExtraCharges(index)}
+                    className="flex items-center justify-center p-2"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Amount Bifurcation Section */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-medium">Amount Bifurcation</h3>
+
+          {fieldsAmount.map((field, index) => (
+            <div
+              key={field.id}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4 border border-gray-400 rounded-lg items-end"
+            >
+              {/* Amount to be paid */}
+              <div className="w-full">
+                <FormField
+                  control={form.control}
+                  name={`amount_bifurcation.${index}.amount`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Amount Payment</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Enter Amount to be Paid"
+                          type="number"
+                          {...field}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Amount Month */}
+              <div className="w-full">
+                <FormField
+                  control={form.control}
+                  name={`amount_bifurcation.${index}.amount_month`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Amount Payment Month</FormLabel>
+                      <FormControl>
+                        <MonthPicker
+                          {...field}
+                          value={
+                            typeof field.value === "string" && field.value
+                              ? new Date(field.value)
+                              : undefined
+                          }
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    insertAmount(index + 1, defaultAmountBifurcationItem)
+                  }
+                  className="flex items-center justify-center p-2"
+                >
+                  <Plus className="h-4 w-4" />
+                </Button>
+                {fieldsAmount.length > 1 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeAmount(index)}
+                    className="flex items-center justify-center p-2"
+                  >
+                    <Minus className="h-4 w-4" />
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* MR Extra Information Section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 w-full">
+          {/* Total Amount */}
+          <div className="w-full">
+            <FormField
+              control={form.control}
+              name="total_amount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="required">Total Amount</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="Total Amount"
+                      type="number"
+                      readOnly
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* MR Type */}
+          <div className="w-full">
+            <FormField
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="required">MR Type</FormLabel>
+                  <Combobox
+                    options={allTypes.map((type: any) => ({
+                      label: type.name,
+                      value: type.name,
+                    }))}
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select MR Type"
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* MR Department */}
+          <div className="w-full">
+            <FormField
+              control={form.control}
+              name="department"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="required">MR Department</FormLabel>
+                  <Combobox
+                    options={allDepartments.map((department: any) => ({
+                      label: department.name,
+                      value: department.name,
+                    }))}
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select MR Department"
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* MR Reason */}
+          <div className="w-full">
+            <FormField
+              control={form.control}
+              name="reason"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="required">MR Reason</FormLabel>
+                  <Combobox
+                    options={allReasons.map((reason: any) => ({
+                      label: reason.name,
+                      value: reason.name,
+                    }))}
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select MR Reason"
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* MR Location */}
+          <div className="w-full">
+            <FormField
+              control={form.control}
+              name="location"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="required">MR Location</FormLabel>
+                  <Combobox
+                    options={allLocations.map((location: any) => ({
+                      label: location.name,
+                      value: location.name,
+                    }))}
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select MR Location"
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-center">
+          <Button type="submit" className="w-60 h-70 text-lg">
+            Submit
+          </Button>
+        </div>
       </form>
     </Form>
   );
