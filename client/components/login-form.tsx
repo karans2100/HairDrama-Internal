@@ -14,10 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import useStore from "@/stores/authStore";
 import { toast } from "sonner";
 
-export function LoginForm({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
+export function LoginForm({ className, ...props }: React.ComponentProps<"div">) {
   const router = useRouter();
   const login = useStore((state) => state.login);
   const token = useStore((state) => state.token);
@@ -32,7 +29,7 @@ export function LoginForm({
 
   useEffect(() => {
     if (token) {
-      router.push("/product-master/products");
+      router.push("/");
     }
   }, [token, router]);
 
@@ -63,7 +60,7 @@ export function LoginForm({
       await login(authRequest.email, authRequest.password);
       const isValid = await useStore.getState().validationToken();
       if (isValid) {
-        router.push("/product-master/products");
+        router.push("/");
       }
     } catch (err) {
       toast.error(`Login failed: ${err}`);

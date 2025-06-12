@@ -23,6 +23,19 @@ def list_all_vendors(user_id, user_role):
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
 
+@vendor_resources.route("/<int:id>", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def get_vendor_by_id(user_id, user_role, id):
+    """Get a vendor using its id."""
+    try:
+        vendor = Vendor.get_by_id(id)
+        if not Vendor:
+            return APIResponse.respond({"message": f"No Vendor with ID {id} in Database"}, 204)
+        return APIResponse.respond(vendor_schema.dump(vendor), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
 @vendor_resources.route("/create", methods=["POST"], strict_slashes=False)
 @check_jwt
 @role_required([1])

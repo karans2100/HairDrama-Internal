@@ -11,7 +11,7 @@ export class MRReasonService {
       url: "/procurement/mr-reason/list",
       errors: {
         500: "Internal Server Error",
-        403: "No MR Reason Found",
+        204: "No MR Reason Found",
       },
     });
   }

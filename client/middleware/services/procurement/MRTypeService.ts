@@ -11,7 +11,7 @@ export class MRTypeService {
       url: "/procurement/mr-type/list",
       errors: {
         500: "Internal Server Error",
-        403: "No MR Type Found",
+        204: "No MR Type Found",
       },
     });
   }

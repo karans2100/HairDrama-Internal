@@ -13,6 +13,7 @@ import {
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFieldArray } from "react-hook-form";
+import { useRouter } from "next/navigation";
 import { Combobox } from "./ui/combobox";
 import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { DatePicker } from "./ui/date-picker";
@@ -227,6 +228,7 @@ export default function AddMRForm({
   });
 
   // Submit Handler
+  const router = useRouter();
   async function onSubmit(values: mrForm) {
     const dataToSend = {
       ...values,
@@ -245,6 +247,7 @@ export default function AddMRForm({
       console.log(response);
       toast.success("MR Form submitted successfully!");
     });
+    router.push("/procurement/mrs");
   }
 
   // Handle form errors and show toasts
@@ -805,7 +808,7 @@ export default function AddMRForm({
                   name={`amount_bifurcation.${index}.amount`}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Amount Payment</FormLabel>
+                      <FormLabel className="required">Amount Payment</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Enter Amount to be Paid"
@@ -827,7 +830,9 @@ export default function AddMRForm({
                   name={`amount_bifurcation.${index}.amount_month`}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Amount Payment Month</FormLabel>
+                      <FormLabel className="required">
+                        Amount Payment Month
+                      </FormLabel>
                       <FormControl>
                         <MonthPicker
                           {...field}

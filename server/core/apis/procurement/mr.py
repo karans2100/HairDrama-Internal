@@ -46,6 +46,19 @@ def list_new_mrs(user_id, user_role):
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
 
+@mr_resources.route("/<int:id>", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def get_mr(user_id, user_role, id):
+    """Get a MR with its id."""
+    try:
+        mr = MR.get_by_id(id)
+        if not mr:
+            return APIResponse.respond({"message": f"MR with ID {id} is not in Database"}, 204)
+        return APIResponse.respond(mr_schema.dump(mr), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
 @mr_resources.route("/create", methods=["POST"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])

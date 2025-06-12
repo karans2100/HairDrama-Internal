@@ -11,7 +11,7 @@ export class MRDepartmentService {
       url: "/procurement/mr-department/list",
       errors: {
         500: "Internal Server Error",
-        403: "No MR Department Found",
+        204: "No MR Department Found",
       },
     });
   }

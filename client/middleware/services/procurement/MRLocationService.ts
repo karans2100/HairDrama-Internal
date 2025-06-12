@@ -11,7 +11,7 @@ export class MRLocationService {
       url: "/procurement/mr-location/list",
       errors: {
         500: "Internal Server Error",
-        403: "No MR Location found",
+        204: "No MR Location found",
       },
     });
   }

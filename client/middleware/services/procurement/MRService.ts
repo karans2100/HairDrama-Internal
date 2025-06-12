@@ -12,7 +12,7 @@ export class MRService {
       url: "/procurement/mr/all",
       errors: {
         500: "Internal Server Error.",
-        403: "No MR Found.",
+        204: "No MR Found.",
       },
     });
   }
@@ -24,7 +24,19 @@ export class MRService {
       url: "/procurement/mr/new",
       errors: {
         500: "Internal Server Error.",
-        403: "No MR Found.",
+        204: "No MR Found.",
+      },
+    });
+  }
+
+  // Get a MR with ID
+  public static getMR(id: number): CancelablePromise<Array<MR>> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: `/procurement/mr/${id}`,
+      errors: {
+        500: "Internal Server Error",
+        204: `MR with ${id} is not present in Database`,
       },
     });
   }

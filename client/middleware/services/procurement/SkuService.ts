@@ -11,7 +11,7 @@ export class SkuService {
       url: "/procurement/sku/list",
       errors: {
         500: "Internal Server Error",
-        403: "No SKUs Found",
+        204: "No SKUs Found",
       },
     });
   }

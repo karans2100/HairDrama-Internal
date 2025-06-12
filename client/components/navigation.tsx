@@ -57,11 +57,10 @@ export function Navigation() {
   };
 
   const procurementNavbarData = {
-    name: ["Add MR", "New MRs", "All MRs", "Vendors", "SKU", "Budget"],
+    name: ["Add MR", "MRs", "Vendors", "SKU", "Budget"],
     url: [
       "/procurement/add-mr",
-      "/procurement/new-mrs",
-      "/procurement/all-mrs",
+      "/procurement/mrs",
       "/procurement/vendors",
       "/procurement/skus",
       "/procurement/budget",
@@ -71,7 +70,7 @@ export function Navigation() {
 
   const homeNavbarData = {
     name: ["Products", "Procurement"],
-    url: ["/product-master/products", "/procurement/new-mrs"],
+    url: ["/product-master/products", "/procurement/mrs"],
     access: [2, 2],
   };
 

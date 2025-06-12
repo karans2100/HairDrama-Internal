@@ -207,8 +207,8 @@ class MR(db.Model):
     @classmethod
     def get_new_mrs(cls):
         """Retrives all MRs which are not yet approved."""
-        return cls.query.filter(cls.po_approved_date.is_(None)).all()
+        return cls.query.filter(cls.po_approved_date.is_(None)).order_by(cls.id.asc()).all()
     
     @classmethod
     def get_all(cls):
-        return cls.query.all()
+        return cls.query.order_by(cls.id.asc()).all()
