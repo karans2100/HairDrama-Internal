@@ -11,9 +11,15 @@ interface DatePickerProps {
   value: Date | string | undefined;
   onChange: (date: Date | undefined) => void;
   placeholder: string;
+  disabled?: boolean;
 }
 
-export function DatePicker({ value, onChange, placeholder }: DatePickerProps) {
+export function DatePicker({
+  value,
+  onChange,
+  placeholder,
+  disabled,
+}: DatePickerProps) {
   const [open, setOpen] = React.useState(false);
 
   // Convert string (if any) to Date for Calendar input
@@ -29,6 +35,7 @@ export function DatePicker({ value, onChange, placeholder }: DatePickerProps) {
             className={`w-full justify-between font-normal ${
               !selectedDate ? "text-muted-foreground" : ""
             }`}
+            disabled={disabled}
           >
             {selectedDate ? format(selectedDate, "dd-MM-yyyy") : placeholder}
             <ChevronDownIcon />

@@ -30,7 +30,7 @@ export class MRService {
   }
 
   // Get a MR with ID
-  public static getMR(id: number): CancelablePromise<Array<MR>> {
+  public static getMR(id: number): CancelablePromise<MR> {
     return __request(OpenAPI, {
       method: "GET",
       url: `/procurement/mr/${id}`,

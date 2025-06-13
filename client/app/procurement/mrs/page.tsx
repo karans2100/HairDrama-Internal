@@ -20,11 +20,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Footer } from "@/components/footer";
+import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
 
-export default function AllMRsPage() {
+export default function MRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
   const validationToken = useStore((state) => state.validationToken);
   const router = useRouter();
@@ -35,27 +35,6 @@ export default function AllMRsPage() {
   const [allVendors, setAllVendors] = useState<Array<Vendor>>([]);
   const [allTypes, setAllTypes] = useState<Array<MRType>>([]);
   const [allOwners, setAllOwners] = useState<Array<any>>([]);
-
-  // Function to convert Date format
-  function convertDateFormat(dateString: string) {
-    if (!dateString) {
-      return null;
-    }
-    const parts = dateString.split("-");
-
-    // Check if we have exactly three parts (year, month, day)
-    if (parts.length === 3) {
-      const year = parts[0];
-      const month = parts[1];
-      const day = parts[2];
-
-      // Reassemble in dd-mm-yyyy format
-      return `${day}-${month}-${year}`;
-    } else {
-      console.error("Invalid date format. Expected yyyy-mm-dd.");
-      return null;
-    }
-  }
 
   const loadAllData = async () => {
     const valid = await validationToken();
@@ -123,72 +102,60 @@ export default function AllMRsPage() {
   const rows = Array.from({ length: 9 });
   const cols = Array.from({ length: 8 });
 
-  return (
-    <div className="overflow-x-auto">
-      {/* Skeleton on loading */}
-      {isLoading ? (
-        <>
-          <div className="mt-20"></div>
-          <Table>
-            <TableHeader>
-              <TableRow>
+  if (isLoading) {
+    return (
+      <div className="overflow-x-auto">
+        {/* Skeleton on loading */}
+        <div className="mt-20"></div>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {cols.map((_, colIndex) => (
+                <TableHead key={colIndex}>
+                  <Skeleton className="h-4 w-24 mx-auto" />
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((_, rowIndex) => (
+              <TableRow key={rowIndex}>
                 {cols.map((_, colIndex) => (
-                  <TableHead key={colIndex}>
-                    <Skeleton className="h-4 w-24 mx-auto" />
-                  </TableHead>
+                  <TableCell key={colIndex}>
+                    <Skeleton className="h-4 w-20 mx-auto" />
+                  </TableCell>
                 ))}
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((_, rowIndex) => (
-                <TableRow key={rowIndex}>
-                  {cols.map((_, colIndex) => (
-                    <TableCell key={colIndex}>
-                      <Skeleton className="h-4 w-20 mx-auto" />
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </>
-      ) : (
-        <>
-          {/* Toggle Switch */}
-          <div className="flex items-center gap-4 m-5 mb-0">
-            <span
-              className={`text-m ${
-                !showAll ? "font-semibold text-primary" : "text-muted-foreground"
-              }`}
-            >
-              New MRs
-            </span>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    );
+  }
 
-            <Switch
-              id="mr-mode"
-              checked={showAll}
-              onCheckedChange={(checked) => {
-                setIsLoading(true);
-                setShowAll(checked);
-              }}
-            />
+  return (
+    <>
+      <Tabs
+        defaultValue={showAll ? "all" : "new"}
+        onValueChange={(value) => {
+          const isAll = value === "all";
+          setIsLoading(true);
+          setShowAll(isAll);
+        }}
+        className="w-full"
+      >
+        <TabsList className="mx-5 mt-5">
+          <TabsTrigger value="new">New MRs</TabsTrigger>
+          <TabsTrigger value="all">All MRs</TabsTrigger>
+        </TabsList>
 
-            <span
-              className={`text-m ${
-                showAll ? "font-semibold text-primary" : "text-muted-foreground"
-              }`}
-            >
-              All MRs
-            </span>
-          </div>
-
-          {/* Main Table */}
+        <TabsContent value={showAll ? "all" : "new"} className="mt-4">
+          {/* MR Table */}
           <MRTable data={filteredMRs} />
-
           {/* Footer */}
           <Footer />
-        </>
-      )}
-    </div>
+        </TabsContent>
+      </Tabs>
+    </>
   );
 }
