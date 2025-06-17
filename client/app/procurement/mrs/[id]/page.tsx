@@ -23,6 +23,11 @@ import { Button } from "@/components/ui/button";
 import { Pencil, Trash2, X, Check } from "lucide-react";
 import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
 import { UsersService } from "@/middleware";
+import { SkuBifurcationService } from "@/middleware/services/procurement/SkuBifurcationService";
+import { AmountBifurcationService } from "@/middleware/services/procurement/AmountBifurcationService";
+import { AmountBifurcation } from "@/middleware/models/procurement/AmountBifurcation";
+import { ExtraChargesBifurcation } from "@/middleware/models/procurement/ExtraChargesBifurcation";
+import { ExtraChargesBifurcationService } from "@/middleware/services/procurement/ExtraChargesBifurcationService";
 
 export default function MRViewPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -36,6 +41,13 @@ export default function MRViewPage() {
   const [allDepartments, setAllDepartments] = useState<Array<MRDepartment>>([]);
   const [allReasons, setAllReasons] = useState<Array<MRReason>>([]);
   const [allLocations, setAllLocations] = useState<Array<MRLocation>>([]);
+  const [skuBifurcation, setSkuBifurcation] = useState<Array<any>>([]);
+  const [amountBifurcaiton, setAmountBifurcation] = useState<
+    Array<AmountBifurcation>
+  >([]);
+  const [extraChargesBifucation, setExtraChargesBifurcation] = useState<
+    Array<ExtraChargesBifurcation>
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditable, setIsEditable] = useState(false);
 
@@ -58,6 +70,10 @@ export default function MRViewPage() {
       const reasonRes = await MRReasonService.getAllMRReasons();
       const locationRes = await MRLocationService.getAllMRLocations();
       const ownerRes = await UsersService.getAllUser();
+      const skuBifurcationRes = await SkuBifurcationService.getByMR(mrid);
+      const amountBifurcationRes = await AmountBifurcationService.getByMR(mrid);
+      const extraChargesBifurcationRes =
+        await ExtraChargesBifurcationService.getByMR(mrid);
 
       // Create lookup maps
       const vendorMap = Object.fromEntries(vendorRes.map((v) => [v.id, v.code]));
@@ -75,6 +91,9 @@ export default function MRViewPage() {
       const locationMap = Object.fromEntries(
         locationRes.map((l) => [l.id, l.name])
       );
+      const skuMap = Object.fromEntries(
+        skuRes.map((s) => [s.id, { code: s.code, uom: s.uom }])
+      );
 
       // Replace foreign keys in MRs and change date format
       const updatedMRs = {
@@ -89,6 +108,25 @@ export default function MRViewPage() {
         snooze_date: convertDateFormat(mrRes.snooze_date),
       };
 
+      // Replace foreign keys in Sku Bifurcation
+      const updatedSkuBifurcation = skuBifurcationRes.map((skuItem) => {
+        const calculatedAmountBeforeTax = Number(
+          (skuItem.rate * skuItem.qty).toFixed(2)
+        );
+        const calculatedAmountAfterTax = Number(
+          ((1 + skuItem.tax / 100) * calculatedAmountBeforeTax).toFixed(2)
+        );
+        return {
+          sku: skuMap[skuItem.skuid].code,
+          uom: skuMap[skuItem.skuid].uom,
+          rate: skuItem.rate,
+          qty: skuItem.qty,
+          amount_before_tax: calculatedAmountBeforeTax,
+          tax: skuItem.tax,
+          amount_after_tax: calculatedAmountAfterTax,
+        };
+      });
+
       setMrData(updatedMRs);
       setAllVendors(vendorRes);
       setAllSkus(skuRes);
@@ -96,7 +134,12 @@ export default function MRViewPage() {
       setAllDepartments(departmentRes);
       setAllReasons(reasonRes);
       setAllLocations(locationRes);
-      console.log(mrRes);
+      setSkuBifurcation(updatedSkuBifurcation);
+      setAmountBifurcation(amountBifurcationRes);
+      setExtraChargesBifurcation(extraChargesBifurcationRes);
+      console.log(extraChargesBifurcationRes);
+      //   console.log(amountBifurcationRes);
+      //   console.log(mrRes);
     } catch (error) {
       console.error("Error loading vendors:", error);
     } finally {
@@ -142,7 +185,7 @@ export default function MRViewPage() {
     <>
       {/* Basic Action Buttons */}
 
-      {isEditable ? (
+      {/* {isEditable ? (
         <div className="flex justify-end gap-4 m-6 mb-8">
           <Button
             type="button"
@@ -184,7 +227,7 @@ export default function MRViewPage() {
             Delete
           </Button>
         </div>
-      )}
+      )} */}
 
       {mrData && (
         <EditMRForm
@@ -196,6 +239,9 @@ export default function MRViewPage() {
           allLocations={allLocations}
           isEditable={isEditable}
           mrData={mrData}
+          skuBifurcation={skuBifurcation}
+          amountBifurcation={amountBifurcaiton}
+          extraChargesBifurcation={extraChargesBifucation}
         />
       )}
       <Footer />

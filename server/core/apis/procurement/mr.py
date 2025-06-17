@@ -126,7 +126,7 @@ def create(user_id, user_role):
         # Adding entry to Amount Bifurcation Table
         amount_bifurcation_data = data["amount_bifurcation"]
         for i in range(0, len(amount_bifurcation_data)):
-            amount = int(amount_bifurcation_data[i]["amount"])
+            amount = amount_bifurcation_data[i]["amount"]
             month = amount_bifurcation_data[i]["amount_month"]
 
             amount_bifurcation = AmountBifurcation(
@@ -188,7 +188,7 @@ def edit(user_id, user_role):
     mrowner = int(data["owner"])
 
     if not MR.get_by_id(mrid):
-        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 403)
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 204)
     if mrowner != user_id:
         return APIResponse.respond({"message": "You are not authorized to edit this MR."}, 403)
     
@@ -232,6 +232,113 @@ def edit(user_id, user_role):
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
+
+@mr_resources.route("/mr-review/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def mr_review(user_id, user_role, mrid):
+    """Review the give MR."""
+    if not MR.get_by_id(mrid):
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 204)
+    
+    try:
+        mr_review_query = (
+            update(MR).where(MR.id == mrid).values({
+                "mr_review_by": user_id, 
+                "mr_review_date": helpers.get_today_date(),
+                "updated_by": user_id,
+                })
+        )
+        db.session.execute(mr_review_query)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)
+
+@mr_resources.route("/po-create/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def po_create(user_id, user_role, mrid):
+    """Create a PO of an existing MR."""
+    data = request.get_json()
+    po_number = data["po_number"]
+
+    mr_db = MR.get_by_id(mrid)
+
+    if not mr_db:
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist"}, 204)
+    if not mr_db.mr_review_date:
+        return APIResponse.respond({"message": f"MR with ID {mrid} is not yet reviewed"}, 403)
+    
+    try:
+        po_create_query = (
+            update(MR).where(MR.id == mrid).values({
+                "po_number": po_number,
+                "po_created_date": helpers.get_today_date(),
+                "po_created_by": user_id,
+                "updated_by": user_id,
+            })
+        )
+        db.session.execute(po_create_query)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
+@mr_resources.route("/po-review/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def po_review(user_id, user_role, mrid):
+    """Review the PO of the existing MR."""
+    mr_db = MR.get_by_id(mrid)
+
+    if not mr_db:
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist"}, 204)
+    if not mr_db.po_created_date:
+        return APIResponse.respond({"message": f"PO of MR with ID {mrid} is not created"}, 403)
+    
+    try:
+        po_review_query = (
+            update(MR).where(MR.id == mrid).values({
+                "po_review_date": helpers.get_today_date(),
+                "po_review_by": user_id,
+                "updated_by": user_id,
+            })
+        )
+        db.session.execute(po_review_query)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
+@mr_resources.route("/po-approve/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def po_approve(user_id, user_role, mrid):
+    """Approve the PO of an existing MR."""
+    data = request.get_json()
+    remarks = data["remarks"]
+    mr_db = MR.get_by_id(mrid)
+
+    if not mr_db:
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist"}, 204)
+    if not mr_db.po_review_date:
+        return APIResponse.respond({"message": f"PO of MR with ID {mrid} is not yet reviewed"}, 403)
+    
+    try:
+        po_approve_query = (
+            update(MR).where(MR.id == mrid).values({
+                "po_approved_date": helpers.get_today_date(),
+                "po_approved_by": user_id,
+                "remarks": remarks,
+                "updated_by": user_id,
+            })
+        )
+        db.session.execute(po_approve_query)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
 
 @mr_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
 @check_jwt

@@ -27,6 +27,8 @@ import { MRLocation } from "@/middleware/models/procurement/MRLocation";
 import MonthPicker from "./ui/month-picker";
 import { MRService } from "@/middleware/services/procurement/MRService";
 import { MR } from "@/middleware/models/procurement/MR";
+import { AmountBifurcation } from "@/middleware/models/procurement/AmountBifurcation";
+import { ExtraChargesBifurcation } from "@/middleware/models/procurement/ExtraChargesBifurcation";
 
 const mrFormSchema = z
   .object({
@@ -133,6 +135,9 @@ interface EditMRProps {
   allLocations: Array<MRLocation>;
   isEditable: boolean;
   mrData: MR;
+  skuBifurcation: Array<any>;
+  amountBifurcation: Array<AmountBifurcation>;
+  extraChargesBifurcation: Array<ExtraChargesBifurcation>;
 }
 
 type mrForm = z.infer<typeof mrFormSchema>;
@@ -155,6 +160,9 @@ export default function EditMRForm({
   allLocations,
   isEditable,
   mrData,
+  skuBifurcation,
+  amountBifurcation,
+  extraChargesBifurcation,
 }: EditMRProps) {
   // Helpers for default form state
   const defaultSkuItem = {
@@ -186,9 +194,30 @@ export default function EditMRForm({
     po_due_date: new Date(mrData.po_due_date),
     purchase_state: mrData.purchase_state,
     payment_terms: mrData.payment_terms,
-    sku_bifurcation: [defaultSkuItem],
-    extra_charges_bifurcation: [defaultExtraChargeItem],
-    amount_bifurcation: [defaultAmountBifurcationItem],
+    sku_bifurcation: skuBifurcation.length
+      ? skuBifurcation.map((item) => ({
+          ...defaultSkuItem,
+          ...item,
+        }))
+      : [{ ...defaultSkuItem }],
+    extra_charges_bifurcation: extraChargesBifurcation.length
+      ? extraChargesBifurcation.map((item) => ({
+          ...defaultExtraChargeItem,
+          extra_charges: item.amount,
+          extra_charges_remarks: item.remarks,
+          tax: item.tax,
+          extra_charges_amount: Number(
+            ((1 + item.tax / 100) * item.amount).toFixed(2)
+          ),
+        }))
+      : [{ ...defaultExtraChargeItem }],
+    amount_bifurcation: amountBifurcation.length
+      ? amountBifurcation.map((item) => ({
+          ...defaultAmountBifurcationItem,
+          amount: item.amount,
+          amount_month: new Date(item.month),
+        }))
+      : [{ ...defaultAmountBifurcationItem }],
     total_amount: mrData.total_amount,
     type: String(mrData.type),
     department: String(mrData.department),
@@ -196,7 +225,7 @@ export default function EditMRForm({
     location: String(mrData.location),
   };
 
-  console.log(mrData.location);
+  console.log(defaultFormState);
 
   // Form Definition
   const form = useForm<mrForm>({
@@ -665,6 +694,7 @@ export default function EditMRForm({
                   size="sm"
                   onClick={() => insertSku(index + 1, defaultSkuItem)}
                   className="flex items-center justify-center p-2"
+                  disabled={!isEditable}
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
@@ -675,6 +705,7 @@ export default function EditMRForm({
                     size="sm"
                     onClick={() => removeSku(index)}
                     className="flex items-center justify-center p-2"
+                    disabled={!isEditable}
                   >
                     <Minus className="h-4 w-4" />
                   </Button>
@@ -806,6 +837,7 @@ export default function EditMRForm({
                     insertExtraCharges(index + 1, defaultExtraChargeItem)
                   }
                   className="flex items-center justify-center p-2"
+                  disabled={!isEditable}
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
@@ -816,6 +848,7 @@ export default function EditMRForm({
                     size="sm"
                     onClick={() => removeExtraCharges(index)}
                     className="flex items-center justify-center p-2"
+                    disabled={!isEditable}
                   >
                     <Minus className="h-4 w-4" />
                   </Button>
@@ -872,7 +905,9 @@ export default function EditMRForm({
                           {...field}
                           disabled={!isEditable}
                           value={
-                            typeof field.value === "string" && field.value
+                            field.value instanceof Date
+                              ? field.value
+                              : field.value
                               ? new Date(field.value)
                               : undefined
                           }
@@ -895,6 +930,7 @@ export default function EditMRForm({
                     insertAmount(index + 1, defaultAmountBifurcationItem)
                   }
                   className="flex items-center justify-center p-2"
+                  disabled={!isEditable}
                 >
                   <Plus className="h-4 w-4" />
                 </Button>
@@ -905,6 +941,7 @@ export default function EditMRForm({
                     size="sm"
                     onClick={() => removeAmount(index)}
                     className="flex items-center justify-center p-2"
+                    disabled={!isEditable}
                   >
                     <Minus className="h-4 w-4" />
                   </Button>

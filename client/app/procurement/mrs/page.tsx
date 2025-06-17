@@ -144,12 +144,15 @@ export default function MRsPage() {
         }}
         className="w-full"
       >
-        <TabsList className="mx-5 mt-5">
-          <TabsTrigger value="new">New MRs</TabsTrigger>
-          <TabsTrigger value="all">All MRs</TabsTrigger>
-        </TabsList>
+        <div className="flex items-center gap-4 mx-5 mt-5">
+          <h2 className="text-3xl font-semibold">MRs</h2>
+          <TabsList className="p-1">
+            <TabsTrigger value="new">New MRs</TabsTrigger>
+            <TabsTrigger value="all">All MRs</TabsTrigger>
+          </TabsList>
+        </div>
 
-        <TabsContent value={showAll ? "all" : "new"} className="mt-4">
+        <TabsContent value={showAll ? "all" : "new"} className="mt-0">
           {/* MR Table */}
           <MRTable data={filteredMRs} />
           {/* Footer */}

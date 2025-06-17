@@ -95,10 +95,14 @@ const mrFormSchema = z
     amount_bifurcation: z.array(
       z.object({
         amount: z.coerce.number().min(1, "Amount Bifurcation should be positive"),
-        amount_month: z.date({
-          required_error: "Amount Bifurcation Month is required",
-          invalid_type_error: "Please select a valid date",
-        }),
+        amount_month: z
+          .date({
+            required_error: "Amount Bifurcation Month is required",
+            invalid_type_error: "Please select a valid date",
+          })
+          .refine((date) => date.getDate() === 1, {
+            message: "Amount Bifurcation Month is required",
+          }),
       })
     ),
     total_amount: z.coerce.number().min(0.01, "Total Amount should be positive"),
@@ -171,7 +175,7 @@ export default function AddMRForm({
 
   const defaultAmountBifurcationItem = {
     amount: 0,
-    amount_month: new Date(),
+    amount_month: new Date("2025-08-15"),
   };
 
   // Default Form State
@@ -190,6 +194,8 @@ export default function AddMRForm({
     reason: "",
     location: "",
   };
+
+  console.log(defaultFormState);
 
   // Form Definition
   const form = useForm<mrForm>({

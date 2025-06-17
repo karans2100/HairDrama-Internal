@@ -166,7 +166,7 @@ export function MRTable({ data }: MRTableProps) {
   const router = useRouter();
   const columns = getColumns(router);
   return (
-    <div className="w-[96%] mx-auto py-4">
+    <div className="w-[98%] mx-auto pb-6">
       <DataTable columns={columns} data={data} />
     </div>
   );
