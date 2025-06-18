@@ -23,6 +23,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Footer } from "@/components/footer";
 import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
+import { Button } from "@/components/ui/button";
 
 export default function MRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
@@ -78,6 +79,8 @@ export default function MRsPage() {
       setAllOwners(ownerRes);
       setIsLoading(false);
     } catch (error) {
+      setIsLoading(false);
+      setAllMRs([]);
       console.log(`MR Data Fetching Error: ${error}`);
     }
   };
@@ -94,8 +97,9 @@ export default function MRsPage() {
       const ownermatch = c.owner.toLowerCase().includes(term);
       const typematch = c.type.toLowerCase().includes(term);
       const vendormatch = c.vendor_code.toLowerCase().includes(term);
+      const detailsmatch = c.details.toLowerCase().includes(term);
 
-      return ownermatch || typematch || vendormatch;
+      return ownermatch || typematch || vendormatch || detailsmatch;
     });
   }, [allMRs, searchTerm]);
 
@@ -144,12 +148,17 @@ export default function MRsPage() {
         }}
         className="w-full"
       >
-        <div className="flex items-center gap-4 mx-5 mt-5">
-          <h2 className="text-3xl font-semibold">MRs</h2>
-          <TabsList className="p-1">
-            <TabsTrigger value="new">New MRs</TabsTrigger>
-            <TabsTrigger value="all">All MRs</TabsTrigger>
-          </TabsList>
+        <div className="flex items-center gap-4 m-5 justify-between">
+          <div className="flex items-center gap-4">
+            <h2 className="text-3xl font-semibold">MRs</h2>
+            <TabsList className="p-1">
+              <TabsTrigger value="new">New MRs</TabsTrigger>
+              <TabsTrigger value="all">All MRs</TabsTrigger>
+            </TabsList>
+          </div>
+          <Button onClick={() => router.push("/procurement/add-mr")}>
+            Add New MR
+          </Button>
         </div>
 
         <TabsContent value={showAll ? "all" : "new"} className="mt-0">

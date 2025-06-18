@@ -85,4 +85,63 @@ export class MRService {
       },
     });
   }
+
+  // Review an existing MR
+  public static patchReviewMR(id: number): CancelablePromise<Array<MR>> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: `/procurement/mr/mr-review/${id}`,
+      errors: {
+        500: "Internal Server Error",
+        204: "MR ID does not exist",
+      },
+    });
+  }
+
+  // Create PO of an existing MR
+  public static patchPOCreate(
+    id: number,
+    po_number: string
+  ): CancelablePromise<Array<MR>> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: `/procurement/mr/po-create/${id}`,
+      body: { po_number: po_number },
+      errors: {
+        500: "Internal Server Error",
+        204: "MR ID does not exist",
+        403: "MR is not yet reviewed",
+      },
+    });
+  }
+
+  // Review PO of an existing MR
+  public static patchPOReview(id: number): CancelablePromise<Array<MR>> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: `/procurement/mr/po-review/${id}`,
+      errors: {
+        500: "Internal Server Error",
+        204: "MR ID does not exist",
+        403: "PO of MR is not yet created",
+      },
+    });
+  }
+
+  // Approve PO of an existing MR
+  public static patchPOApprove(
+    id: number,
+    remarks: string
+  ): CancelablePromise<Array<MR>> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: `/procurement/mr/po-approve/${id}`,
+      body: { remarks: remarks },
+      errors: {
+        500: "Internal Server Error",
+        204: "MR ID does not exist",
+        403: "PO of MR is not yet reviewed",
+      },
+    });
+  }
 }

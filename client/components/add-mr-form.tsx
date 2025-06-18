@@ -15,10 +15,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFieldArray } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { Combobox } from "./ui/combobox";
+import OptimizedCombobox from "./ui/optimized-combobox";
 import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
-import { Plus, Minus } from "lucide-react";
+import { Plus, Minus, Skull } from "lucide-react";
 import { Sku } from "@/middleware/models/procurement/Sku";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
@@ -26,6 +27,8 @@ import { MRReason } from "@/middleware/models/procurement/MRReason";
 import { MRLocation } from "@/middleware/models/procurement/MRLocation";
 import MonthPicker from "./ui/month-picker";
 import { MRService } from "@/middleware/services/procurement/MRService";
+import { useMemo, useState } from "react";
+import { useDebounce } from "use-debounce";
 
 const mrFormSchema = z
   .object({
@@ -266,6 +269,36 @@ export default function AddMRForm({
     }
   };
 
+  // Vendor Options
+  const vendorOptions = useMemo(
+    () =>
+      allVendors.map((vendor: any) => ({
+        label: vendor.code,
+        value: vendor.code,
+      })),
+    [allVendors]
+  );
+
+  // Sku Options
+  const skuOptions = useMemo(
+    () =>
+      allSkus.map((sku: any) => ({
+        label: sku.code,
+        value: sku.code,
+      })),
+    [allSkus]
+  );
+
+  // Sku Lookup for fast access
+  const skuLookup = useMemo(
+    () =>
+      allSkus.reduce((acc: Record<string, any>, sku: any) => {
+        acc[sku.code] = sku;
+        return acc;
+      }, {}),
+    [allSkus]
+  );
+
   // Function to calculate Total Amount
   const calculateTotalAmount = () => {
     let total_amount = 0;
@@ -365,14 +398,11 @@ export default function AddMRForm({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="required">Vendor Code</FormLabel>
-                  <Combobox
-                    options={allVendors.map((vendor: any) => ({
-                      label: vendor.code,
-                      value: vendor.code,
-                    }))}
+                  <OptimizedCombobox
+                    options={vendorOptions}
                     value={field.value}
                     onChange={field.onChange}
-                    placeholder="Select Vendor Code in Tally"
+                    placeholder="Type at least 3 characters to search Vendor Code"
                   />
                   <FormMessage />
                 </FormItem>
@@ -457,21 +487,17 @@ export default function AddMRForm({
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel className="required">SKU</FormLabel>
-                      <Combobox
-                        options={allSkus.map((sku: any) => ({
-                          label: sku.code,
-                          value: sku.code,
-                        }))}
+                      <OptimizedCombobox
+                        options={skuOptions}
                         value={field.value}
-                        placeholder="Select SKU"
+                        placeholder="Type at least 3 characters to search SKU"
+                        minSearchChars={3}
                         // Update UOM when SKU is selected
                         onChange={(selectedValue: string) => {
                           field.onChange(selectedValue);
 
                           // Find the selected SKU to get its UOM
-                          const selectedSku = allSkus.find(
-                            (sku: any) => sku.code === selectedValue
-                          );
+                          const selectedSku = skuLookup[selectedValue];
 
                           // Update UOM
                           if (selectedSku) {

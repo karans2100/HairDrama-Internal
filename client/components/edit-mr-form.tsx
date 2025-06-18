@@ -109,6 +109,8 @@ const mrFormSchema = z
     department: z.string().min(1, "Department is required"),
     reason: z.string().min(1, "MR Reason is required"),
     location: z.string().min(1, "MR Location is required"),
+    po_number: z.string().optional(),
+    remarks: z.string().optional(),
   })
   // Check if sum of Amount Bifurcation is same as Total Amount
   .superRefine((data, ctx) => {
@@ -138,6 +140,7 @@ interface EditMRProps {
   skuBifurcation: Array<any>;
   amountBifurcation: Array<AmountBifurcation>;
   extraChargesBifurcation: Array<ExtraChargesBifurcation>;
+  userRole: Number | undefined;
 }
 
 type mrForm = z.infer<typeof mrFormSchema>;
@@ -163,6 +166,7 @@ export default function EditMRForm({
   skuBifurcation,
   amountBifurcation,
   extraChargesBifurcation,
+  userRole,
 }: EditMRProps) {
   // Helpers for default form state
   const defaultSkuItem = {
@@ -200,7 +204,7 @@ export default function EditMRForm({
           ...item,
         }))
       : [{ ...defaultSkuItem }],
-    extra_charges_bifurcation: extraChargesBifurcation.length
+    extra_charges_bifurcation: extraChargesBifurcation
       ? extraChargesBifurcation.map((item) => ({
           ...defaultExtraChargeItem,
           extra_charges: item.amount,
@@ -223,15 +227,19 @@ export default function EditMRForm({
     department: String(mrData.department),
     reason: String(mrData.reason),
     location: String(mrData.location),
+    po_number: "",
+    remarks: "",
   };
-
-  console.log(defaultFormState);
 
   // Form Definition
   const form = useForm<mrForm>({
     resolver: zodResolver(mrFormSchema),
     defaultValues: defaultFormState,
   });
+
+  // Watching PO Number and remarks
+  const poNumberValue = form.watch("po_number");
+  const remarksValue = form.watch("remarks");
 
   // Field Array for SKU bifurcation
   const {
@@ -282,8 +290,56 @@ export default function EditMRForm({
     MRService.postCreateMR(dataToSend).then((response) => {
       console.log(response);
       toast.success("MR Form submitted successfully!");
+      router.push("/procurement/mrs");
     });
-    router.push("/procurement/mrs");
+  }
+
+  // MR Review Function
+  async function onMRReview() {
+    MRService.patchReviewMR(mrData.id)
+      .then((response) => {
+        console.log(response);
+        toast.success("MR Reviewed successfully!");
+        router.push("/procurement/mrs");
+      })
+      .catch((err) => console.error(`MR Review Error: ${err}`));
+  }
+
+  // PO Create Function
+  async function onPOCreated() {
+    if (!poNumberValue) {
+      toast.error("PO Number is required");
+      return;
+    }
+    MRService.patchPOCreate(mrData.id, poNumberValue)
+      .then((response) => {
+        console.log(response);
+        toast.success("PO Created successfully!");
+        router.push("/procurement/mrs");
+      })
+      .catch((err) => console.error(`PO Create Error: ${err}`));
+  }
+
+  // PO Review Function
+  async function onPOReview() {
+    MRService.patchPOReview(mrData.id)
+      .then((response) => {
+        console.log(response);
+        toast.success("PO Reviewed successfully!");
+        router.push("/procurement/mrs");
+      })
+      .catch((err) => console.error(`PO Review Error: ${err}`));
+  }
+
+  // PO Approve Function
+  async function onPOApprove() {
+    MRService.patchPOApprove(mrData.id, remarksValue ? remarksValue : "")
+      .then((response) => {
+        console.log(response);
+        toast.success("PO Approved successfully!");
+        router.push("/procurement/mrs");
+      })
+      .catch((err) => console.error(`PO Approval Error: ${err}`));
   }
 
   // Handle form errors and show toasts
@@ -368,6 +424,15 @@ export default function EditMRForm({
         onSubmit={form.handleSubmit(onSubmit, onError)}
         className="space-y-8 m-4"
       >
+        {/* MR Owner Information */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 w-full mt-6">
+          {/* MR Owner */}
+          <div className="w-full">MR Owner: {mrData.owner}</div>
+
+          {/* MR Date */}
+          <div className="w-full">MR Date: {mrData.date}</div>
+        </div>
+
         {/* MR Basic Information Section */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 w-full">
           {/* MR Details */}
@@ -1073,10 +1138,121 @@ export default function EditMRForm({
           </div>
         </div>
 
-        <div className="flex justify-center">
-          <Button type="submit" className="w-60 h-70 text-lg">
-            Submit
-          </Button>
+        {/* MR Actions Input */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 w-full mt-6">
+          {/* MR is Reviewed */}
+          {/* MR Review Date */}
+          {mrData.mr_review_date && (
+            <div className="w-full">MR Review Date: {mrData.mr_review_date}</div>
+          )}
+
+          {/* PO Number */}
+          {!mrData.po_created_date && mrData.mr_review_date && (
+            <div className="w-full">
+              <FormField
+                control={form.control}
+                name="po_number"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="required">PO Number</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter PO Number" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+
+          {/* PO is Created */}
+          {/* PO Number */}
+          {mrData.po_created_date && (
+            <div className="w-full">PO Number: {mrData.po_number}</div>
+          )}
+
+          {/* PO Created Date */}
+          {mrData.po_created_date && (
+            <div className="w-full">PO Created Date: {mrData.po_created_date}</div>
+          )}
+
+          {/* PO is Reviewed */}
+          {/* PO Review Date */}
+          {mrData.po_review_date && (
+            <div className="w-full">PO Review Date: {mrData.po_review_date}</div>
+          )}
+
+          {/* PO is Approved */}
+          {/* Remarks */}
+          {!mrData.po_approved_date && mrData.po_review_date && (
+            <div className="w-full">
+              <FormField
+                control={form.control}
+                name="remarks"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="required">Remarks</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Enter Remarks" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          )}
+
+          {/* PO Approve Date */}
+          {mrData.po_approved_date && (
+            <div className="w-full">
+              PO Approved Date: {mrData.po_approved_date}
+            </div>
+          )}
+
+          {/* Remarks */}
+          {mrData.po_approved_date && (
+            <div className="w-full">Remarks: {mrData.remarks}</div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex justify-center gap-x-4">
+          {!mrData.mr_review_date && (
+            <Button
+              type="button"
+              className="w-60 h-70 text-lg"
+              onClick={() => onMRReview()}
+            >
+              MR Review
+            </Button>
+          )}
+          {!mrData.po_created_date && mrData.mr_review_date && (
+            <Button
+              type="button"
+              className="w-60 h-70 text-lg"
+              onClick={() => onPOCreated()}
+            >
+              Create PO
+            </Button>
+          )}
+          {!mrData.po_review_date && mrData.po_created_date && (
+            <Button
+              type="button"
+              className="w-60 h-70 text-lg"
+              onClick={() => onPOReview()}
+            >
+              PO Review
+            </Button>
+          )}
+          {!mrData.po_approved_date && mrData.po_review_date && (
+            <Button
+              type="button"
+              className="w-60 h-70 text-lg"
+              onClick={() => onPOApprove()}
+            >
+              Approve PO
+            </Button>
+          )}
         </div>
       </form>
     </Form>

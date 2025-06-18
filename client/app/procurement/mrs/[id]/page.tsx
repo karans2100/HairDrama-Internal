@@ -31,6 +31,7 @@ import { ExtraChargesBifurcationService } from "@/middleware/services/procuremen
 
 export default function MRViewPage() {
   const validationToken = useStore((state) => state.validationToken);
+  const role = useStore((state) => state.user?.role);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -100,11 +101,16 @@ export default function MRViewPage() {
         ...mrRes,
         vendor_code: vendorMap[mrRes.vendor_code] || "",
         owner: ownerMap[mrRes.owner] || "",
+        owner_id: mrRes.owner,
         type: typeMap[mrRes.type] || "",
         department: departmentMap[mrRes.department] || "",
         reason: reasonMap[mrRes.reason] || "",
         location: locationMap[mrRes.location] || "",
         date: convertDateFormat(mrRes.date),
+        mr_review_date: convertDateFormat(mrRes.mr_review_date),
+        po_created_date: convertDateFormat(mrRes.po_created_date),
+        po_review_date: convertDateFormat(mrRes.po_review_date),
+        po_approved_date: convertDateFormat(mrRes.po_approved_date),
         snooze_date: convertDateFormat(mrRes.snooze_date),
       };
 
@@ -137,9 +143,9 @@ export default function MRViewPage() {
       setSkuBifurcation(updatedSkuBifurcation);
       setAmountBifurcation(amountBifurcationRes);
       setExtraChargesBifurcation(extraChargesBifurcationRes);
-      console.log(extraChargesBifurcationRes);
+      //   console.log(extraChargesBifurcationRes);
       //   console.log(amountBifurcationRes);
-      //   console.log(mrRes);
+      console.log(updatedMRs);
     } catch (error) {
       console.error("Error loading vendors:", error);
     } finally {
@@ -185,7 +191,7 @@ export default function MRViewPage() {
     <>
       {/* Basic Action Buttons */}
 
-      {/* {isEditable ? (
+      {/* {isEditable && (role == 1 || role == mrData.owner_id) ? (
         <div className="flex justify-end gap-4 m-6 mb-8">
           <Button
             type="button"
@@ -242,6 +248,7 @@ export default function MRViewPage() {
           skuBifurcation={skuBifurcation}
           amountBifurcation={amountBifurcaiton}
           extraChargesBifurcation={extraChargesBifucation}
+          userRole={role}
         />
       )}
       <Footer />
