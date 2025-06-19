@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useDebounce } from "use-debounce";
 
 interface ComboboxOption {
@@ -30,6 +30,7 @@ const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [debouncedSearchTerm] = useDebounce(searchTerm, searchDelay);
+  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
 
   // Filter and limit options based on search term
   const filteredOptions = useMemo((): ComboboxOption[] => {
@@ -45,6 +46,10 @@ const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
     // Limit results to prevent performance issues
     return filtered.slice(0, maxResults);
   }, [options, debouncedSearchTerm, minSearchChars, maxResults]);
+
+  useEffect(() => {
+    setHighlightedIndex(-1);
+  }, [filteredOptions]);
 
   // Find selected option for display
   const selectedOption = options.find(
@@ -88,9 +93,35 @@ const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>): void => {
+    if (!isOpen) return;
+
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setHighlightedIndex((prev) =>
+        prev < filteredOptions.length - 1 ? prev + 1 : 0
+      );
+    }
+
+    if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setHighlightedIndex((prev) =>
+        prev > 0 ? prev - 1 : filteredOptions.length - 1
+      );
+    }
+
+    if (
+      e.key === "Enter" &&
+      highlightedIndex >= 0 &&
+      highlightedIndex < filteredOptions.length
+    ) {
+      e.preventDefault();
+      handleOptionSelect(filteredOptions[highlightedIndex]);
+    }
+
     if (e.key === "Escape") {
       setIsOpen(false);
       setSearchTerm(displayValue || "");
+      setHighlightedIndex(-1);
     }
   };
 
@@ -123,14 +154,15 @@ const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
               </div>
             )}
 
-          {filteredOptions.map((option: ComboboxOption) => (
+          {filteredOptions.map((option: ComboboxOption, index: number) => (
             <div
               key={option.value}
-              className={`cursor-pointer select-none px-3 py-2 text-sm rounded-sm hover:bg-accent hover:text-accent-foreground ${
-                option.value === value ? "bg-accent text-accent-foreground" : ""
-              }`}
+              className={`cursor-pointer select-none px-3 py-2 text-sm rounded-sm
+      ${index === highlightedIndex ? "bg-accent text-accent-foreground" : ""}
+      ${option.value === value ? "font-semibold" : ""}
+      hover:bg-accent hover:text-accent-foreground`}
               onMouseDown={(e: React.MouseEvent) => {
-                e.preventDefault(); // Prevent blur event
+                e.preventDefault();
                 handleOptionSelect(option);
               }}
             >

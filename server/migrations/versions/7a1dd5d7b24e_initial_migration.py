@@ -293,7 +293,7 @@ def upgrade():
         "vendors",
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("code", sa.String(length=500), nullable=False, unique=True),
-        sa.Column("phone_number", sa.String(length=10), nullable=False, unique=True),
+        sa.Column("phone_number", sa.String(length=10), nullable=True, unique=True),
         sa.Column("created_by", sa.Integer(), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("updated_by", sa.Integer(), nullable=False),
@@ -396,6 +396,7 @@ def upgrade():
         sa.Column("po_approved_date", sa.Date(), nullable=True),
         sa.Column("po_approved_by", sa.Integer(), nullable=True),
         sa.Column("remarks", sa.String(length=500), nullable=True),
+        sa.Column("po_drive_id", sa.String(length=100), nullable=True),
         sa.Column("purchase_booking_ref_number", sa.String(length=50), nullable=True),
         sa.Column("purchase_booking_ref_date", sa.Date(), nullable=True),
         sa.Column("snooze_date", sa.Date(), nullable=True),
@@ -651,6 +652,9 @@ def upgrade():
         ('Delhi', 1, '{now}', 1, '{now}')
         """
     )
+
+    # Change MR table Sequence
+    op.execute("ALTER SEQUENCE public.mr_id_seq RESTART WITH 360")
 
 
 def downgrade():

@@ -59,6 +59,8 @@ class MR(db.Model):
     po_approved_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=True)
     remarks = db.Column(db.String(500), nullable=True)
 
+    po_drive_id = db.Column(db.String(100), nullable=True)
+
     purchase_booking_ref_number = db.Column(db.String(50), nullable=True)
     purchase_booking_ref_date = db.Column(
         db.Date(),

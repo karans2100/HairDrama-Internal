@@ -6,7 +6,7 @@ class Vendor(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     code = db.Column(db.String(500), nullable=False, unique=True)
-    phone_number = db.Column(db.String(10), nullable=False, unique=True)
+    phone_number = db.Column(db.String(10), nullable=True, unique=True)
     created_by = db.Column(db.Integer, nullable=False)
     created_at = db.Column(
         db.DateTime(), 

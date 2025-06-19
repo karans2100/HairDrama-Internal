@@ -1191,7 +1191,7 @@ export default function EditMRForm({
                 name="remarks"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="required">Remarks</FormLabel>
+                    <FormLabel>Remarks</FormLabel>
                     <FormControl>
                       <Input placeholder="Enter Remarks" {...field} />
                     </FormControl>
@@ -1215,44 +1215,55 @@ export default function EditMRForm({
           )}
         </div>
 
-        {/* Action Buttons */}
+        {/* MR Workflow Action Buttons */}
         <div className="flex justify-center gap-x-4">
-          {!mrData.mr_review_date && (
-            <Button
-              type="button"
-              className="w-60 h-70 text-lg"
-              onClick={() => onMRReview()}
-            >
-              MR Review
-            </Button>
-          )}
-          {!mrData.po_created_date && mrData.mr_review_date && (
-            <Button
-              type="button"
-              className="w-60 h-70 text-lg"
-              onClick={() => onPOCreated()}
-            >
-              Create PO
-            </Button>
-          )}
-          {!mrData.po_review_date && mrData.po_created_date && (
-            <Button
-              type="button"
-              className="w-60 h-70 text-lg"
-              onClick={() => onPOReview()}
-            >
-              PO Review
-            </Button>
-          )}
-          {!mrData.po_approved_date && mrData.po_review_date && (
-            <Button
-              type="button"
-              className="w-60 h-70 text-lg"
-              onClick={() => onPOApprove()}
-            >
-              Approve PO
-            </Button>
-          )}
+          {!mrData.mr_review_date &&
+            typeof userRole === "number" &&
+            userRole <= 1 && (
+              <Button
+                type="button"
+                className="w-60 h-70 text-lg"
+                onClick={() => onMRReview()}
+              >
+                MR Review
+              </Button>
+            )}
+          {!mrData.po_created_date &&
+            mrData.mr_review_date &&
+            typeof userRole === "number" &&
+            userRole <= 1 && (
+              <Button
+                type="button"
+                className="w-60 h-70 text-lg"
+                onClick={() => onPOCreated()}
+              >
+                Create PO
+              </Button>
+            )}
+          {!mrData.po_review_date &&
+            mrData.po_created_date &&
+            typeof userRole === "number" &&
+            userRole <= 1 && (
+              <Button
+                type="button"
+                className="w-60 h-70 text-lg"
+                onClick={() => onPOReview()}
+              >
+                PO Review
+              </Button>
+            )}
+          {!mrData.po_approved_date &&
+            mrData.po_review_date &&
+            typeof userRole === "number" &&
+            userRole <= 1 && (
+              <Button
+                type="button"
+                className="w-60 h-70 text-lg"
+                onClick={() => onPOApprove()}
+              >
+                Approve PO
+              </Button>
+            )}
         </div>
       </form>
     </Form>

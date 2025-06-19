@@ -16,3 +16,16 @@ def get_today_date():
 def get_utc_now():
     """Returns the current UTC time as a datetime object."""
     return datetime.now(timezone.utc)
+
+def get_view_date(datestring):
+    """Returns the date in dd-mm-yyyy format."""
+    dateobj = datetime.strptime(datestring, "%Y-%m-%d")
+    formatted_date = dateobj.strftime("%d-%m-%Y")
+    return formatted_date
+
+def format_number(number):
+    """Format number to remove trailing decimals."""
+    if number.is_integer():
+        return f"{int(number)}"
+    else:
+        return f"{number:.10f}".rstrip('0').rstrip('.')

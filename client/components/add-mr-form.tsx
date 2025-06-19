@@ -19,7 +19,7 @@ import OptimizedCombobox from "./ui/optimized-combobox";
 import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
-import { Plus, Minus, Skull } from "lucide-react";
+import { Plus, Minus } from "lucide-react";
 import { Sku } from "@/middleware/models/procurement/Sku";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
@@ -28,7 +28,7 @@ import { MRLocation } from "@/middleware/models/procurement/MRLocation";
 import MonthPicker from "./ui/month-picker";
 import { MRService } from "@/middleware/services/procurement/MRService";
 import { useMemo, useState } from "react";
-import { useDebounce } from "use-debounce";
+import { FaSpinner } from "react-icons/fa";
 
 const mrFormSchema = z
   .object({
@@ -158,6 +158,9 @@ export default function AddMRForm({
   allReasons,
   allLocations,
 }: AddMRProps) {
+  // States
+  const [loading, setLoading] = useState(false);
+
   // Helpers for default form state
   const defaultSkuItem = {
     sku: "",
@@ -198,8 +201,6 @@ export default function AddMRForm({
     location: "",
   };
 
-  console.log(defaultFormState);
-
   // Form Definition
   const form = useForm<mrForm>({
     resolver: zodResolver(mrFormSchema),
@@ -239,6 +240,9 @@ export default function AddMRForm({
   // Submit Handler
   const router = useRouter();
   async function onSubmit(values: mrForm) {
+    // Set loadint true
+    setLoading(true);
+
     const dataToSend = {
       ...values,
       po_due_date: formatDate(values.po_due_date),
@@ -254,9 +258,10 @@ export default function AddMRForm({
     console.log(dataToSend);
     MRService.postCreateMR(dataToSend).then((response) => {
       console.log(response);
+      router.push("/procurement/mrs");
       toast.success("MR Form submitted successfully!");
+      setLoading(false);
     });
-    router.push("/procurement/mrs");
   }
 
   // Handle form errors and show toasts
@@ -1028,9 +1033,17 @@ export default function AddMRForm({
           </div>
         </div>
 
+        {/* Submit Button */}
         <div className="flex justify-center">
-          <Button type="submit" className="w-60 h-70 text-lg">
-            Submit
+          <Button type="submit" className="w-60 h-70 text-lg" disabled={loading}>
+            {loading ? (
+              <>
+                <FaSpinner className="animate-spin mr-2" /> {/* spinner icon */}
+                Submitting MR ...
+              </>
+            ) : (
+              "Submit"
+            )}
           </Button>
         </div>
       </form>

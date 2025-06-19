@@ -16,6 +16,9 @@ from core.models.procurement.amount_bifurcation import AmountBifurcation
 from core.models.procurement.sku import Sku
 from core.models.procurement.sku_bifurcation import SkuBifurcation
 from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
+from core.libs.mr_email import mrsendMail
+from core.libs.helpers import get_today_date, get_view_date, format_number
+from core.models.user.user import User
 from .schemas import mr_schema, mrs_schema
 
 mr_resources = Blueprint("mr_resources", __name__)
@@ -97,6 +100,10 @@ def create(user_id, user_role):
         return APIResponse.respond({"message": f"MR Location {location_fk} does not exist."}, 403)
     
     try:
+        # Getting owner name
+        mremail = User.get_by_id(user_id).email
+        mrowner = mremail.split("@")[0].split(".")[0]
+
         # Adding entry to MR Table
         mr = MR(
             details=details,
@@ -113,7 +120,7 @@ def create(user_id, user_role):
             payment_terms=payment_terms,
 
             owner=user_id,
-            date=helpers.get_today_date(),
+            date=get_today_date(),
             created_by=user_id,
             updated_by=user_id
         )
@@ -140,12 +147,43 @@ def create(user_id, user_role):
         sku_bifurcation_data = data["sku_bifurcation"]
         sku_data = Sku.get_all()
         sku_lookup_map = {item.code: item.id for item in sku_data}
+
+        skuData = []
+        uomData = []
+        rateData = []
+        qtyData = []
+        amountBeforeTaxData = []
+        sgstData = []
+        cgstData = []
+        igstData = []
+        amountData = []
+
         for i in range(0, len(sku_bifurcation_data)):
             sku = sku_bifurcation_data[i]["sku"]
             skuid = sku_lookup_map.get(sku)
+            uom = sku_bifurcation_data[i]["uom"]
             rate = sku_bifurcation_data[i]["rate"]
             qty = sku_bifurcation_data[i]["qty"]
+
             tax = sku_bifurcation_data[i]["tax"]
+            if purchase_state.lower() == "different":
+                igstData.append(tax)
+                cgstData.append("")
+                sgstData.append("")
+            else:
+                sgstData.append(format_number(tax / 2))
+                cgstData.append(format_number(tax / 2))
+                igstData.append("")
+
+            amountBeforeTax = sku_bifurcation_data[i]["amount_before_tax"]
+            amountAfterTax = sku_bifurcation_data[i]["amount_after_tax"]
+
+            skuData.append(sku)
+            uomData.append(uom)
+            rateData.append(rate)
+            qtyData.append(qty)
+            amountBeforeTaxData.append(amountBeforeTax)
+            amountData.append(amountAfterTax)
 
             sku_bifurcation = SkuBifurcation(
                 mrid=mrid,
@@ -158,11 +196,30 @@ def create(user_id, user_role):
         
         # Adding entry to Extra Charges Bifurcation Table
         extra_charges_bifurcation_data = data["extra_charges_bifurcation"]
+        extraChargesData = []
+        extraChargesRemarksData = []
+        sgstExtraCharges = []
+        cgstExtraCharges = []
+        igstExtraCharges = []
+        extraChargesAmount = []
+
         for i in range(0, len(extra_charges_bifurcation_data)):
             amount = int(extra_charges_bifurcation_data[i]["extra_charges"])
             if amount > 0:
                 tax = extra_charges_bifurcation_data[i]["tax"]
                 remarks = extra_charges_bifurcation_data[i]["extra_charges_remarks"]
+                extraChargesAmount.append(extra_charges_bifurcation_data[i]["extra_charges_amount"])
+
+                extraChargesData.append(amount)
+                extraChargesRemarksData.append(remarks)
+                if purchase_state.lower() == "different":
+                    igstExtraCharges.append(tax)
+                    sgstExtraCharges.append("")
+                    cgstExtraCharges.append("")
+                else:
+                    sgstExtraCharges.append(format_number(tax / 2))
+                    cgstExtraCharges.append(format_number(tax / 2))
+                    igstExtraCharges.append("")
 
                 extra_charges_bifurcation = ExtraChargesBifurcation(
                     mrid=mrid,
@@ -173,6 +230,9 @@ def create(user_id, user_role):
                 db.session.add(extra_charges_bifurcation)
 
         db.session.commit()
+
+        # Sending email
+        mrsendMail(mrid=mrid, mrowner=mrowner, mremail=mremail, mrdate=get_view_date(get_today_date()), mrdetails=details, vendorcode=vendor_code_fk, poduedate=get_view_date(po_due_date), skuData=skuData, uomData=uomData, rateData=rateData, qtyData=qtyData, amountBeforeTaxData=amountBeforeTaxData, sgstData=sgstData, cgstData=cgstData, igstData=igstData, amountData=amountData, extraCharges=extraChargesData, extraChargesRemarks=extraChargesRemarksData, sgstExtraCharges=sgstExtraCharges, cgstExtraCharges=cgstExtraCharges, igstExtraCharges=igstExtraCharges, extraChargesAmount=extraChargesAmount, grossTotal=total_amount, mrtype=type_fk, departmentName=department_fk, reason=reason_fk, location=location_fk, paymentTerms=payment_terms)
 
         return APIResponse.respond(mrdb, 200)
     except Exception as e:
@@ -245,7 +305,7 @@ def mr_review(user_id, user_role, mrid):
         mr_review_query = (
             update(MR).where(MR.id == mrid).values({
                 "mr_review_by": user_id, 
-                "mr_review_date": helpers.get_today_date(),
+                "mr_review_date": get_today_date(),
                 "updated_by": user_id,
                 })
         )
@@ -274,7 +334,7 @@ def po_create(user_id, user_role, mrid):
         po_create_query = (
             update(MR).where(MR.id == mrid).values({
                 "po_number": po_number,
-                "po_created_date": helpers.get_today_date(),
+                "po_created_date": get_today_date(),
                 "po_created_by": user_id,
                 "updated_by": user_id,
             })
@@ -300,7 +360,7 @@ def po_review(user_id, user_role, mrid):
     try:
         po_review_query = (
             update(MR).where(MR.id == mrid).values({
-                "po_review_date": helpers.get_today_date(),
+                "po_review_date": get_today_date(),
                 "po_review_by": user_id,
                 "updated_by": user_id,
             })
@@ -328,7 +388,7 @@ def po_approve(user_id, user_role, mrid):
     try:
         po_approve_query = (
             update(MR).where(MR.id == mrid).values({
-                "po_approved_date": helpers.get_today_date(),
+                "po_approved_date": get_today_date(),
                 "po_approved_by": user_id,
                 "remarks": remarks,
                 "updated_by": user_id,
