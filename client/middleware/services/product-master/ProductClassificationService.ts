@@ -2,10 +2,10 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import { ProductClassificationResponse } from "../models/ProductClassification";
-import type { CancelablePromise } from "../core/CancelablePromise";
-import { OpenAPI } from "../core/OpenAPI";
-import { request as __request } from "../core/request";
+import { ProductClassificationResponse } from "../../models/product-master/ProductClassification";
+import type { CancelablePromise } from "../../core/CancelablePromise";
+import { OpenAPI } from "../../core/OpenAPI";
+import { request as __request } from "../../core/request";
 export class ProductClassificationsService {
   /**
    * List all productCategory.

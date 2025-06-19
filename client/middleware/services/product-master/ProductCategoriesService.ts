@@ -2,10 +2,10 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import { ProductCategory } from "../models/ProductCategory";
-import type { CancelablePromise } from "../core/CancelablePromise";
-import { OpenAPI } from "../core/OpenAPI";
-import { request as __request } from "../core/request";
+import { ProductCategory } from "../../models/product-master/ProductCategory";
+import type { CancelablePromise } from "../../core/CancelablePromise";
+import { OpenAPI } from "../../core/OpenAPI";
+import { request as __request } from "../../core/request";
 export class ProductCategoriesService {
   /**
    * List all productCategory.
@@ -69,7 +69,7 @@ export class ProductCategoriesService {
   public static patchProductCategoryEdit(
     id: number,
     code: string,
-    description: string,
+    description: string
   ): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "PATCH",

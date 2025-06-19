@@ -16,9 +16,9 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { ProductCategoriesService, ProductsService } from "@/middleware";
 import { useEffect, useState } from "react";
-import { Product } from "@/middleware/models/Product";
-import { ProductCategory } from "@/middleware/models/ProductCategory";
-import { PrintLabelService } from "@/middleware/services/PrintLabelService";
+import { Product } from "@/middleware/models/product-master/Product";
+import { ProductCategory } from "@/middleware/models/product-master/ProductCategory";
+import { PrintLabelService } from "@/middleware/services/product-master/PrintLabelService";
 import {
   Select,
   SelectContent,
