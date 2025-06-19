@@ -22,13 +22,13 @@ import { Combobox } from "@/components/ui/combobox";
 //   CarouselNext,
 //   CarouselPrevious,
 // } from "@/components/ui/carousel";
-import { ProductFabric } from "@/middleware/models/ProductFabric";
-import { ProductCategory } from "@/middleware/models/ProductCategory";
-import { ProductSubCategory } from "@/middleware/models/ProductSubCategory";
-import { ProductSize } from "@/middleware/models/ProductSize";
-import { ProductBrand } from "@/middleware/models/ProductBrand";
-import { HsnCode } from "@/middleware/models/HsnCode";
-import { ProductClassification } from "@/middleware/models/ProductClassification";
+import { ProductFabric } from "@/middleware/models/product-master/ProductFabric";
+import { ProductCategory } from "@/middleware/models/product-master/ProductCategory";
+import { ProductSubCategory } from "@/middleware/models/product-master/ProductSubCategory";
+import { ProductSize } from "@/middleware/models/product-master/ProductSize";
+import { ProductBrand } from "@/middleware/models/product-master/ProductBrand";
+import { HsnCode } from "@/middleware/models/product-master/HsnCode";
+import { ProductClassification } from "@/middleware/models/product-master/ProductClassification";
 
 type Option = { value: string; label: string };
 

@@ -2,10 +2,10 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import { ProductFabric } from "../models/ProductFabric";
-import type { CancelablePromise } from "../core/CancelablePromise";
-import { OpenAPI } from "../core/OpenAPI";
-import { request as __request } from "../core/request";
+import { ProductFabric } from "../../models/product-master/ProductFabric";
+import type { CancelablePromise } from "../../core/CancelablePromise";
+import { OpenAPI } from "../../core/OpenAPI";
+import { request as __request } from "../../core/request";
 export class ProductFabricsService {
   /**
    * List all productFabric.

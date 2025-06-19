@@ -2,9 +2,9 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import type { CancelablePromise } from "../core/CancelablePromise";
-import { OpenAPI } from "../core/OpenAPI";
-import { request as __request } from "../core/request";
+import type { CancelablePromise } from "../../core/CancelablePromise";
+import { OpenAPI } from "../../core/OpenAPI";
+import { request as __request } from "../../core/request";
 export class ProductsImageService {
   /**
    * Serve an uploaded image file by filename.
@@ -13,9 +13,7 @@ export class ProductsImageService {
    * @returns any The image file served with the appropriate MIME type.
    * @throws ApiError
    */
-  public static getProductImageUploads(
-    filename: string,
-  ): CancelablePromise<any> {
+  public static getProductImageUploads(filename: string): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/product/image/uploads/{filename}",
@@ -34,9 +32,7 @@ export class ProductsImageService {
    * @returns any A list of image URLs for the specified product.
    * @throws ApiError
    */
-  public static getProductImageImages(
-    productId: number,
-  ): CancelablePromise<any> {
+  public static getProductImageImages(productId: number): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "GET",
       url: "/product/image/{product_id}/images",
@@ -55,7 +51,7 @@ export class ProductsImageService {
    */
   public static postProductImageImages(
     productId: number,
-    images: Array<Blob>,
+    images: Array<Blob>
   ): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "POST",

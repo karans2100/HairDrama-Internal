@@ -16,12 +16,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ProductBrand } from "@/middleware/models/ProductBrand"
-import { ProductSize } from "@/middleware/models/ProductSize"
-import { HsnCode } from "@/middleware/models/HsnCode";
-import { Product } from "@/middleware/models/Product";
-import { ProductCategory } from "@/middleware/models/ProductCategory";
-import { ProductSubCategory } from "@/middleware/models/ProductSubCategory";
+import { ProductBrand } from "@/middleware/models/product-master/ProductBrand";
+import { ProductSize } from "@/middleware/models/product-master/ProductSize";
+import { HsnCode } from "@/middleware/models/product-master/HsnCode";
+import { Product } from "@/middleware/models/product-master/Product";
+import { ProductCategory } from "@/middleware/models/product-master/ProductCategory";
+import { ProductSubCategory } from "@/middleware/models/product-master/ProductSubCategory";
 
 interface ProductTableProps {
   products: Product[];

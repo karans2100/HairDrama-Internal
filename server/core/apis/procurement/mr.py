@@ -1,0 +1,421 @@
+from core import db
+from flask import Blueprint, request
+from core.libs.response import APIResponse
+from core.libs.exceptions import HDCoError
+from core.libs.jwt import check_jwt
+from core.libs.user_helper import role_required
+from core.models.procurement.mr import MR
+from core.models.procurement.vendor import Vendor
+from core.models.procurement.mr_type import MRType
+from core.models.procurement.mr_department import MRDepartment
+from core.models.procurement.mr_reason import MRReason
+from core.models.procurement.mr_location import MRLocation
+from sqlalchemy import update
+from core.libs import helpers
+from core.models.procurement.amount_bifurcation import AmountBifurcation
+from core.models.procurement.sku import Sku
+from core.models.procurement.sku_bifurcation import SkuBifurcation
+from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
+from core.libs.mr_email import mrsendMail
+from core.libs.helpers import get_today_date, get_view_date, format_number
+from core.models.user.user import User
+from .schemas import mr_schema, mrs_schema
+
+mr_resources = Blueprint("mr_resources", __name__)
+
+@mr_resources.route("/all", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def list_all_mrs(user_id, user_role):
+    """List all MRs."""
+    try:
+        mr = MR.get_all()
+        if not mr:
+            return APIResponse.respond({"message": "No MR in Database"}, 204)
+        return APIResponse.respond(mrs_schema.dump(mr), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+    
+@mr_resources.route("/new", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def list_new_mrs(user_id, user_role):
+    """List New MRs which are not yet approved."""
+    try:
+        mr = MR.get_new_mrs()
+        if not mr:
+            return APIResponse.respond({"message": "No MR in Database"}, 204)
+        return APIResponse.respond(mrs_schema.dump(mr), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
+@mr_resources.route("/<int:id>", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def get_mr(user_id, user_role, id):
+    """Get a MR with its id."""
+    try:
+        mr = MR.get_by_id(id)
+        if not mr:
+            return APIResponse.respond({"message": f"MR with ID {id} is not in Database"}, 204)
+        return APIResponse.respond(mr_schema.dump(mr), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
+@mr_resources.route("/create", methods=["POST"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def create(user_id, user_role):
+    """Create a new MR."""
+    data = request.get_json()
+
+    details = data["details"]
+    vendor_code_fk = data["vendor_code"]
+    purchase_state = data["purchase_state"]
+    total_amount = data["total_amount"]
+    po_due_date = data["po_due_date"]
+
+    type_fk = data["type"]
+    department_fk = data["department"]
+    reason_fk = data["reason"]
+    location_fk = data["location"]
+
+    payment_terms = data["payment_terms"]
+
+    vendor_code_db = Vendor.get_by_code(vendor_code_fk)
+    type_db  = MRType.get_by_name(type_fk)
+    department_db = MRDepartment.get_by_name(department_fk)
+    reason_db = MRReason.get_by_name(reason_fk)
+    location_db = MRLocation.get_by_name(location_fk)
+
+    if not vendor_code_db:
+        return APIResponse.respond({"message": f"Vendor Code {vendor_code_fk} does not exist."}, 403)
+    if not type_db:
+        return APIResponse.respond({"message": f"MR Type {type_fk} does not exist."}, 403)
+    if not department_db:
+        return APIResponse.respond({"message": f"MR Department {department_fk} does not exist."}, 403)
+    if not reason_db:
+        return APIResponse.respond({"message": f"MR Reason {reason_fk} does not exist."}, 403)
+    if not location_db:
+        return APIResponse.respond({"message": f"MR Location {location_fk} does not exist."}, 403)
+    
+    try:
+        # Getting owner name
+        mremail = User.get_by_id(user_id).email
+        mrowner = mremail.split("@")[0].split(".")[0]
+
+        # Adding entry to MR Table
+        mr = MR(
+            details=details,
+            vendor_code = vendor_code_db.id,
+            purchase_state=purchase_state,
+            total_amount=total_amount,
+            po_due_date=po_due_date,
+
+            type=type_db.id,
+            department=department_db.id,
+            reason=reason_db.id,
+            location=location_db.id,
+
+            payment_terms=payment_terms,
+
+            owner=user_id,
+            date=get_today_date(),
+            created_by=user_id,
+            updated_by=user_id
+        )
+        db.session.add(mr)
+        db.session.commit()
+
+        mrdb = mr_schema.dump(mr)
+        mrid = mrdb["id"]
+
+        # Adding entry to Amount Bifurcation Table
+        amount_bifurcation_data = data["amount_bifurcation"]
+        for i in range(0, len(amount_bifurcation_data)):
+            amount = amount_bifurcation_data[i]["amount"]
+            month = amount_bifurcation_data[i]["amount_month"]
+
+            amount_bifurcation = AmountBifurcation(
+                mrid=mrid,
+                amount=amount,
+                month=month
+            )
+            db.session.add(amount_bifurcation)
+        
+        # Adding entry to SKU Bifurcation Table
+        sku_bifurcation_data = data["sku_bifurcation"]
+        sku_data = Sku.get_all()
+        sku_lookup_map = {item.code: item.id for item in sku_data}
+
+        skuData = []
+        uomData = []
+        rateData = []
+        qtyData = []
+        amountBeforeTaxData = []
+        sgstData = []
+        cgstData = []
+        igstData = []
+        amountData = []
+
+        for i in range(0, len(sku_bifurcation_data)):
+            sku = sku_bifurcation_data[i]["sku"]
+            skuid = sku_lookup_map.get(sku)
+            uom = sku_bifurcation_data[i]["uom"]
+            rate = sku_bifurcation_data[i]["rate"]
+            qty = sku_bifurcation_data[i]["qty"]
+
+            tax = sku_bifurcation_data[i]["tax"]
+            if purchase_state.lower() == "different":
+                igstData.append(tax)
+                cgstData.append("")
+                sgstData.append("")
+            else:
+                sgstData.append(format_number(tax / 2))
+                cgstData.append(format_number(tax / 2))
+                igstData.append("")
+
+            amountBeforeTax = sku_bifurcation_data[i]["amount_before_tax"]
+            amountAfterTax = sku_bifurcation_data[i]["amount_after_tax"]
+
+            skuData.append(sku)
+            uomData.append(uom)
+            rateData.append(rate)
+            qtyData.append(qty)
+            amountBeforeTaxData.append(amountBeforeTax)
+            amountData.append(amountAfterTax)
+
+            sku_bifurcation = SkuBifurcation(
+                mrid=mrid,
+                skuid=skuid,
+                rate=rate,
+                qty=qty,
+                tax=tax
+            )
+            db.session.add(sku_bifurcation)
+        
+        # Adding entry to Extra Charges Bifurcation Table
+        extra_charges_bifurcation_data = data["extra_charges_bifurcation"]
+        extraChargesData = []
+        extraChargesRemarksData = []
+        sgstExtraCharges = []
+        cgstExtraCharges = []
+        igstExtraCharges = []
+        extraChargesAmount = []
+
+        for i in range(0, len(extra_charges_bifurcation_data)):
+            amount = int(extra_charges_bifurcation_data[i]["extra_charges"])
+            if amount > 0:
+                tax = extra_charges_bifurcation_data[i]["tax"]
+                remarks = extra_charges_bifurcation_data[i]["extra_charges_remarks"]
+                extraChargesAmount.append(extra_charges_bifurcation_data[i]["extra_charges_amount"])
+
+                extraChargesData.append(amount)
+                extraChargesRemarksData.append(remarks)
+                if purchase_state.lower() == "different":
+                    igstExtraCharges.append(tax)
+                    sgstExtraCharges.append("")
+                    cgstExtraCharges.append("")
+                else:
+                    sgstExtraCharges.append(format_number(tax / 2))
+                    cgstExtraCharges.append(format_number(tax / 2))
+                    igstExtraCharges.append("")
+
+                extra_charges_bifurcation = ExtraChargesBifurcation(
+                    mrid=mrid,
+                    amount=amount,
+                    tax=tax,
+                    remarks=remarks
+                )
+                db.session.add(extra_charges_bifurcation)
+
+        db.session.commit()
+
+        # Sending email
+        mrsendMail(mrid=mrid, mrowner=mrowner, mremail=mremail, mrdate=get_view_date(get_today_date()), mrdetails=details, vendorcode=vendor_code_fk, poduedate=get_view_date(po_due_date), skuData=skuData, uomData=uomData, rateData=rateData, qtyData=qtyData, amountBeforeTaxData=amountBeforeTaxData, sgstData=sgstData, cgstData=cgstData, igstData=igstData, amountData=amountData, extraCharges=extraChargesData, extraChargesRemarks=extraChargesRemarksData, sgstExtraCharges=sgstExtraCharges, cgstExtraCharges=cgstExtraCharges, igstExtraCharges=igstExtraCharges, extraChargesAmount=extraChargesAmount, grossTotal=total_amount, mrtype=type_fk, departmentName=department_fk, reason=reason_fk, location=location_fk, paymentTerms=payment_terms)
+
+        return APIResponse.respond(mrdb, 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)
+
+@mr_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def edit(user_id, user_role):
+    """Edit an existing MR."""
+    data = request.get_json()
+    mrid = int(data["id"])
+    mrowner = int(data["owner"])
+
+    if not MR.get_by_id(mrid):
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 204)
+    if mrowner != user_id:
+        return APIResponse.respond({"message": "You are not authorized to edit this MR."}, 403)
+    
+    vendor_code_fk = data["vendor_code"]
+    type_fk = data["type"]
+    department_fk = data["department"]
+    reason_fk = data["reason"]
+    location_fk = data["location"]
+    
+    vendor_code_db = Vendor.get_by_code(vendor_code_fk)
+    type_db  = MRType.get_by_name(type_fk)
+    department_db = MRDepartment.get_by_name(department_fk)
+    reason_db = MRReason.get_by_name(reason_fk)
+    location_db = MRLocation.get_by_name(location_fk)
+
+    if not vendor_code_db:
+        return APIResponse.respond({"message": f"Vendor Code {vendor_code_fk} does not exist."}, 403)
+    if not type_db:
+        return APIResponse.respond({"message": f"MR Type {type_fk} does not exist."}, 403)
+    if not department_db:
+        return APIResponse.respond({"message": f"MR Department {department_fk} does not exist."}, 403)
+    if not reason_db:
+        return APIResponse.respond({"message": f"MR Reason {reason_fk} does not exist."}, 403)
+    if not location_db:
+        return APIResponse.respond({"message": f"MR Location {location_fk} does not exist."}, 403)
+    
+    data["vendor_code"] = vendor_code_db.id
+    data["type"] = type_db.id
+    data["department"] = department_db.id
+    data["reason"] = reason_db.id
+    data["location"] = location_db.id
+    
+    data.pop("id")
+    data["updated_by"] = user_id
+    try:
+        mr_update = (
+            update(MR).where(MR.id == mrid).values(data)
+        )
+        db.session.execute(mr_update)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)
+
+@mr_resources.route("/mr-review/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def mr_review(user_id, user_role, mrid):
+    """Review the give MR."""
+    if not MR.get_by_id(mrid):
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 204)
+    
+    try:
+        mr_review_query = (
+            update(MR).where(MR.id == mrid).values({
+                "mr_review_by": user_id, 
+                "mr_review_date": get_today_date(),
+                "updated_by": user_id,
+                })
+        )
+        db.session.execute(mr_review_query)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)
+
+@mr_resources.route("/po-create/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def po_create(user_id, user_role, mrid):
+    """Create a PO of an existing MR."""
+    data = request.get_json()
+    po_number = data["po_number"]
+
+    mr_db = MR.get_by_id(mrid)
+
+    if not mr_db:
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist"}, 204)
+    if not mr_db.mr_review_date:
+        return APIResponse.respond({"message": f"MR with ID {mrid} is not yet reviewed"}, 403)
+    
+    try:
+        po_create_query = (
+            update(MR).where(MR.id == mrid).values({
+                "po_number": po_number,
+                "po_created_date": get_today_date(),
+                "po_created_by": user_id,
+                "updated_by": user_id,
+            })
+        )
+        db.session.execute(po_create_query)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
+@mr_resources.route("/po-review/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def po_review(user_id, user_role, mrid):
+    """Review the PO of the existing MR."""
+    mr_db = MR.get_by_id(mrid)
+
+    if not mr_db:
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist"}, 204)
+    if not mr_db.po_created_date:
+        return APIResponse.respond({"message": f"PO of MR with ID {mrid} is not created"}, 403)
+    
+    try:
+        po_review_query = (
+            update(MR).where(MR.id == mrid).values({
+                "po_review_date": get_today_date(),
+                "po_review_by": user_id,
+                "updated_by": user_id,
+            })
+        )
+        db.session.execute(po_review_query)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
+@mr_resources.route("/po-approve/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def po_approve(user_id, user_role, mrid):
+    """Approve the PO of an existing MR."""
+    data = request.get_json()
+    remarks = data["remarks"]
+    mr_db = MR.get_by_id(mrid)
+
+    if not mr_db:
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist"}, 204)
+    if not mr_db.po_review_date:
+        return APIResponse.respond({"message": f"PO of MR with ID {mrid} is not yet reviewed"}, 403)
+    
+    try:
+        po_approve_query = (
+            update(MR).where(MR.id == mrid).values({
+                "po_approved_date": get_today_date(),
+                "po_approved_by": user_id,
+                "remarks": remarks,
+                "updated_by": user_id,
+            })
+        )
+        db.session.execute(po_approve_query)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=False, error=e)
+
+@mr_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def delete(user_id, user_role):
+    """Delete an existing MR."""
+    data = request.get_json()
+    mrid = data["id"]
+
+    mr = MR.get_by_id(mrid)
+
+    if not mr:
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 403)
+    
+    try:
+        db.session.delete(mr)
+        db.session.commit()
+        return APIResponse.respond({"message": f"MR with {mrid} is deleted successfully."}, 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)

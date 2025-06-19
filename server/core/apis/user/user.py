@@ -1,4 +1,5 @@
 from flask import Blueprint, request
+from sqlalchemy import update
 from core.libs.response import APIResponse
 from core.libs.exceptions import HDCoError
 from core.models.user import User
@@ -78,7 +79,7 @@ def delete(user_id, user_role):
 
 @user_resources.route("/list", methods=["GET"], strict_slashes=False)
 @check_jwt
-@role_required([1])
+@role_required([1, 2])
 def list_all(user_id, user_role):
     """List all users."""
     users = User.get_all()

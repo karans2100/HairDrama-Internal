@@ -11,6 +11,16 @@ from core.apis.product.fabric import product_fabric_resources
 from core.apis.product.classification import product_classification_resources
 from core.apis.product.tag import product_tag_resources
 from core.apis.product.barcode import product_barcode_resources
+from core.apis.procurement.mr import mr_resources
+from core.apis.procurement.vendor import vendor_resources
+from core.apis.procurement.sku import sku_resources
+from core.apis.procurement.mr_type import mr_type_resources
+from core.apis.procurement.mr_reason import mr_reason_resources
+from core.apis.procurement.mr_location import mr_location_resources
+from core.apis.procurement.mr_department import mr_department_resources
+from core.apis.procurement.sku_bifurcation import sku_bifurcation_resources
+from core.apis.procurement.amount_bifurcation import amount_bifurcation_resources
+from core.apis.procurement.extra_charges_bifurcation import extra_charges_bifurcation_resources
 
 ALL_API_ROUTES = [
     (user_resources, "/user"),
@@ -25,5 +35,15 @@ ALL_API_ROUTES = [
     (product_fabric_resources, "/product/fabric"),
     (product_tag_resources, "/product/tag"),
     (product_classification_resources, "/product/classification"),
-    (product_barcode_resources, "/product/barcode")
+    (product_barcode_resources, "/product/barcode"),
+    (mr_resources, "/procurement/mr"),
+    (vendor_resources, "/procurement/vendor"),
+    (sku_resources, "/procurement/sku"),
+    (mr_type_resources, "/procurement/mr-type"),
+    (mr_reason_resources, "/procurement/mr-reason"),
+    (mr_location_resources, "/procurement/mr-location"),
+    (mr_department_resources, "/procurement/mr-department"),
+    (sku_bifurcation_resources, "/procurement/sku-bifurcation"),
+    (amount_bifurcation_resources, "/procurement/amount-bifurcation"),
+    (extra_charges_bifurcation_resources, "/procurement/extra-charges-bifurcation"),
 ]
