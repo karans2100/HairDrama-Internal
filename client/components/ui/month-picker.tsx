@@ -82,7 +82,6 @@ const MonthPicker: React.FC<MonthPickerProps> = ({
 
     setSelectedDate(firstDateOfMonth);
     onChange?.(firstDateOfMonth);
-    console.log(firstDateOfMonth);
     setIsOpen(false);
   };
 
