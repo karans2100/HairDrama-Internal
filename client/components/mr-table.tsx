@@ -103,6 +103,9 @@ const getColumns = (router: ReturnType<typeof useRouter>): ColumnDef<MR>[] => [
   {
     accessorKey: "total_amount",
     header: "Amount",
+    cell: ({ getValue }) => {
+      return Number(getValue()).toLocaleString("en-IN");
+    },
   },
   {
     accessorKey: "mr_review",
