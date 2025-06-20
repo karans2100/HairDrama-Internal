@@ -357,9 +357,7 @@ export default function AddMRForm({
 
   // Function to calculate Amount Before Tax
   const calculateAmountBeforeTax = (index: number) => {
-    const rate =
-      Number(Number(form.getValues(`sku_bifurcation.${index}.rate`)).toFixed(2)) ||
-      0;
+    const rate = Number(form.getValues(`sku_bifurcation.${index}.rate`)) || 0;
     const qty = Number(form.getValues(`sku_bifurcation.${index}.qty`)) || 0;
     form.setValue(
       `sku_bifurcation.${index}.amount_before_tax`,
