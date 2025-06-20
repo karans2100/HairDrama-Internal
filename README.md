@@ -86,13 +86,6 @@ The system uses an upload directory for storing files. Make sure the directory s
 - Regularly rotate database credentials
 - Set a strong `FLASK_SECRET_KEY` for production environments
 
-## Troubleshooting
-
-### SQL Server Connection Issues
-- Verify the SQL Server instance is running
-- Check firewall settings
-- Ensure the correct ODBC driver is installed
-
 ### PostgreSQL Connection Issues
 - Verify the PostgreSQL server is running
 - Check the pg_hba.conf file for connection permissions

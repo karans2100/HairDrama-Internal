@@ -188,7 +188,7 @@ def list_products(user_id, user_role):
         products_query = Product.query.order_by(db.asc(Product.sku))
         # Apply search filter if search term exists
         if search_term:
-            products_query = products_query.join(Product.tag_links).join(ProductTag.tag).filter(
+            products_query = products_query.join(Product.tag_links, isouter=True).join(ProductTag.tag, isouter=True).filter(
                 db.or_(
                     Product.name.ilike(f"%{search_term}%"),
                     Product.sku. ilike(f"%{search_term}%"),
