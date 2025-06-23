@@ -72,13 +72,13 @@ class MR(db.Model):
         nullable=True
     )
 
-    created_by = db.Column(db.Integer, nullable=False)
+    created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     created_at = db.Column(
         db.DateTime(),
         default=helpers.get_ist_now,
         nullable=False
     )
-    updated_by = db.Column(db.Integer, nullable=False)
+    updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     updated_at = db.Column(
         db.DateTime(),
         default=helpers.get_ist_now,

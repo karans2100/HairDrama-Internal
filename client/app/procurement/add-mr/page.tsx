@@ -18,6 +18,8 @@ import { MRReason } from "@/middleware/models/procurement/MRReason";
 import { MRReasonService } from "@/middleware/services/procurement/MRReasonService";
 import { MRLocation } from "@/middleware/models/procurement/MRLocation";
 import { MRLocationService } from "@/middleware/services/procurement/MRLocationService";
+import { Inventory } from "@/middleware/models/procurement/Inventory";
+import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 
 export default function AddMRPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -29,6 +31,7 @@ export default function AddMRPage() {
   const [allDepartments, setAllDepartments] = useState<Array<MRDepartment>>([]);
   const [allReasons, setAllReasons] = useState<Array<MRReason>>([]);
   const [allLocations, setAllLocations] = useState<Array<MRLocation>>([]);
+  const [allInventory, setAllInventory] = useState<Array<Inventory>>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const checkValidation = async () => {
@@ -46,6 +49,7 @@ export default function AddMRPage() {
       const departmentRes = await MRDepartmentService.getAllMRDepartments();
       const reasonRes = await MRReasonService.getAllMRReasons();
       const locationRes = await MRLocationService.getAllMRLocations();
+      const inventoryRes = await InventoryService.getAllInventory();
 
       setAllVendors(vendorRes);
       setAllSkus(skuRes);
@@ -53,6 +57,7 @@ export default function AddMRPage() {
       setAllDepartments(departmentRes);
       setAllReasons(reasonRes);
       setAllLocations(locationRes);
+      setAllInventory(inventoryRes);
     } catch (error) {
       console.error("Error loading vendors:", error);
     } finally {
@@ -103,6 +108,7 @@ export default function AddMRPage() {
         allDepartments={allDepartments}
         allReasons={allReasons}
         allLocations={allLocations}
+        allInventory={allInventory}
       />
       <Footer />
     </>

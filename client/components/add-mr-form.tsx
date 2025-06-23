@@ -29,6 +29,7 @@ import MonthPicker from "./ui/month-picker";
 import { MRService } from "@/middleware/services/procurement/MRService";
 import { useMemo, useState } from "react";
 import { FaSpinner } from "react-icons/fa";
+import { Inventory } from "@/middleware/models/procurement/Inventory";
 
 const mrFormSchema = z
   .object({
@@ -137,6 +138,7 @@ interface AddMRProps {
   allDepartments: Array<MRDepartment>;
   allReasons: Array<MRReason>;
   allLocations: Array<MRLocation>;
+  allInventory: Array<Inventory>;
 }
 
 type mrForm = z.infer<typeof mrFormSchema>;
@@ -157,6 +159,7 @@ export default function AddMRForm({
   allDepartments,
   allReasons,
   allLocations,
+  allInventory,
 }: AddMRProps) {
   // States
   const [loading, setLoading] = useState(false);
@@ -302,6 +305,16 @@ export default function AddMRForm({
         return acc;
       }, {}),
     [allSkus]
+  );
+
+  // Inventory Lookup for fast access
+  const inventoryLookup = useMemo(
+    () =>
+      allInventory.reduce((acc: Record<string, any>, inventory: any) => {
+        acc[inventory.sku] = inventory;
+        return acc;
+      }, {}),
+    [allInventory]
   );
 
   // Function to calculate Total Amount
@@ -686,6 +699,19 @@ export default function AddMRForm({
                   </Button>
                 )}
               </div>
+
+              {/* Display Inventory Data */}
+              {form.watch(`sku_bifurcation.${index}.sku`) && (
+                <div>
+                  Total Inventory:
+                  <strong>
+                    {
+                      inventoryLookup[form.watch(`sku_bifurcation.${index}.sku`)]
+                        .total_quantity
+                    }
+                  </strong>
+                </div>
+              )}
             </div>
           ))}
         </div>
