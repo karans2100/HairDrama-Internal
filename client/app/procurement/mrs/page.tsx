@@ -24,6 +24,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Footer } from "@/components/footer";
 import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
 import { Button } from "@/components/ui/button";
+import { UploadFileDialog } from "@/components/ui/bulk-upload";
 
 export default function MRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
@@ -36,6 +37,7 @@ export default function MRsPage() {
   const [allVendors, setAllVendors] = useState<Array<Vendor>>([]);
   const [allTypes, setAllTypes] = useState<Array<MRType>>([]);
   const [allOwners, setAllOwners] = useState<Array<any>>([]);
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
 
   const loadAllData = async () => {
     const valid = await validationToken();
@@ -89,6 +91,7 @@ export default function MRsPage() {
     loadAllData();
   }, [showAll]);
 
+  // Filter MRs based on search term
   const filteredMRs = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     if (!term) return allMRs;
@@ -102,6 +105,11 @@ export default function MRsPage() {
       return ownermatch || typematch || vendormatch || detailsmatch;
     });
   }, [allMRs, searchTerm]);
+
+  // Function to implement on file upload Inventory
+  const handleFileUpload = () => {
+    console.log("File uploaded!");
+  };
 
   const rows = Array.from({ length: 9 });
   const cols = Array.from({ length: 8 });
@@ -156,9 +164,20 @@ export default function MRsPage() {
               <TabsTrigger value="all">All MRs</TabsTrigger>
             </TabsList>
           </div>
-          <Button onClick={() => router.push("/procurement/add-mr")}>
-            Add New MR
-          </Button>
+
+          <div className="flex items-center gap-4">
+            <Button onClick={() => setUploadDialogOpen(true)}>
+              Upload Inventory
+            </Button>
+            <UploadFileDialog
+              onUpload={handleFileUpload}
+              open={uploadDialogOpen}
+              setOpen={setUploadDialogOpen}
+            />
+            <Button onClick={() => router.push("/procurement/add-mr")}>
+              Add New MR
+            </Button>
+          </div>
         </div>
 
         <TabsContent value={showAll ? "all" : "new"} className="mt-0">

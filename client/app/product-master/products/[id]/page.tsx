@@ -41,41 +41,42 @@ import { ProductSize } from "@/middleware/models/product-master/ProductSize";
 // Zod schema for product form
 const productSchema = z.object({
   sku: z.string().min(1, "SKU is required"),
-  id: z.number(),
+  id: z.number().optional(),
+
+  // Required fields
   name: z.string().min(1, "Name is required"),
-  brand: z.number().min(1, "Brand is required"),
-  category: z.number().min(1, "Category is required"),
-  sub_category: z
-    .number()
-    .min(1, "Sub-category is required")
-    .nullable()
-    .refine((val) => val !== null, { message: "Sub-category is required" }),
-  barcode: z.string().min(1, "Barcode is required"),
-  fnsku: z.string().optional(),
-  asin: z.string().optional(),
-  myntra_style_id: z.string().optional(),
-  nykaa_style_id: z.string().optional(),
-  nykaa_fashion_style_id: z.string().optional(),
-  color: z.string().min(1, "Color is required"),
-  size: z.number().min(1, "Size is required"),
-  hsn: z.number().min(1, "HSN code is required"),
-  fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
-  tagIds: z.array(z.number()).min(1, "At least one tag is required"),
-  unit_of_measure: z.string().optional(),
-  classification: z.number().min(1, "Classification is required"),
-  material: z.string().optional(),
-  weight: z.number().optional(),
-  height_dimension: z.number().optional(),
-  width_dimension: z.number().optional(),
-  length_dimesnion: z.number().optional(),
-  image_url: z.string().optional(),
-  calculated_mrp: z.number().optional(),
-  mrp: z.number().min(1, "MRP is required"),
-  cop: z.number().optional(),
-  landing_price: z.number().optional(),
-  cogs: z.number().optional(),
-  description: z.string().optional(),
-  remark: z.string().optional(),
+  mrp: z.number().min(0, "MRP is required"),
+  cop: z.number().min(0, "COP is required"),
+
+  // Nullable optional fields based on selectedX logic
+  brand: z.number().nullable().optional(),
+  category: z.number().nullable().optional(),
+  sub_category: z.number().nullable().optional(),
+  size: z.number().nullable().optional(),
+  hsn: z.number().nullable().optional(),
+  classification: z.number().nullable().optional(),
+
+  barcode: z.string().nullable().optional(),
+  fnsku: z.string().nullable().optional(),
+  asin: z.string().nullable().optional(),
+  myntra_style_id: z.string().nullable().optional(),
+  nykaa_style_id: z.string().nullable().optional(),
+  nykaa_fashion_style_id: z.string().nullable().optional(),
+  color: z.string().nullable().optional(),
+  fabricIds: z.array(z.number()).nullable().optional(),
+  tagIds: z.array(z.number()).nullable().optional(),
+  unit_of_measure: z.string().nullable().optional(),
+  material: z.string().nullable().optional(),
+  weight: z.number().nullable().optional(),
+  height_dimension: z.number().nullable().optional(),
+  width_dimension: z.number().nullable().optional(),
+  length_dimesnion: z.number().nullable().optional(),
+  image_url: z.string().nullable().optional(),
+  calculated_mrp: z.number().nullable().optional(),
+  landing_price: z.number().nullable().optional(),
+  cogs: z.number().nullable().optional(),
+  description: z.string().nullable().optional(),
+  remark: z.string().nullable().optional(),
 });
 
 type ProductForm = z.infer<typeof productSchema>;

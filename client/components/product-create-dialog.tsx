@@ -11,17 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-// import { ImagePlus } from "lucide-react";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { MultiSelectTag } from "@/components/ui/tags";
 import { Combobox } from "@/components/ui/combobox";
-// import {
-//   Carousel,
-//   CarouselContent,
-//   CarouselItem,
-//   CarouselNext,
-//   CarouselPrevious,
-// } from "@/components/ui/carousel";
+
 import { ProductFabric } from "@/middleware/models/product-master/ProductFabric";
 import { ProductCategory } from "@/middleware/models/product-master/ProductCategory";
 import { ProductSubCategory } from "@/middleware/models/product-master/ProductSubCategory";
@@ -71,14 +64,15 @@ interface ProductFormDialogProps {
   };
 }
 
+const REQUIRED_FIELDS = ["name", "sku", "mrp", "cop"];
+
 export const ProductFormDialog: FC<ProductFormDialogProps> = ({
   open,
   setOpen,
   formState,
   handleFormChange,
-  // handleImageChange,
+  handleImageChange,
   handleSave,
-  // imagePreviews,
   fabrics,
   categories,
   subCategories,
@@ -107,106 +101,120 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Left Panel */}
             <div className="col-span-1 md:col-span-2 px-4 md:px-6 py-4 space-y-4">
+              {/* Top two-column layout for required fields */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Left column: SKU, MRP */}
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="sku" className="required">
+                      SKU
+                    </Label>
+                    <Input
+                      id="sku"
+                      type="text"
+                      value={formState["sku"] ?? ""}
+                      onChange={(e) => handleFormChange("sku", e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="mrp" className="required">
+                      MRP
+                    </Label>
+                    <Input
+                      id="mrp"
+                      type="number"
+                      value={formState["mrp"] ?? ""}
+                      onChange={(e) => handleFormChange("mrp", e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Middle column: Name, COP */}
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="name" className="required">
+                      Name
+                    </Label>
+                    <Input
+                      id="name"
+                      type="text"
+                      value={formState["name"] ?? ""}
+                      onChange={(e) => handleFormChange("name", e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="cop" className="required">
+                      COP
+                    </Label>
+                    <Input
+                      id="cop"
+                      type="number"
+                      value={formState["cop"] ?? ""}
+                      onChange={(e) => handleFormChange("cop", e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Other dynamic fields from config */}
               {["other", "numeric", "textbox"].map((group) =>
                 fields[group as keyof typeof fields]?.length ? (
                   <div
                     className="grid grid-cols-1 sm:grid-cols-2 gap-4"
                     key={group}
                   >
-                    {fields[group as keyof typeof fields].map((field) => (
-                      <div className="space-y-2" key={field}>
-                        <Label htmlFor={field}>
-                          {field
-                            .replace(/_/g, " ")
-                            .replace(/\b\w/g, (l) => l.toUpperCase())}
-                        </Label>
-                        {group === "textbox" ? (
-                          <Textarea
-                            id={field}
-                            value={formState[field] ?? ""}
-                            onChange={(e) =>
-                              handleFormChange(field, e.target.value)
+                    {fields[group as keyof typeof fields]
+                      .filter(
+                        (field) => !["sku", "mrp", "name", "cop"].includes(field)
+                      )
+                      .map((field) => (
+                        <div className="space-y-2" key={field}>
+                          <Label
+                            htmlFor={field}
+                            className={
+                              ["sku", "mrp", "name", "cop"].includes(field)
+                                ? "required"
+                                : ""
                             }
-                          />
-                        ) : (
-                          <Input
-                            id={field}
-                            type={group === "numeric" ? "number" : "text"}
-                            value={formState[field] ?? ""}
-                            onChange={(e) =>
-                              handleFormChange(field, e.target.value)
-                            }
-                          />
-                        )}
-                      </div>
-                    ))}
+                          >
+                            {field
+                              .replace(/_/g, " ")
+                              .replace(/\b\w/g, (l) => l.toUpperCase())}
+                          </Label>
+                          {group === "textbox" ? (
+                            <Textarea
+                              id={field}
+                              value={formState[field] ?? ""}
+                              onChange={(e) =>
+                                handleFormChange(field, e.target.value)
+                              }
+                            />
+                          ) : (
+                            <Input
+                              id={field}
+                              type={group === "numeric" ? "number" : "text"}
+                              value={formState[field] ?? ""}
+                              onChange={(e) =>
+                                handleFormChange(field, e.target.value)
+                              }
+                            />
+                          )}
+                        </div>
+                      ))}
                   </div>
                 ) : null
               )}
             </div>
-
             {/* Right Panel */}
             <div className="col-span-1 px-4 md:px-6 py-4 md:border-l space-y-4">
-              {/* Image Preview Carousel */}
-              {/* <div className="space-y-4"> */}
-              {/*   {imagePreviews.length > 0 ? ( */}
-              {/*     <div className="relative w-full"> */}
-              {/*       <Carousel> */}
-              {/*         <CarouselContent> */}
-              {/*           {imagePreviews.map((preview, index) => ( */}
-              {/*             <CarouselItem key={index}> */}
-              {/*               <div className="h-40 rounded-xl flex items-center justify-center"> */}
-              {/*                 <img */}
-              {/*                   src={preview} */}
-              {/*                   alt={`Preview ${index + 1}`} */}
-              {/*                   className="object-contain h-full w-full rounded-xl" */}
-              {/*                 /> */}
-              {/*               </div> */}
-              {/*             </CarouselItem> */}
-              {/*           ))} */}
-              {/*         </CarouselContent> */}
-              {/*         {imagePreviews.length > 1 && ( */}
-              {/*           <> */}
-              {/*             <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2" /> */}
-              {/*             <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2" /> */}
-              {/*           </> */}
-              {/*         )} */}
-              {/*       </Carousel> */}
-              {/*     </div> */}
-              {/*   ) : ( */}
-              {/*     <div className="flex items-center justify-center h-48 bg-muted rounded-md"> */}
-              {/*       <p className="text-muted-foreground">No images available</p> */}
-              {/*     </div> */}
-              {/*   )} */}
-              {/**/}
-              {/*   <div className="pt-2"> */}
-              {/*     <input */}
-              {/*       type="file" */}
-              {/*       id="imageInput" */}
-              {/*       multiple */}
-              {/*       accept="image/*" */}
-              {/*       onChange={handleImageChange} */}
-              {/*       className="hidden" */}
-              {/*     /> */}
-              {/*     <label htmlFor="imageInput"> */}
-              {/*       <Button className="w-full" type="button"> */}
-              {/*         <div className="flex items-center gap-2"> */}
-              {/*           <ImagePlus size={16} /> */}
-              {/*           <span>Upload Images</span> */}
-              {/*         </div> */}
-              {/*       </Button> */}
-              {/*     </label> */}
-              {/*   </div> */}
-              {/* </div> */}
-              {/**/}
               {/* Tags */}
               <div className="space-y-2">
                 <Label>Tags</Label>
                 <MultiSelectTag
                   selectedIds={formState.tagIds ?? []}
-                  onChange={(selectedIds) => {
-                    handleFormChange("tagIds", selectedIds);
-                  }}
+                  onChange={(selectedIds) =>
+                    handleFormChange("tagIds", selectedIds)
+                  }
                   placeholder="Select tags..."
                 />
               </div>
