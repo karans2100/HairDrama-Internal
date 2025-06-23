@@ -78,6 +78,6 @@
 @layer components {
   label.required::after {
     content: " *";
-    color: theme("colors.red.500");
+    color: #ef4444; /* This is Tailwind's red-500 */
   }
 }

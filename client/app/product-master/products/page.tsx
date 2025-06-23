@@ -46,27 +46,27 @@ import useSearchStore from "@/stores/searchStore";
 // Schema
 const ProductSchema = z.object({
   sku: z.string().min(1, "SKU is required"),
-  fnsku: z.string().optional(),
   name: z.string().min(1, "Name is required"),
-  brand: z.number().min(1, "Brand is required"),
-  category: z.number().min(1, "Category is required"),
-  sub_category: z
-    .number()
-    .min(1, "Sub-category is required")
-    .nullable()
-    .refine((val) => val !== null, { message: "Sub-category is required" }),
-  barcode: z.string().min(1, "Barcode is required"),
+  mrp: z.number().min(0, "MRP is required"),
+  cop: z.number().min(0, "COP is required"),
+
+  // Optional fields
+  fnsku: z.string().optional(),
+  brand: z.number().nullable().optional(),
+  category: z.number().nullable().optional(),
+  sub_category: z.number().nullable().optional(),
+  barcode: z.string().optional(),
   asin: z.string().optional(),
   myntra_style_id: z.string().optional(),
   nykaa_style_id: z.string().optional(),
   nykaa_fashion_style_id: z.string().optional(),
-  color: z.string().min(1, "Color is required"),
-  size: z.number().min(1, "Size is required"),
-  hsn: z.number().min(1, "HSN code is required"),
-  fabricIds: z.array(z.number()).min(1, "At least one fabric is required"),
-  tagIds: z.array(z.number()).min(1, "At least one tag is required"),
+  color: z.string().optional(),
+  size: z.number().nullable().optional(),
+  hsn: z.number().nullable().optional(),
+  fabricIds: z.array(z.number()).optional(),
+  tagIds: z.array(z.number()).optional(),
   unit_of_measure: z.string().optional(),
-  classification: z.number().optional(),
+  classification: z.number().nullable().optional(),
   material: z.string().optional(),
   weight: z.number().optional(),
   height_dimension: z.number().optional(),
@@ -74,8 +74,6 @@ const ProductSchema = z.object({
   length_dimesnion: z.number().optional(),
   image_url: z.string().optional(),
   calculated_mrp: z.number().optional(),
-  mrp: z.number().min(0, "Mrp is required"),
-  cop: z.number().optional(),
   landing_price: z.number().optional(),
   cogs: z.number().optional(),
   description: z.string().optional(),
@@ -166,12 +164,12 @@ export default function ProductsPage() {
 
   const [formState, setFormState] = useState<any>({
     ...initialState,
-    brand: 0,
-    category: 0,
-    sub_category: 0,
-    size: 0,
-    hsn: 0,
-    classification: 0,
+    brand: null,
+    category: null,
+    sub_category: null,
+    size: null,
+    hsn: null,
+    classification: null,
     fabricIds: [],
     tagIds: [],
   });
