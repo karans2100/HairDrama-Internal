@@ -105,6 +105,13 @@ def edit(user_id, user_role):
     column_keys = {col.name for col in Product.__table__.columns}
     column_data = {k: v for k, v in payload.items() if k in column_keys}
 
+    # --- Step 1.5: Convert "null"/"" to None for DB compatibility ---
+    for key in column_data:
+        if isinstance(column_data[key], str) and column_data[key].lower() == "null":
+            column_data[key] = None
+        elif column_data[key] == "":
+            column_data[key] = None
+
     try:
         # --- Step 2: Update basic fields using ORM ---
         for key, value in column_data.items():
