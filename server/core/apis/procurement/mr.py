@@ -23,6 +23,7 @@ from .schemas import mr_schema, mrs_schema
 import os
 from googleapiclient.http import MediaIoBaseUpload
 from core.libs.drive_creds import drive_service
+from core.libs.sms import po_release_sms
 
 mr_resources = Blueprint("mr_resources", __name__)
 
@@ -430,7 +431,7 @@ def po_upload(user_id, user_role, mrid):
     session['file_path'] = filepath
 
     # Upload the file to the drive
-    folder_id = "1R1_cKsXhUTtutLEGpXyZgyeguCG1dVo8"
+    folder_id = "1NQ-Gt2LFjra4ZZkAVX0SRvFk0wLm-XQu"
     file_names = []
     file_paths = []
     for file in os.listdir("upload"):
@@ -457,19 +458,19 @@ def po_upload(user_id, user_role, mrid):
             ).execute()
             uploaded_files.append(uploaded_file.get("id"))
         except Exception as e:
-            return HDCoError.server_error(rollback_db=False, error=e)
-        finally:
-            # Now the file is no longer in use, safe to delete
-            for file1 in os.listdir("upload"):
-                try:
-                    os.remove(os.path.join("upload", file1))
-                except Exception as e:
-                    print(f"Error deleting {file1}: {e}")
+            HDCoError.server_error(rollback_db=False, error=e)
+
+    # Now the file is no longer in use, safe to delete
+    for file1 in os.listdir("upload"):
+        try:
+            os.remove(os.path.join("upload", file1))
+        except Exception as e:
+            print(f"Error deleting {file1}: {e}")
     
     # Update Drive ID in Database
     po_drive_id = uploaded_files[0]
     try:
-        po_upload_update = MR(
+        po_upload_update = (
             update(MR).where(MR.id == mrid).values({
                 "po_drive_id": po_drive_id,
                 "updated_by": user_id
@@ -477,9 +478,18 @@ def po_upload(user_id, user_role, mrid):
         )
         db.session.execute(po_upload_update)
         db.session.commit()
-        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
+    
+    # Sending SMS to the Vendor
+    mrdata = MR.get_by_id(mrid)
+    vendor_data = Vendor.get_by_id(mrdata.vendor_code)
+    print(vendor_data.phone_number)
+    vendor_name = vendor_data.code
+    vendor_phone_number = int(vendor_data.phone_number)
+    po_release_sms(vendor_name, vendor_phone_number)
+
+    return APIResponse.respond(mr_schema.dump(mrdata), 200)
 
 @mr_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
 @check_jwt

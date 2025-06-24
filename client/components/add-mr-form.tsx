@@ -169,6 +169,7 @@ export default function AddMRForm({
   // States
   const [loading, setLoading] = useState(false);
   const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
 
   // Helpers for default form state
   const defaultSkuItem = {
@@ -282,6 +283,33 @@ export default function AddMRForm({
       const [field, error] = firstError as [string, any];
       toast.error(error.message || `${field} is required`);
     }
+  };
+
+  // Handle Smooth SKU Removal
+  const handleRemoveSku = async (index: number) => {
+    setIsRemoving(true);
+
+    // Small delay to show loading state
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    const currentValues = form.getValues("sku_bifurcation");
+    const newValues = currentValues.filter((_, i) => i !== index);
+
+    // Use a more efficient update approach
+    form.setValue("sku_bifurcation", newValues, {
+      shouldValidate: false,
+      shouldDirty: false,
+    });
+
+    // Minimal delay for re-registration
+    requestAnimationFrame(() => {
+      newValues.forEach((_, idx) => {
+        form.register(`sku_bifurcation.${idx}.rate`);
+        form.register(`sku_bifurcation.${idx}.qty`);
+      });
+      calculateTotalAmount();
+      setIsRemoving(false);
+    });
   };
 
   // Vendor Options
@@ -715,10 +743,17 @@ export default function AddMRForm({
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => removeSku(index)}
+                    onClick={() => {
+                      handleRemoveSku(index);
+                    }}
+                    disabled={isRemoving}
                     className="flex items-center justify-center p-2"
                   >
-                    <Minus className="h-4 w-4" />
+                    {isRemoving ? (
+                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-900" />
+                    ) : (
+                      <Minus className="h-4 w-4" />
+                    )}
                   </Button>
                 )}
               </div>

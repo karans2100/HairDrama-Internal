@@ -16,7 +16,7 @@ instance/
 *.log
 *.pot
 *.pyc
-service_account.json
+service_account*.json
 credentials.json
 
 # Node.js
