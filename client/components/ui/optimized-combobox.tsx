@@ -181,4 +181,4 @@ const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
   );
 };
 
-export default OptimizedCombobox;
+export { OptimizedCombobox };

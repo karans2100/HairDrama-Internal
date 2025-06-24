@@ -15,7 +15,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFieldArray } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { Combobox } from "./ui/combobox";
-import OptimizedCombobox from "./ui/optimized-combobox";
+import { OptimizedCombobox } from "./ui/optimized-combobox";
+import { Eye } from "lucide-react";
 import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
@@ -25,11 +26,12 @@ import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
 import { MRReason } from "@/middleware/models/procurement/MRReason";
 import { MRLocation } from "@/middleware/models/procurement/MRLocation";
-import MonthPicker from "./ui/month-picker";
+import { MonthPicker } from "./ui/month-picker";
 import { MRService } from "@/middleware/services/procurement/MRService";
 import { useMemo, useState } from "react";
 import { FaSpinner } from "react-icons/fa";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
+import { InventoryInfo } from "./ui/inventory-info";
 
 const mrFormSchema = z
   .object({
@@ -59,6 +61,9 @@ const mrFormSchema = z
           amount_after_tax: z.coerce
             .number()
             .min(0.01, "Amount After Tax should be positive"),
+          comparative_statement: z
+            .string()
+            .min(1, "Comparative Statement is required"),
         })
       )
       .min(1, "At least one row is required"),
@@ -163,6 +168,7 @@ export default function AddMRForm({
 }: AddMRProps) {
   // States
   const [loading, setLoading] = useState(false);
+  const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
 
   // Helpers for default form state
   const defaultSkuItem = {
@@ -173,6 +179,7 @@ export default function AddMRForm({
     amount_before_tax: 0,
     tax: -1,
     amount_after_tax: 0,
+    comparative_statement: "",
   };
 
   const defaultExtraChargeItem = {
@@ -489,7 +496,6 @@ export default function AddMRForm({
         {/* SKU Bifurcation Section */}
         <div className="space-y-4">
           <h3 className="text-lg font-medium">SKU Bifurcation</h3>
-
           {fieldsSku.map((field, index) => (
             <div
               key={field.id}
@@ -676,6 +682,23 @@ export default function AddMRForm({
                 />
               </div>
 
+              {/* Comparative Statement */}
+              <div className="w-full">
+                <FormField
+                  control={form.control}
+                  name={`sku_bifurcation.${index}.comparative_statement`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="required">Comparision Study</FormLabel>
+                      <FormControl>
+                        <Input placeholder="Enter Comparision Study" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
               {/* Action Buttons */}
               <div className="flex gap-2">
                 <Button
@@ -701,17 +724,36 @@ export default function AddMRForm({
               </div>
 
               {/* Display Inventory Data */}
-              {form.watch(`sku_bifurcation.${index}.sku`) && (
-                <div>
-                  Total Inventory:
-                  <strong>
-                    {
-                      inventoryLookup[form.watch(`sku_bifurcation.${index}.sku`)]
-                        .total_quantity
-                    }
-                  </strong>
-                </div>
-              )}
+              {form.watch(`sku_bifurcation.${index}.sku`) &&
+                (() => {
+                  const currentSku = form.watch(`sku_bifurcation.${index}.sku`);
+
+                  if (inventoryLookup[currentSku]) {
+                    return (
+                      <>
+                        <div className="flex items-center gap-2">
+                          Already In Stock:&nbsp;
+                          {inventoryLookup[currentSku].total_quantity}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            type="button"
+                            onClick={() => setOpenDialogIndex(index)}
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                        </div>
+
+                        <InventoryInfo
+                          isOpen={openDialogIndex === index}
+                          data={inventoryLookup[currentSku]}
+                          onClose={() => setOpenDialogIndex(null)}
+                        />
+                      </>
+                    );
+                  }
+                  return <div>No Inventory Data</div>;
+                })()}
             </div>
           ))}
         </div>

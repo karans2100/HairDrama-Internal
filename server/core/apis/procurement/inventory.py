@@ -48,11 +48,53 @@ def bulk_upload(user_id, user_role):
     file = files["file"]
     filename = file.filename.lower()
     if filename.endswith(".xlsx"):
-        df = pd.read_excel(file, header=None, skiprows=9)
+        df = pd.read_excel(file, header=None, skiprows=6)
     elif filename.endswith(".csv"):
-        df = pd.read_csv(file, header=None, skiprows=9)
+        df = pd.read_csv(file, header=None, skiprows=6)
     else:
         return APIResponse.respond({"message": "Unsupported file format"}, 400)
+    
+    if df.empty:
+        return APIResponse.respond({"message": "Uploaded file is empty."}, 400)
+
+    header_row_series = df.iloc[0] # Get the first row as a Pandas Series
+
+    # Define expected headers and their corresponding indices
+    expected_headers = {
+        2: "Total",
+        3: "(< 30 days )",
+        5: "30 to 60 days",
+        7: "60 to 90 days",
+        9: "90 to 180 days",
+        11: "180 to 365 days",
+        13: "(> 365 days )",
+        15: "Negative Stock"
+    }
+
+    # --- Check for Index/Column Existence First ---
+    # Find the maximum index we need to check
+    max_required_index = max(expected_headers.keys())
+
+    # Check if the header_row_series has enough elements
+    if len(header_row_series) <= max_required_index:
+        # If not, it means an index like 7 or 15 would cause an error
+        return APIResponse.respond(
+            {"message": f"Wrong File Structure: Expected at least {max_required_index + 1} columns in the header, but found {len(header_row_series)}."},
+            422
+        )
+
+    # --- Validate Header Content ---
+    mismatched_headers = []
+    for index, expected_value in expected_headers.items():
+        actual_value = header_row_series.iloc[index] 
+        if str(actual_value).strip() != expected_value:
+            mismatched_headers.append(f"Column {index}: Expected '{expected_value}', Found '{actual_value}'")
+
+    if mismatched_headers:
+        return APIResponse.respond(
+            {"message": "Wrong File Structure: Header mismatch. Details: " + "; ".join(mismatched_headers)},
+            422
+        )
     
     # Delete all rows before insertion
     try:
@@ -66,7 +108,7 @@ def bulk_upload(user_id, user_role):
     total_rows = len(df)
     imported_count = 0
 
-    for i in range(0, total_rows, BATCH_SIZE):
+    for i in range(3, total_rows, BATCH_SIZE):
         batch_df = df.iloc[i: i + BATCH_SIZE]
 
         inventory_items = []

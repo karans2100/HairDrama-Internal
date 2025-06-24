@@ -1,5 +1,5 @@
 from core import db
-from flask import Blueprint, request
+from flask import Blueprint, request, session
 from core.libs.response import APIResponse
 from core.libs.exceptions import HDCoError
 from core.libs.jwt import check_jwt
@@ -20,6 +20,9 @@ from core.libs.mr_email import mrsendMail
 from core.libs.helpers import get_today_date, get_view_date, format_number
 from core.models.user.user import User
 from .schemas import mr_schema, mrs_schema
+import os
+from googleapiclient.http import MediaIoBaseUpload
+from core.libs.drive_creds import drive_service
 
 mr_resources = Blueprint("mr_resources", __name__)
 
@@ -164,6 +167,7 @@ def create(user_id, user_role):
             uom = sku_bifurcation_data[i]["uom"]
             rate = sku_bifurcation_data[i]["rate"]
             qty = sku_bifurcation_data[i]["qty"]
+            comparative_statement = sku_bifurcation_data[i]["comparative_statement"]
 
             tax = sku_bifurcation_data[i]["tax"]
             if purchase_state.lower() == "different":
@@ -190,7 +194,8 @@ def create(user_id, user_role):
                 skuid=skuid,
                 rate=rate,
                 qty=qty,
-                tax=tax
+                tax=tax,
+                comparative_statement=comparative_statement
             )
             db.session.add(sku_bifurcation)
         
@@ -343,7 +348,7 @@ def po_create(user_id, user_role, mrid):
         db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 @mr_resources.route("/po-review/<int:mrid>", methods=["PATCH"], strict_slashes=False)
 @check_jwt
@@ -369,7 +374,7 @@ def po_review(user_id, user_role, mrid):
         db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
 
 @mr_resources.route("/po-approve/<int:mrid>", methods=["PATCH"], strict_slashes=False)
 @check_jwt
@@ -398,7 +403,83 @@ def po_approve(user_id, user_role, mrid):
         db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        HDCoError.server_error(rollback_db=True, error=e)
+
+@mr_resources.route("/po-upload/<int:mrid>", methods=["PATCH"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def po_upload(user_id, user_role, mrid):
+    """Upload PO of an Existing MR."""
+    files = request.files
+    if "file" not in files:
+        return APIResponse.respond({"message": "No file was uploaded"}, 400)
+    
+    file = files["file"]
+    filename = file.filename.lower()
+    if not filename.endswith(".pdf"):
+        return APIResponse.respond({"message": "Unsupported File Format"}, 400)
+    
+    if not MR.get_by_id(mrid):
+        return APIResponse.respond({"message": f"MR with ID {mrid} does not exist."}, 204)
+    
+    # Make upload folder for file
+    os.makedirs("upload", exist_ok=True)
+    filepath = os.path.join("upload", filename)
+    file.save(filepath)
+
+    session['file_path'] = filepath
+
+    # Upload the file to the drive
+    folder_id = "1R1_cKsXhUTtutLEGpXyZgyeguCG1dVo8"
+    file_names = []
+    file_paths = []
+    for file in os.listdir("upload"):
+        file_names.append(file)
+        file_paths.append(os.path.join("upload", file))
+    mime_types = ["application/pdf"]
+
+    uploaded_files = []
+
+    file_metadata = {
+        "name": file_names[0],
+        "parents": [folder_id]
+    }
+
+    # Open the file in binary mode
+    with open(file_paths[0], "rb") as f:
+        media = MediaIoBaseUpload(f, mimetype=mime_types[0])
+
+        try:
+            uploaded_file = drive_service.files().create(
+                body=file_metadata,
+                media_body=media,
+                fields="id"
+            ).execute()
+            uploaded_files.append(uploaded_file.get("id"))
+        except Exception as e:
+            return HDCoError.server_error(rollback_db=False, error=e)
+        finally:
+            # Now the file is no longer in use, safe to delete
+            for file1 in os.listdir("upload"):
+                try:
+                    os.remove(os.path.join("upload", file1))
+                except Exception as e:
+                    print(f"Error deleting {file1}: {e}")
+    
+    # Update Drive ID in Database
+    po_drive_id = uploaded_files[0]
+    try:
+        po_upload_update = MR(
+            update(MR).where(MR.id == mrid).values({
+                "po_drive_id": po_drive_id,
+                "updated_by": user_id
+            })
+        )
+        db.session.execute(po_upload_update)
+        db.session.commit()
+        return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
+    except Exception as e:
+        HDCoError.server_error(rollback_db=True, error=e)
 
 @mr_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
 @check_jwt

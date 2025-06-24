@@ -18,17 +18,21 @@ import { Combobox } from "./ui/combobox";
 import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
-import { Plus, Minus, Pencil, Trash2 } from "lucide-react";
+import { Plus, Minus, Pencil, Trash2, Eye } from "lucide-react";
 import { Sku } from "@/middleware/models/procurement/Sku";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
 import { MRReason } from "@/middleware/models/procurement/MRReason";
 import { MRLocation } from "@/middleware/models/procurement/MRLocation";
-import MonthPicker from "./ui/month-picker";
+import { MonthPicker } from "./ui/month-picker";
 import { MRService } from "@/middleware/services/procurement/MRService";
 import { MR } from "@/middleware/models/procurement/MR";
 import { AmountBifurcation } from "@/middleware/models/procurement/AmountBifurcation";
 import { ExtraChargesBifurcation } from "@/middleware/models/procurement/ExtraChargesBifurcation";
+import { InventoryInfo } from "./ui/inventory-info";
+import { Inventory } from "@/middleware/models/procurement/Inventory";
+import { useMemo, useState } from "react";
+import { POUploadDialog } from "./ui/po-upload";
 
 const mrFormSchema = z
   .object({
@@ -58,6 +62,9 @@ const mrFormSchema = z
           amount_after_tax: z.coerce
             .number()
             .min(0.01, "Amount After Tax should be positive"),
+          comparative_statement: z
+            .string()
+            .min(1, "Comparative Statement is required"),
         })
       )
       .min(1, "At least one row is required"),
@@ -141,6 +148,7 @@ interface EditMRProps {
   amountBifurcation: Array<AmountBifurcation>;
   extraChargesBifurcation: Array<ExtraChargesBifurcation>;
   userRole: Number | undefined;
+  allInventory: Array<Inventory>;
 }
 
 type mrForm = z.infer<typeof mrFormSchema>;
@@ -167,7 +175,13 @@ export default function EditMRForm({
   amountBifurcation,
   extraChargesBifurcation,
   userRole,
+  allInventory,
 }: EditMRProps) {
+  console.log("MR Data: ", mrData);
+  // States
+  const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
+
   // Helpers for default form state
   const defaultSkuItem = {
     sku: "",
@@ -177,6 +191,7 @@ export default function EditMRForm({
     amount_before_tax: 0,
     tax: -1,
     amount_after_tax: 0,
+    comparative_statement: "",
   };
 
   const defaultExtraChargeItem = {
@@ -274,25 +289,36 @@ export default function EditMRForm({
   // Submit Handler
   const router = useRouter();
   async function onSubmit(values: mrForm) {
-    const dataToSend = {
-      ...values,
-      po_due_date: formatDate(values.po_due_date),
-      sku_bifurcation: values.sku_bifurcation.map((sku) => ({
-        ...sku,
-        rate: Number(sku.rate.toFixed(2)),
-      })),
-      amount_bifurcation: values.amount_bifurcation.map((amount) => ({
-        ...amount,
-        amount_month: formatDate(amount.amount_month),
-      })),
-    };
-    console.log(dataToSend);
-    MRService.postCreateMR(dataToSend).then((response) => {
-      console.log(response);
-      toast.success("MR Form submitted successfully!");
-      router.push("/procurement/mrs");
-    });
+    // const dataToSend = {
+    //   ...values,
+    //   po_due_date: formatDate(values.po_due_date),
+    //   sku_bifurcation: values.sku_bifurcation.map((sku) => ({
+    //     ...sku,
+    //     rate: Number(sku.rate.toFixed(2)),
+    //   })),
+    //   amount_bifurcation: values.amount_bifurcation.map((amount) => ({
+    //     ...amount,
+    //     amount_month: formatDate(amount.amount_month),
+    //   })),
+    // };
+    // console.log(dataToSend);
+    // MRService.postCreateMR(dataToSend).then((response) => {
+    //   console.log(response);
+    //   toast.success("MR Form submitted successfully!");
+    //   router.push("/procurement/mrs");
+    // });
+    console.log("yes");
   }
+
+  // Inventory Lookup for fast access
+  const inventoryLookup = useMemo(
+    () =>
+      allInventory.reduce((acc: Record<string, any>, inventory: any) => {
+        acc[inventory.sku] = inventory;
+        return acc;
+      }, {}),
+    [allInventory]
+  );
 
   // MR Review Function
   async function onMRReview() {
@@ -340,6 +366,18 @@ export default function EditMRForm({
         router.push("/procurement/mrs");
       })
       .catch((err) => console.error(`PO Approval Error: ${err}`));
+  }
+
+  // PO Upload Function
+  async function onPOUpload(file: File) {
+    console.log("File uploaded");
+    MRService.patchPOUpload(mrData.id, file)
+      .then((response) => {
+        console.log(response);
+        toast.success("PO Uploaded Successfully!");
+        router.push("/procurement/mrs");
+      })
+      .catch((err) => console.error("Po Upload Error: ", err));
   }
 
   // Handle form errors and show toasts
@@ -751,6 +789,27 @@ export default function EditMRForm({
                 />
               </div>
 
+              {/* Comparative Statement */}
+              <div className="w-full">
+                <FormField
+                  control={form.control}
+                  name={`sku_bifurcation.${index}.comparative_statement`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="required">Comparision Study</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Enter Comparision Study"
+                          disabled={!isEditable}
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
               {/* Action Buttons */}
               <div className="flex gap-2">
                 <Button
@@ -776,6 +835,38 @@ export default function EditMRForm({
                   </Button>
                 )}
               </div>
+
+              {/* Display Inventory Data */}
+              {form.watch(`sku_bifurcation.${index}.sku`) &&
+                (() => {
+                  const currentSku = form.watch(`sku_bifurcation.${index}.sku`);
+
+                  if (inventoryLookup[currentSku]) {
+                    return (
+                      <>
+                        <div className="flex items-center gap-2">
+                          Already In Stock:&nbsp;
+                          {inventoryLookup[currentSku].total_quantity}
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            type="button"
+                            onClick={() => setOpenDialogIndex(index)}
+                          >
+                            <Eye className="w-4 h-4" />
+                          </Button>
+                        </div>
+
+                        <InventoryInfo
+                          isOpen={openDialogIndex === index}
+                          data={inventoryLookup[currentSku]}
+                          onClose={() => setOpenDialogIndex(null)}
+                        />
+                      </>
+                    );
+                  }
+                  return <div>No Inventory Data</div>;
+                })()}
             </div>
           ))}
         </div>
@@ -1264,6 +1355,23 @@ export default function EditMRForm({
                 Approve PO
               </Button>
             )}
+          {/* PO Upload */}
+          {mrData.po_approved_date && !mrData.po_drive_id && (
+            <div className="w-full flex justify-center items-center">
+              <Button
+                type="button"
+                onClick={() => setUploadDialogOpen(true)}
+                className="w-60 h-70 text-lg"
+              >
+                Upload PO
+              </Button>
+              <POUploadDialog
+                onUpload={onPOUpload}
+                open={uploadDialogOpen}
+                setOpen={setUploadDialogOpen}
+              />
+            </div>
+          )}
         </div>
       </form>
     </Form>

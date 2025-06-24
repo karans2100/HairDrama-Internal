@@ -184,4 +184,4 @@ const MonthPicker: React.FC<MonthPickerProps> = ({
   );
 };
 
-export default MonthPicker;
+export { MonthPicker };

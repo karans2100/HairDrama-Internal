@@ -86,6 +86,7 @@ class SkuBifurcationSchema(ma.SQLAlchemyAutoSchema):
     rate = ma.auto_field()
     qty = ma.auto_field()
     tax = ma.auto_field()
+    comparative_statement = ma.auto_field()
 
 # import these for creating dump dbs
 sku_bifurcation_schema = SkuBifurcationSchema()

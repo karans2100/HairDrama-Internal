@@ -144,4 +144,20 @@ export class MRService {
       },
     });
   }
+
+  // PO Upload of an existing MR
+  public static patchPOUpload(id: number, file: File): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      url: `/procurement/mr/po-upload/${id}`,
+      formData: {
+        file: file,
+      },
+      errors: {
+        500: "Internal Server Error",
+        400: "Unsupported File Format",
+        204: "MR ID not Found",
+      },
+    });
+  }
 }

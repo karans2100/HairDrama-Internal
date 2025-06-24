@@ -25,7 +25,8 @@ export class InventoryService {
       },
       errors: {
         500: "Internal Server Error",
-        400: "File not uploaded",
+        400: "Unsupported File Format",
+        402: "Wrong File Structure",
       },
     });
   }

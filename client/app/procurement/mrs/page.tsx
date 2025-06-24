@@ -113,9 +113,15 @@ export default function MRsPage() {
     try {
       const res = await InventoryService.postBulkInventory(file);
       toast.success("File uploaded successfully!");
-    } catch (err) {
+    } catch (err: any) {
       console.error("Inventory Uploading Error: ", err);
-      toast.error("File not uploaded");
+      if (err.status == 422) {
+        toast.error("Wrong File Structure");
+      } else if (err.status == 400) {
+        toast.error("Unsupported File Format");
+      } else {
+        toast.error(err.message);
+      }
     }
   };
 
