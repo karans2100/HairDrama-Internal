@@ -25,10 +25,9 @@ import { Footer } from "@/components/footer";
 import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
 import { Button } from "@/components/ui/button";
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
-
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { toast } from "sonner";
-        
+
 export default function MRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
   const validationToken = useStore((state) => state.validationToken);
@@ -124,7 +123,6 @@ export default function MRsPage() {
         toast.error(err.message);
       }
     }
-
   };
 
   const rows = Array.from({ length: 9 });
