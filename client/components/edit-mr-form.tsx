@@ -878,7 +878,11 @@ export default function EditMRForm({
                   if (inventoryLookup[currentSku]) {
                     return (
                       <>
-                        <div className="flex items-center gap-2">
+                        <div
+                          className="flex items-center gap-2 rounded-md px-3 py-2 font-medium 
+                    bg-yellow-200 text-yellow-900 
+                    dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                        >
                           Already In Stock:&nbsp;
                           {inventoryLookup[currentSku].total_quantity}
                           <Button
@@ -899,7 +903,15 @@ export default function EditMRForm({
                       </>
                     );
                   }
-                  return <div>No Inventory Data</div>;
+                  return (
+                    <div
+                      className="rounded-md px-3 py-2 font-medium 
+                    bg-yellow-200 text-yellow-900 
+                    dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                    >
+                      No Inventory Data
+                    </div>
+                  );
                 })()}
             </div>
           ))}

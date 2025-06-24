@@ -4,7 +4,7 @@ key = "53a905de-7115-45eb-b8dc-c778c5c61667"
 url = f"https://api.trustsignal.io/v1/sms?api_key={key}"
 
 def po_release_sms(name, phone_number):
-    website = "https://hair-drama-internal.vercel.app/"
+    website = "https://hair-drama-internal.vercel.app/auth/vendor"
     payload = json.dumps(
         {
             "sender_id": "HDRAMA",
