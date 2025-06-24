@@ -68,7 +68,6 @@ const getColumns = (router: ReturnType<typeof useRouter>): ColumnDef<MR>[] => [
         size="icon"
         onClick={() => {
           const mrId = row.original.id;
-          console.log("View MR:", mrId);
           router.push(`/procurement/mrs/${mrId}`);
         }}
       >
@@ -146,6 +145,14 @@ const getColumns = (router: ReturnType<typeof useRouter>): ColumnDef<MR>[] => [
   {
     accessorKey: "remarks",
     header: "Remarks",
+  },
+  {
+    accessorKey: "po_drive_id",
+    header: "PO Released",
+    cell: ({ row }) => {
+      const date = row.original.po_drive_id;
+      return dateToTick(date);
+    },
   },
   {
     accessorKey: "purchase_booking_ref_number",

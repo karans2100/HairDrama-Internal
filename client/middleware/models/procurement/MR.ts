@@ -30,6 +30,8 @@ export type MR = {
   po_approved_by: number;
   remarks: string;
 
+  po_drive_id: string;
+
   purchase_booking_ref_number: string;
   purchase_booking_ref_date: string;
   snooze_date: string;

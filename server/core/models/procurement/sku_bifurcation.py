@@ -11,6 +11,7 @@ class SkuBifurcation(db.Model):
     rate = db.Column(db.Float, nullable=False)
     qty = db.Column(db.Integer, nullable=False)
     tax = db.Column(db.Float, nullable=False)
+    comparative_statement = db.Column(db.String(200), nullable=False)
 
     @classmethod
     def get_by_id(cls, id):

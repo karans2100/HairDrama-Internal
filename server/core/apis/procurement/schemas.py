@@ -10,6 +10,7 @@ from core.models.procurement.mr_department import MRDepartment
 from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
 from core.models.procurement.budget import Budget
 from core.models.procurement.amount_bifurcation import AmountBifurcation
+from core.models.procurement.inventory import Inventory
 
 class MRSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
@@ -85,6 +86,7 @@ class SkuBifurcationSchema(ma.SQLAlchemyAutoSchema):
     rate = ma.auto_field()
     qty = ma.auto_field()
     tax = ma.auto_field()
+    comparative_statement = ma.auto_field()
 
 # import these for creating dump dbs
 sku_bifurcation_schema = SkuBifurcationSchema()
@@ -180,3 +182,36 @@ class AmountBifurcationSchema(ma.SQLAlchemyAutoSchema):
 # import these for creating dump dbs
 amount_bifurcation_schema = AmountBifurcationSchema()
 amount_bifurcations_schema = AmountBifurcationSchema(many=True)
+
+class InventorySchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = Inventory
+        load_instance = True
+    
+    id = ma.auto_field()
+    sku = ma.auto_field()
+    total_quantity = ma.auto_field()
+
+    quantity_30_days = ma.auto_field()
+    value_30_days = ma.auto_field()
+
+    quantity_30_60_days = ma.auto_field()
+    value_30_60_days = ma.auto_field()
+
+    quantity_60_90_days = ma.auto_field()
+    value_60_90_days = ma.auto_field()
+
+    quantity_90_180_days = ma.auto_field()
+    value_90_180_days = ma.auto_field()
+
+    quantity_180_365_days = ma.auto_field()
+    value_180_365_days = ma.auto_field()
+
+    quantity_365_days = ma.auto_field()
+    value_365_days = ma.auto_field()
+
+    quantity_negative_stock = ma.auto_field()
+
+# import these for creating dump dbs
+inventory_schema = InventorySchema()
+inventorys_schema = InventorySchema(many=True)

@@ -28,6 +28,8 @@ import { AmountBifurcationService } from "@/middleware/services/procurement/Amou
 import { AmountBifurcation } from "@/middleware/models/procurement/AmountBifurcation";
 import { ExtraChargesBifurcation } from "@/middleware/models/procurement/ExtraChargesBifurcation";
 import { ExtraChargesBifurcationService } from "@/middleware/services/procurement/ExtraChargesBifurcationService";
+import { Inventory } from "@/middleware/models/procurement/Inventory";
+import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 
 export default function MRViewPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -49,6 +51,7 @@ export default function MRViewPage() {
   const [extraChargesBifucation, setExtraChargesBifurcation] = useState<
     Array<ExtraChargesBifurcation>
   >([]);
+  const [allInventory, setAllInventory] = useState<Array<Inventory>>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isEditable, setIsEditable] = useState(false);
 
@@ -75,6 +78,7 @@ export default function MRViewPage() {
       const amountBifurcationRes = await AmountBifurcationService.getByMR(mrid);
       const extraChargesBifurcationRes =
         await ExtraChargesBifurcationService.getByMR(mrid);
+      const inventoryRes = await InventoryService.getAllInventory();
 
       // Create lookup maps
       const vendorMap = Object.fromEntries(vendorRes.map((v) => [v.id, v.code]));
@@ -130,6 +134,7 @@ export default function MRViewPage() {
           amount_before_tax: calculatedAmountBeforeTax,
           tax: skuItem.tax,
           amount_after_tax: calculatedAmountAfterTax,
+          comparative_statement: skuItem.comparative_statement,
         };
       });
 
@@ -143,9 +148,9 @@ export default function MRViewPage() {
       setSkuBifurcation(updatedSkuBifurcation);
       setAmountBifurcation(amountBifurcationRes);
       setExtraChargesBifurcation(extraChargesBifurcationRes);
+      setAllInventory(inventoryRes);
       //   console.log(extraChargesBifurcationRes);
       //   console.log(amountBifurcationRes);
-      console.log(updatedMRs);
     } catch (error) {
       console.error("Error loading vendors:", error);
     } finally {
@@ -249,6 +254,7 @@ export default function MRViewPage() {
           amountBifurcation={amountBifurcaiton}
           extraChargesBifurcation={extraChargesBifucation}
           userRole={role}
+          allInventory={allInventory}
         />
       )}
       <Footer />

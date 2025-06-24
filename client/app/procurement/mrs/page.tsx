@@ -25,6 +25,9 @@ import { Footer } from "@/components/footer";
 import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
 import { Button } from "@/components/ui/button";
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
+import { InventoryService } from "@/middleware/services/procurement/InventoryService";
+import { toast } from "sonner";
+
 
 export default function MRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
@@ -107,8 +110,20 @@ export default function MRsPage() {
   }, [allMRs, searchTerm]);
 
   // Function to implement on file upload Inventory
-  const handleFileUpload = () => {
-    console.log("File uploaded!");
+  const handleFileUpload = async (file: File) => {
+    try {
+      const res = await InventoryService.postBulkInventory(file);
+      toast.success("File uploaded successfully!");
+    } catch (err: any) {
+      console.error("Inventory Uploading Error: ", err);
+      if (err.status == 422) {
+        toast.error("Wrong File Structure");
+      } else if (err.status == 400) {
+        toast.error("Unsupported File Format");
+      } else {
+        toast.error(err.message);
+      }
+    }
   };
 
   const rows = Array.from({ length: 9 });
