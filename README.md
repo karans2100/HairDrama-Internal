@@ -65,11 +65,6 @@ PG_PASSWORD=your_postgres_password
    flask db upgrade
    ```
 
-7. Start the application:
-   ```bash
-   flask run
-   ```
-
 ## Database Configuration
 
 ### Microsoft SQL Server
