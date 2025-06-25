@@ -12,10 +12,10 @@ from flask import request
 def create_jwt(user_id: int, role: int, is_vendor=False):
     """Creates a JWT token."""
     payload = {}
-    print(user_id)
     if is_vendor:
-        payload = {"vendor_id": user_id, "role": "vendor"}
-    payload = {
+        payload = {"vendor_id": user_id, "role": "vendor", "exp": (datetime.utcnow() + timedelta(days=30))}
+    else:
+        payload = {
         "user_id": user_id,
         "role": role,
         "exp": (datetime.utcnow() + timedelta(hours=10)),  # Much shorter expiration.
