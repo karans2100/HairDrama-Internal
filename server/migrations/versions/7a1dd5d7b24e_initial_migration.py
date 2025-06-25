@@ -261,7 +261,6 @@ def upgrade():
         sa.Column("product_id", sa.Integer(), nullable=True),
         sa.Column("fabric_id", sa.Integer(), nullable=True),
         sa.Column("added_on", sa.DateTime(timezone=True), nullable=True),
-        sa.Column("added_on", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(
             ["fabric_id"],
             ["fabrics.id"],
@@ -277,7 +276,6 @@ def upgrade():
         sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("product_id", sa.Integer(), nullable=True),
         sa.Column("tag_id", sa.Integer(), nullable=True),
-        sa.Column("added_on", sa.DateTime(timezone=True), nullable=True),
         sa.Column("added_on", sa.DateTime(timezone=True), nullable=True),
         sa.ForeignKeyConstraint(
             ["product_id"],

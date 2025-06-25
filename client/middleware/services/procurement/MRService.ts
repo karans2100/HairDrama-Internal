@@ -101,7 +101,7 @@ export class MRService {
   // Create PO of an existing MR
   public static patchPOCreate(
     id: number,
-    po_number: string
+    po_number: string,
   ): CancelablePromise<Array<MR>> {
     return __request(OpenAPI, {
       method: "PATCH",
@@ -131,7 +131,7 @@ export class MRService {
   // Approve PO of an existing MR
   public static patchPOApprove(
     id: number,
-    remarks: string
+    remarks: string,
   ): CancelablePromise<Array<MR>> {
     return __request(OpenAPI, {
       method: "PATCH",
@@ -141,6 +141,28 @@ export class MRService {
         500: "Internal Server Error",
         204: "MR ID does not exist",
         403: "PO of MR is not yet reviewed",
+      },
+    });
+  }
+
+  public static getPurchaseOrders(): CancelablePromise<Array<MR>> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/procurement/mr/purchase-orders",
+      errors: {
+        500: "Internal Server Error.",
+        204: "No MR Found.",
+      },
+    });
+  }
+  public static postPurchaseOrderDownload(
+    file_id: string,
+  ): CancelablePromise<Blob> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: `/procurement/mr/purchase-order/download/${file_id}`,
+      errors: {
+        500: `Internal server error.`,
       },
     });
   }

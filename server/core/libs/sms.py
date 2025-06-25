@@ -1,7 +1,26 @@
-import json, requests
+import json
+
+import requests
 
 key = "53a905de-7115-45eb-b8dc-c778c5c61667"
 url = f"https://api.trustsignal.io/v1/sms?api_key={key}"
+
+
+def vendor_otp_message(otp, phone_number):
+    payload = json.dumps(
+        {
+            "sender_id": "HDRAMA",
+            "to": [int(phone_number)],
+            "route": "transactional",
+            # TODO
+            "message": f"Hi HairDrama Vendor {name}. A New PO is released for you. Here is the PO Link for your access: {website}",
+            "template_id": "VyEyisYNR",
+        }
+    )
+    headers = {"Content-Type": "application/json"}
+    response = requests.request("POST", url, headers=headers, data=payload)
+
+    print(response.text)
 
 def po_release_sms(name, phone_number):
     website = "https://hair-drama-internal.vercel.app/auth/vendor"
@@ -12,7 +31,7 @@ def po_release_sms(name, phone_number):
             "route": "transactional",
             "message": f"Hi HairDrama Vendor {name}. A New PO is released for you. Here is the PO Link for your access: {website}",
             "template_id": "VyEyisYNR",
-            "isdesturl": "true"
+            "isdesturl": "true",
         }
     )
     headers = {"Content-Type": "application/json"}

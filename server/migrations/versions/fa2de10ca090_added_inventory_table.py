@@ -74,6 +74,7 @@ def upgrade():
         batch_op.alter_column('updated_by',
                existing_type=sa.INTEGER(),
                nullable=True)
+        batch_op.drop_index('ix_products_sku')
         batch_op.create_unique_constraint("myntra_style_id_unique", ['myntra_style_id'])
         batch_op.create_unique_constraint("asin_unique", ['asin'])
         batch_op.create_unique_constraint("nykaa_style_id_unique", ['nykaa_style_id'])
@@ -113,6 +114,8 @@ def downgrade():
         batch_op.drop_constraint("nykaa_style_id_unique", type_='unique')
         batch_op.drop_constraint("asin_unique", type_='unique')
         batch_op.drop_constraint("myntra_style_id_unique", type_='unique')
+
+        batch_op.create_index('ix_products_sku', ['sku'], unique=False)
         batch_op.alter_column('updated_by',
                existing_type=sa.INTEGER(),
                nullable=False)

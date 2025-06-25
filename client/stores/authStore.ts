@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { UsersService } from "@/middleware"; // Ensure this path is correct
 import tokenService from "@/middleware/services/TokenService"; // Ensure this path is correct
+import { VendorService } from "@/middleware/services/procurement/VendorService";
 
 type User = {
   email?: string;
@@ -15,10 +16,11 @@ type AuthStore = {
   loading: boolean;
   error: string | null;
   token: string | null;
-  // Removed autoLogin as validationToken seems to cover its purpose when called initially
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<boolean>;
-  validationToken: () => Promise<boolean>; // Can be used for initial check/auto-login
+  validationToken: () => Promise<boolean>;
+  sendOTP: (phone: string) => Promise<void>;
+  verifyOTP: (phone: string, otp: string) => Promise<void>;
 };
 
 interface StoreState {
@@ -80,6 +82,44 @@ const useStore = create<AuthStore>()(
         return true;
       },
 
+      sendOTP: async (phone: string) => {
+        set({ loading: true, error: null });
+        try {
+          await VendorService.postSendOTP(phone);
+          console.log("OTP sent successfully.");
+          set({ loading: false });
+        } catch (error: any) {
+          console.error("Send OTP error:", error);
+          const message =
+            error.response?.message || error.message || "Failed to send OTP";
+          set({ error: message, loading: false });
+          throw new Error(message);
+        }
+      },
+
+      verifyOTP: async (phone: string, otp: string) => {
+        set({ loading: true, error: null });
+        try {
+          const response = await VendorService.postOTPLogin(phone, otp);
+          const token = response?.token;
+
+          if (!token) {
+            throw new Error("Token not received after OTP verification.");
+          }
+
+          tokenService.token = token;
+          set({ token, loading: false });
+
+          // Immediately validate and populate user data
+          await get().validationToken();
+        } catch (error: any) {
+          console.error("Verify OTP error:", error);
+          const message =
+            error.response?.message || error.message || "OTP verification failed";
+          set({ error: message, loading: false, token: null, user: null });
+          throw new Error(message);
+        }
+      },
       validationToken: async (): Promise<boolean> => {
         // Renamed from autoLogin - this seems more descriptive
         // This function checks the token stored in state (hydrated by persist)
@@ -96,9 +136,7 @@ const useStore = create<AuthStore>()(
           // Check if the token format is valid locally first (optional but fast)
           if (!tokenService.isTokenValid(currentToken)) {
             // Assuming isTokenValid takes token
-            console.log(
-              "Validation check: Token format invalid (local check)."
-            );
+            console.log("Validation check: Token format invalid (local check).");
             tokenService.clearToken();
             set({
               user: null,
@@ -135,9 +173,7 @@ const useStore = create<AuthStore>()(
         } catch (error: any) {
           console.error("Token validation API error:", error);
           const message =
-            error.response?.message ||
-            error.message ||
-            "Token validation failed";
+            error.response?.message || error.message || "Token validation failed";
           tokenService.clearToken();
           set({ user: null, token: null, loading: false, error: message });
           return false;
@@ -153,10 +189,7 @@ const useStore = create<AuthStore>()(
       onRehydrateStorage: () => {
         return (state, error) => {
           if (error) {
-            console.error(
-              "Failed to rehydrate state from localStorage:",
-              error
-            );
+            console.error("Failed to rehydrate state from localStorage:", error);
           } else if (state?.token) {
             // Automatically validate the token once it's loaded from storage
             // Use setTimeout to avoid issues with calling set during hydration
@@ -166,8 +199,8 @@ const useStore = create<AuthStore>()(
           }
         };
       },
-    }
-  )
+    },
+  ),
 );
 
 export default useStore;

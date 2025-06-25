@@ -1,12 +1,15 @@
+from core import app, db
+from core.apis.user import role
+from core.libs.exceptions import HDCoError
+from core.libs.jwt import check_jwt, create_jwt
+from core.libs.response import APIResponse
+from core.libs.user_helper import check_password, hash_password, role_required
+from core.models.procurement.vendor import Vendor
+from core.models.user import User
 from flask import Blueprint, request
 from sqlalchemy import update
-from core.libs.response import APIResponse
-from core.libs.exceptions import HDCoError
-from core.models.user import User
+
 from .schemas import user_schema, users_schema
-from core import db, app
-from core.libs.user_helper import check_password, hash_password, role_required
-from core.libs.jwt import check_jwt, create_jwt
 
 user_resources = Blueprint("user_resources", __name__)
 
@@ -119,9 +122,12 @@ def edit(user_id, user_role):
 def check_jwt(user_id, user_role):
     """Check if the JWT token is valid."""
     try:
-        if user_id and user_role:
+        if user_id and type(user_role) == int():
             return APIResponse.respond(
                 {"email": User.get_by_id(user_id).email, "user_role": user_role}, 200
             )
+        return APIResponse.respond(
+            {"email": Vendor.get_by_id(user_id).code, "user_role": user_role}, 200
+        )
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)

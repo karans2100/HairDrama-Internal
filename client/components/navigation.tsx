@@ -140,32 +140,39 @@ export function Navigation() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
-        {/* Always show theme toggle if not logged in */}
+
+        {/* Logo - Always visible */}
+        <div className="mr-4 flex">
+          <Link
+            href="/"
+            className="mr-6 flex items-center space-x-2 hover:scale-105 transition-all duration-200"
+          >
+            <span className="hidden font-bold sm:inline-block">Hair Drama</span>
+          </Link>
+        </div>
+
         {!token ? (
+          // If not logged in, only ThemeToggle is shown
           <div className="w-full flex justify-end">
             <ThemeToggle />
           </div>
         ) : (
           <>
-            <div className="mr-4 hidden md:flex">
-              <Link
-                href="/"
-                className="mr-6 flex items-center space-x-2 hover:scale-105 transition-all duration-200"
-              >
-                <span className="hidden font-bold sm:inline-block">Hair Drama</span>
-              </Link>
+            {/* Desktop Navbar */}
+            <div className="hidden md:flex">
               {isProcurementPage
                 ? renderFullNavbar(procurementNavbarData)
                 : isProductPage
-                ? renderFullNavbar(productNavbarData)
-                : renderFullNavbar(homeNavbarData)}
+                  ? renderFullNavbar(productNavbarData)
+                  : renderFullNavbar(homeNavbarData)}
             </div>
 
+            {/* Mobile Navbar */}
             {isProcurementPage
               ? renderMobileNavbar(procurementNavbarData)
               : isProductPage
-              ? renderMobileNavbar(productNavbarData)
-              : renderMobileNavbar(homeNavbarData)}
+                ? renderMobileNavbar(productNavbarData)
+                : renderMobileNavbar(homeNavbarData)}
 
             <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
               <div className="w-full flex-1 md:w-auto md:flex-none">
@@ -187,11 +194,7 @@ export function Navigation() {
                     {user?.email || "User"}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={4}
-                  className="min-w-[180px]" // Optional: match width for better alignment
-                >
+                <DropdownMenuContent align="start" sideOffset={4} className="min-w-[180px]">
                   <DropdownMenuItem
                     onClick={() => setLogoutDialogOpen(true)}
                     className="cursor-pointer text-destructive"
@@ -217,7 +220,7 @@ export function Navigation() {
                     >
                       Cancel
                     </Button>
-                    <Button onClick={handleLogout}>Yes,Logout</Button>
+                    <Button onClick={handleLogout}>Yes, Logout</Button>
                   </div>
                 </DialogContent>
               </Dialog>

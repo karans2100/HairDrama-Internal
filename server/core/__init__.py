@@ -8,6 +8,7 @@ from flask_cors import CORS
 from flask_marshmallow import Marshmallow
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
+from pymemcache.client import base
 
 # Load environment variables from .env file
 load_dotenv()
@@ -22,6 +23,17 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False  # Suppress warning
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16MB
 
 db_variant = os.getenv("DB_VARIANT").lower()
+
+IS_DEV = os.getenv("FLASK_ENV") == "development"
+
+if IS_DEV:
+    otp_store = {}  # Simple Python dict for dev
+else:
+    from pymemcache.client import base
+
+    MEMCACHED_HOST = os.getenv("MEMCACHED_HOST", "localhost")
+    MEMCACHED_PORT = int(os.getenv("MEMCACHED_PORT", 11211))
+    otp_store = base.Client((MEMCACHED_HOST, MEMCACHED_PORT))
 
 if db_variant == "mssql":
     # MSSQL config
