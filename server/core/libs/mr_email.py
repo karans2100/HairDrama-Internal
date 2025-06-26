@@ -16,6 +16,21 @@ def setup_mail():
     mail = Mail(current_app)
     return mail
 
+def po_approval_mail(mrid, po_number, mremail, vendor_code):
+    mail = setup_mail()
+
+    mail_body = f"""
+    <h2> MR with Number {mrid} and PO Number {po_number} with Vendor {vendor_code} has been Approved. </h2>
+    """
+
+    cc_emails = os.getenv("CC")
+    cc_list = [email.strip() for email in cc_emails.split(",")] if cc_emails else []
+    cc_list.append(mremail)
+    msg = Message("Done", recipients=[os.getenv("MAIL_RECIPIENT")], html=mail_body, cc=cc_list)
+    msg.subject = f"#MR - {mrid} - {po_number} - Approved!!!"
+    mail.send(msg)
+    print(f"{mrid} - Approval Email Sent!!!")
+
 def mail_structure(mrid, mrowner, mrdate, mrdetails, vendorcode, poduedate, skuData, uomData, rateData, qtyData, amountBeforeTaxData, sgstData, cgstData, igstData, amountData, extraCharges, extraChargesRemarks, sgstExtraCharges, cgstExtraCharges, igstExtraCharges, extraChargesAmount,grossTotal, mrtype, departmentName, reason, location, paymentTerms):
     table_rows = f"""
     <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; margin-top: 20px;">
