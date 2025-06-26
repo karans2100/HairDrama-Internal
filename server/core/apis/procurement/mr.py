@@ -610,7 +610,7 @@ def delete(user_id, user_role):
 ###purchase-order###
 @mr_resources.route("/purchase-orders", methods=["GET"], strict_slashes=False)
 @check_jwt
-def list_all_purchase_orders(user_id, user_role):
+def list_all_purchase_orders(user_id, user_role, is_vendor):
     """List all POs."""
     try:
         print("user: ", user_id)

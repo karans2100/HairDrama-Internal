@@ -23,7 +23,7 @@ invoice_resources = Blueprint("invoice_resources", __name__)
 
 @invoice_resources.route("/<int:mr_id>/invoices", methods=["GET"], strict_slashes=False)
 @check_jwt
-def list_all_invoice(user_id, user_role, mr_id):
+def list_all_invoice(user_id, user_role, is_vendor, mr_id):
     app.logger.info(f"Listing invoices for MR ID: {mr_id}")
     try:
         invoice = Invoice.get_by_mr(mr_id)
@@ -40,7 +40,7 @@ def list_all_invoice(user_id, user_role, mr_id):
 )
 @check_jwt
 @role_required([1])
-def get_invoice(user_id, user_role, invoice_id):
+def get_invoice(user_id, user_role, is_vendor, invoice_id):
     app.logger.info(f"Fetching invoice ID: {invoice_id}")
     try:
         invoice = Invoice.get_by_id(invoice_id)
@@ -54,7 +54,7 @@ def get_invoice(user_id, user_role, invoice_id):
 
 @invoice_resources.route("/<int:mr_id>/upload", methods=["POST"], strict_slashes=False)
 @check_jwt
-def create(user_id, user_role, mr_id):
+def create(user_id, user_role, is_vendor, mr_id):
     mr_id = int(mr_id)
     files = request.files.getlist("files")
     vendor = Vendor.get_by_id(user_id)

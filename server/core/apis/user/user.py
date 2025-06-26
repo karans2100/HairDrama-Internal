@@ -119,15 +119,16 @@ def edit(user_id, user_role):
 
 @user_resources.route("/checkjwt", methods=["POST"], strict_slashes=False)
 @check_jwt
-def check_jwt(user_id, user_role):
+def check_jwt(user_id, user_role, is_vendor=False):
     """Check if the JWT token is valid."""
     try:
-        if user_id and type(user_role) == int():
+
+        if is_vendor:
             return APIResponse.respond(
-                {"email": User.get_by_id(user_id).email, "user_role": user_role}, 200
+                {"email": Vendor.get_by_id(user_id).code, "user_role": user_role}, 200
             )
         return APIResponse.respond(
-            {"email": Vendor.get_by_id(user_id).code, "user_role": user_role}, 200
+            {"email": User.get_by_id(user_id).email, "user_role": user_role}, 200
         )
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)

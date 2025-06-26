@@ -6,17 +6,15 @@ import jwt
 from core import app
 from core.libs.response import APIResponse
 from core.models import User
+from core.models.procurement import Vendor
 from flask import request
 
 
 def create_jwt(user_id: int, role: int, is_vendor=False):
     """Creates a JWT token."""
-    payload = {}
-    if is_vendor:
-        payload = {"vendor_id": user_id, "role": "vendor", "exp": (datetime.utcnow() + timedelta(days=30))}
-    else:
-        payload = {
+    payload = {
         "user_id": user_id,
+        "is_vendor": is_vendor,
         "role": role,
         "exp": (datetime.utcnow() + timedelta(hours=10)),  # Much shorter expiration.
     }
@@ -56,11 +54,11 @@ def check_jwt(f):
             )
 
             # Check if it's a Vendor token
-            if "vendor_id" in data:
-                vendor_id = data["vendor_id"]
+            if data["is_vendor"]:
+                user = Vendor.get_by_id(id=data["user_id"])
                 role = data["role"]  # should be 'vendor'
                 app.logger.info("Valid Vendor Token")
-                return f(vendor_id, role, *args, **kwargs)
+                return f(user.id, role, data["is_vendor"], *args, **kwargs)
 
             # Otherwise, assume it's a User token
             user = User.get_by_id(_id=data["user_id"])
