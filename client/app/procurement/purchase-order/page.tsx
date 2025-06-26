@@ -6,8 +6,6 @@ import { MRService } from "@/middleware/services/procurement/MRService";
 import { useRouter } from "next/navigation";
 import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
-import { UploadFileDialog } from "@/components/ui/bulk-upload";
-import { Footer } from "@/components/footer";
 import {
   Table,
   TableBody,
@@ -19,7 +17,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Download, FileSpreadsheet } from "lucide-react";
+import { FileX, Download, FileSpreadsheet } from "lucide-react";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { MR } from "@/middleware/models/procurement/MR";
 
@@ -33,25 +31,33 @@ export default function PurchaseOrdersPage() {
   const [showAll, setShowAll] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [allPOs, setAllPOs] = useState<Array<MR>>([]);
-  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
-
+  const [noPOs, setNoPOs] = useState(false);
   const loadPOData = async () => {
     const valid = await validationToken();
     if (!valid) {
-      router.push("/auth/login");
+      router.push("/auth/vendor");
       return;
     }
     try {
       const data = await MRService.getPurchaseOrders();
-      setAllPOs(data as MR[]);
-    } catch (error) {
-      console.error("Failed to fetch PO data", error);
-      setAllPOs([]);
+      if (!data || data.length === 0) {
+        setNoPOs(true);
+        setAllPOs([]);
+      } else {
+        setAllPOs(data as MR[]);
+        setNoPOs(false);
+      }
+    } catch (error: any) {
+      if (error?.status === 204) {
+        setNoPOs(true);
+        setAllPOs([]);
+      } else {
+        console.error("Failed to fetch PO data", error);
+      }
     } finally {
       setIsLoading(false);
     }
   };
-
   useEffect(() => {
     loadPOData();
   }, [showAll]);
@@ -173,44 +179,50 @@ export default function PurchaseOrdersPage() {
         </div>
 
         <TabsContent value={showAll ? "all" : "new"} className="mt-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="text-center">Purchase Order ID</TableHead>
-                <TableHead className="text-center">Created Date</TableHead>
-                <TableHead className="text-center">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredPOs.map((row, index) => (
-                <TableRow key={index}>
-                  <TableCell className="text-center">{row.po_number || '-'}</TableCell>
-                  <TableCell className="text-center">{row.po_created_date || '-'}</TableCell>
-                  <TableCell className="text-center space-x-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleInvoices(row.id)}
-                      className="inline-flex items-center justify-center"
-                    >
-                      <FileSpreadsheet className="w-4 h-4" />
-                      {!isMobile && 'Invoices'}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDownload(row.po_drive_id)}
-                      className="inline-flex items-center justify-center"
-                    >
-                      <Download className="w-4 h-4" />
-                      {!isMobile && 'Download'}
-                    </Button>
-                  </TableCell>
+          {noPOs ? (
+            <div className="p-6 flex flex-col items-center justify-center text-muted-foreground">
+              <FileX className="w-12 h-12 mb-2 text-red-400" />
+              <p className="text-sm font-medium">No purchase orders found.</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="text-center">Purchase Order ID</TableHead>
+                  <TableHead className="text-center">Created Date</TableHead>
+                  <TableHead className="text-center">Actions</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <Footer />
+              </TableHeader>
+              <TableBody>
+                {filteredPOs.map((row, index) => (
+                  <TableRow key={index}>
+                    <TableCell className="text-center">{row.po_number || '-'}</TableCell>
+                    <TableCell className="text-center">{row.po_created_date || '-'}</TableCell>
+                    <TableCell className="text-center space-x-2">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleInvoices(row.id)}
+                        className="inline-flex items-center justify-center"
+                      >
+                        <FileSpreadsheet className="w-4 h-4" />
+                        {!isMobile && 'Invoices'}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleDownload(row.po_drive_id)}
+                        className="inline-flex items-center justify-center"
+                      >
+                        <Download className="w-4 h-4" />
+                        {!isMobile && 'Download'}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
         </TabsContent>
       </Tabs>
     </>

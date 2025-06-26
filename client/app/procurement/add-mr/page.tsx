@@ -9,7 +9,6 @@ import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkuService } from "@/middleware/services/procurement/SkuService";
 import { Sku } from "@/middleware/models/procurement/Sku";
-import { Footer } from "@/components/footer";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRTypeService } from "@/middleware/services/procurement/MRTypeService";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
@@ -110,7 +109,6 @@ export default function AddMRPage() {
         allLocations={allLocations}
         allInventory={allInventory}
       />
-      <Footer />
     </>
   );
 }

@@ -21,7 +21,6 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Footer } from "@/components/footer";
 import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
 import { Button } from "@/components/ui/button";
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
@@ -197,8 +196,6 @@ export default function MRsPage() {
         <TabsContent value={showAll ? "all" : "new"} className="mt-0">
           {/* MR Table */}
           <MRTable data={filteredMRs} />
-          {/* Footer */}
-          <Footer />
         </TabsContent>
       </Tabs>
     </>

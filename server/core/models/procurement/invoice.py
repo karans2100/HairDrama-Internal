@@ -27,7 +27,7 @@ class Invoice(db.Model):
     status = db.Column(db.Enum(StatusEnum), default=StatusEnum.pending, nullable=False)
 
     created_at = db.Column(db.DateTime(), default=helpers.get_ist_now, nullable=False)
-    updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
+    # updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     updated_at = db.Column(
         db.DateTime(),
         default=helpers.get_ist_now,

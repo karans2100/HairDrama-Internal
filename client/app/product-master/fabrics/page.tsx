@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -330,7 +329,6 @@ export default function ProductFabricPage() {
         </DialogContent>
       </Dialog>
 
-      <Footer />
     </div>
   );
 }

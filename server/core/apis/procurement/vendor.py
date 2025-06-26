@@ -47,7 +47,7 @@ def send_otp():
 
     otp = generate_otp()
     logger.info(f"OTP generated for vendor:{vendor.code} -> otp:{otp}")
-    vendor_otp_message(otp="111111", phone_number=int(phone))
+    vendor_otp_message(otp="111111", vendor_code=vendor.code, phone_number=int(phone))
     if IS_DEV:
         otp_store[phone] = {"otp": otp, "timestamp": datetime.datetime.utcnow()}
     else:

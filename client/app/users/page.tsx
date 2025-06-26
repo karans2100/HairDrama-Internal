@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Footer } from "@/components/footer";
 import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import { Badge } from "@/components/ui/badge";
@@ -364,7 +363,6 @@ export default function UsersPage() {
           </div>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

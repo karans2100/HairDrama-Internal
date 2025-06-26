@@ -6,22 +6,21 @@ key = "53a905de-7115-45eb-b8dc-c778c5c61667"
 url = f"https://api.trustsignal.io/v1/sms?api_key={key}"
 
 
-def vendor_otp_message(otp, phone_number):
-    vendor = "Salim"
+def vendor_otp_message(otp, vendor_code, phone_number):
     payload = json.dumps(
         {
             "sender_id": "HDRAMA",
             "to": [int(phone_number)],
             "route": "otp",
-            # TODO
-            "message": f"Hi HairDrama Vendor {vendor}. Here is your OTP for Log In to HairDrama Website: {otp}",
+            "message": f"Hi HairDrama Vendor {vendor_code}. Here is your OTP for Log In to HairDrama Website: {otp}",
             "template_id": "GLUUmsYHR",
         }
     )
     headers = {"Content-Type": "application/json"}
-    response = requests.request("POST", url, headers=headers, data=payload)
-
-    print("otp_message_payload: ", response.text)
+    print(f"headers:{headers}\npayload: {payload}")
+    # response = requests.request("POST", url, headers=headers, data=payload)
+    #
+    # print("otp_message_payload: ", response.text)
 
 
 def po_release_sms(name, phone_number):

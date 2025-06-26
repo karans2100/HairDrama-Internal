@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-import { Footer } from "@/components/footer";
 import useStore from "@/stores/authStore";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -47,7 +46,6 @@ export default function HomePage() {
           </Link>
         ))}
       </div>
-      <Footer />
     </>
   );
 }

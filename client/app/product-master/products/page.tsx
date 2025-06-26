@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useRef } from "react";
 import { notFound, useRouter } from "next/navigation";
-import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -611,7 +610,6 @@ export default function ProductsPage() {
           <TableContainer />
         )}
       </main>
-      <Footer />
     </div>
   );
 }

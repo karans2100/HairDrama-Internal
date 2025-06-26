@@ -36,6 +36,7 @@ export default function InvoiceDetailView({ poId }: { poId: string }) {
       const data = await InvoiceService.getAllInvoices(Number(poId));
       setInvoices(data);
     } catch (err: any) {
+      console.log(`ERROR: ${err}`)
       if (err?.body?.message === 'No Invoice in Database') {
         setInvoices([]);
       } else {

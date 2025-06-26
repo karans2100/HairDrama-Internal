@@ -58,13 +58,14 @@ def create(user_id, user_role, mr_id):
     mr_id = int(mr_id)
     files = request.files.getlist("files")
     vendor = Vendor.get_by_id(user_id)
-    updated_by = vendor.id if vendor else None
+    # updated_by = vendor.id if vendor else None
 
     app.logger.info(
         f"Received upload for MR ID: {mr_id}, Vendor: {vendor}, Files count: {len(files)}"
     )
 
-    if vendor is None or updated_by is None:
+    if vendor is None:
+        # if vendor is None or updated_by is None:
         app.logger.error("Missing or invalid vendor details")
         return APIResponse.respond({"error": "Missing or invalid vendor"}, 400)
 
@@ -124,7 +125,7 @@ def create(user_id, user_role, mr_id):
                 name="",
                 image_id=drive_file_id,
                 status=StatusEnum.pending,
-                updated_by=updated_by,
+                # updated_by=updated_by,
                 created_at=helpers.get_ist_now(),
                 updated_at=helpers.get_ist_now(),
             )
