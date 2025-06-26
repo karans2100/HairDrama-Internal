@@ -2,7 +2,6 @@ import io
 import os
 
 from core import app, db
-from core.libs import helpers
 from core.libs.exceptions import HDCoError
 from core.libs.google_drive import get_drive_service
 from core.libs.helpers import format_number, get_today_date, get_view_date
@@ -12,8 +11,6 @@ from core.libs.response import APIResponse
 from core.libs.sms import po_release_sms
 from core.libs.user_helper import role_required
 from core.models.procurement.amount_bifurcation import AmountBifurcation
-from core.models.procurement.extra_charges_bifurcation import \
-    ExtraChargesBifurcation
 from core.models.procurement.mr import MR
 from core.models.procurement.mr_department import MRDepartment
 from core.models.procurement.mr_location import MRLocation
@@ -22,6 +19,8 @@ from core.models.procurement.mr_type import MRType
 from core.models.procurement.sku import Sku
 from core.models.procurement.sku_bifurcation import SkuBifurcation
 from core.models.procurement.vendor import Vendor
+from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
+from core.libs.mr_email import mrsendMail, po_approval_mail
 from core.models.user.user import User
 from flask import Blueprint, request, send_file, session
 from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
@@ -492,6 +491,9 @@ def po_approve(user_id, user_role, mrid):
         )
         db.session.execute(po_approve_query)
         db.session.commit()
+        
+        po_approval_mail(mrid, mr_db.po_number, User.get_by_id(mr_db.owner).email, Vendor.get_by_id(mr_db.vendor_code).code)
+
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
