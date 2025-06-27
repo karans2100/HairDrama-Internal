@@ -18,9 +18,7 @@ def vendor_otp_message(otp, vendor_code, phone_number):
     )
     headers = {"Content-Type": "application/json"}
     print(f"headers:{headers}\npayload: {payload}")
-    # response = requests.request("POST", url, headers=headers, data=payload)
-    #
-    # print("otp_message_payload: ", response.text)
+    requests.request("POST", url, headers=headers, data=payload)
 
 
 def po_release_sms(name, phone_number):
@@ -36,6 +34,4 @@ def po_release_sms(name, phone_number):
         }
     )
     headers = {"Content-Type": "application/json"}
-
-    response = requests.request("POST", url, headers=headers, data=payload)
-    print(response.text)
+    requests.request("POST", url, headers=headers, data=payload)
