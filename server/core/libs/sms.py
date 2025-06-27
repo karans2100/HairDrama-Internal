@@ -13,7 +13,7 @@ def vendor_otp_message(otp, vendor_code, phone_number):
         {
             "sender_id": "HDRAMA",
             "to": [int(phone_number)],
-            "route": "otp",
+            "route": "promotional",
             "message": f"Hi HairDrama Vendor {vendor_code}. Here is your OTP for Log In to HairDrama Website: {otp}",
             "template_id": "GLUUmsYHR",
         }
@@ -30,7 +30,7 @@ def po_release_sms(name, phone_number):
         {
             "sender_id": "HDRAMA",
             "to": [int(phone_number)],
-            "route": "transactional",
+            "route": "promotional",
             "message": f"Hi HairDrama Vendor {name}. A New PO is released for you. Here is the PO Link for your access: {website}",
             "template_id": "VyEyisYNR",
             "isdesturl": "true",
