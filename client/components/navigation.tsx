@@ -68,9 +68,12 @@ export function Navigation() {
   };
 
   const homeNavbarData = {
-    name: ["Products", "Procurement"],
-    url: ["/product-master/products", "/procurement/mrs"],
-    access: [2, 2],
+    // name: ["Products", "Procurement"],
+    name: [],
+    // url: ["/product-master/products", "/procurement/mrs"],
+    url: [],
+    // access: [2, 2],
+    access: [],
   };
 
   const renderFullNavbar = (navbarData: {
