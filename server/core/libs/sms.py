@@ -1,7 +1,9 @@
 import json
+import logging
 
 import requests
 
+logger = logging.getLogger(__name__)
 key = "53a905de-7115-45eb-b8dc-c778c5c61667"
 url = f"https://api.trustsignal.io/v1/sms?api_key={key}"
 
@@ -18,7 +20,8 @@ def vendor_otp_message(otp, vendor_code, phone_number):
     )
     headers = {"Content-Type": "application/json"}
     print(f"headers:{headers}\npayload: {payload}")
-    requests.request("POST", url, headers=headers, data=payload)
+    response = requests.request("POST", url, headers=headers, data=payload)
+    logging.info(f"{response.text}")
 
 
 def po_release_sms(name, phone_number):
@@ -34,4 +37,6 @@ def po_release_sms(name, phone_number):
         }
     )
     headers = {"Content-Type": "application/json"}
-    requests.request("POST", url, headers=headers, data=payload)
+
+    response = requests.request("POST", url, headers=headers, data=payload)
+    logging.info(f"{response.text}")
