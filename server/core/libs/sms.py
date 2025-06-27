@@ -25,7 +25,7 @@ def vendor_otp_message(otp, vendor_code, phone_number):
 
 
 def po_release_sms(name, phone_number):
-    website = "https://hair-drama-internal.vercel.app/auth/vendor"
+    website = "https://hair-drama-internal-dev.vercel.app/auth/vendor"
     payload = json.dumps(
         {
             "sender_id": "HDRAMA",
