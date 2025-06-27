@@ -108,16 +108,22 @@ export function OTPLoginForm({ className, ...props }: React.ComponentProps<"div"
                     onChange={setOtp}
                   >
                     <InputOTPGroup>
-                      <InputOTPSlot index={0} />
-                      <InputOTPSlot index={1} />
-                      <InputOTPSlot index={2} />
+                      <InputOTPSlot index={0} className="border-l border-border" />
+                      <InputOTPSlot index={1} className="border-l border-border" />
+                      <InputOTPSlot index={2} className="border-l border-border" />
                       <InputOTPSeparator />
-                      <InputOTPSlot index={3} />
-                      <InputOTPSlot index={4} />
-                      <InputOTPSlot index={5} />
+                      <InputOTPSlot index={3} className="border-l border-border" />
+                      <InputOTPSlot index={4} className="border-l border-border" />
+                      <InputOTPSlot index={5} className="border-l border-border" />
                     </InputOTPGroup>
                   </InputOTP>
                 </div>
+
+                {/* Added expiration message */}
+                <p className="text-sm text-muted-foreground text-center">
+                  OTP will expire in 15 minutes.
+                </p>
+
                 <Button
                   className="w-full"
                   onClick={handleVerifyOtp}

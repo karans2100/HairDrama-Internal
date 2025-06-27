@@ -2,9 +2,6 @@ import datetime
 import logging
 import os
 
-from flask import Blueprint, request
-from sqlalchemy import update
-
 from core import db, redis
 from core.libs.exceptions import HDCoError
 from core.libs.helpers import generate_otp
@@ -13,6 +10,8 @@ from core.libs.response import APIResponse
 from core.libs.sms import vendor_otp_message
 from core.libs.user_helper import role_required
 from core.models.procurement.vendor import Vendor
+from flask import Blueprint, request
+from sqlalchemy import update
 
 log_format = "[%(asctime)s] [%(levelname)s] %(message)s"
 logging.basicConfig(
@@ -49,7 +48,8 @@ def send_otp():
     otp = generate_otp()
     logger.info(f"OTP generated for vendor:{vendor.code} -> otp:{otp}")
     vendor_otp_message(otp=otp, vendor_code=vendor.code, phone_number=int(phone))
-    redis.set(phone, otp)
+    # the otp will expire in 15mins i.e. 900secs
+    redis.setex(phone, 900, otp)
     return APIResponse.respond({"message": f"OTP sent to: {phone}"}, 200)
 
 
