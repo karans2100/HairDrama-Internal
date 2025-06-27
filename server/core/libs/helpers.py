@@ -1,4 +1,5 @@
-import os
+import random
+import string
 from datetime import datetime, timezone
 
 import pytz
@@ -39,8 +40,4 @@ def format_number(number):
 
 
 def generate_otp(length=6):
-    return (
-        "111111"
-        if os.environ.get("FLASK_ENV")
-        else "".join(random.choices(string.digits, k=length))
-    )
+    return "".join(random.choices(string.digits, k=length))

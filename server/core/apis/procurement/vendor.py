@@ -2,7 +2,10 @@ import datetime
 import logging
 import os
 
-from core import db, otp_store
+from flask import Blueprint, request
+from sqlalchemy import update
+
+from core import db, redis
 from core.libs.exceptions import HDCoError
 from core.libs.helpers import generate_otp
 from core.libs.jwt import check_jwt, create_jwt
@@ -10,8 +13,6 @@ from core.libs.response import APIResponse
 from core.libs.sms import vendor_otp_message
 from core.libs.user_helper import role_required
 from core.models.procurement.vendor import Vendor
-from flask import Blueprint, request
-from sqlalchemy import update
 
 log_format = "[%(asctime)s] [%(levelname)s] %(message)s"
 logging.basicConfig(
@@ -47,15 +48,8 @@ def send_otp():
 
     otp = generate_otp()
     logger.info(f"OTP generated for vendor:{vendor.code} -> otp:{otp}")
-    vendor_otp_message(otp="111111", vendor_code=vendor.code, phone_number=int(phone))
-    if IS_DEV:
-        otp_store[phone] = {"otp": otp, "timestamp": datetime.datetime.utcnow()}
-    else:
-        otp_store.set(f"otp:{phone}", otp, expire=1500)
-
-    # Only in production you might send an SMS here
-    # sms_service.send(phone, f"Your OTP is {otp}. It expires in 5 mins.")
-
+    vendor_otp_message(otp=otp, vendor_code=vendor.code, phone_number=int(phone))
+    redis.set(phone, otp)
     return APIResponse.respond({"message": f"OTP sent to: {phone}"}, 200)
 
 
@@ -76,14 +70,8 @@ def verify_otp():
         return APIResponse.respond({"error": "Invalid phone number"}, 401)
 
     vendor_code = vendor.id
-
-    if IS_DEV:
-        entry = otp_store.get(phone)
-        valid_otp = entry["otp"] if entry else None
-    else:
-        result = otp_store.get(f"otp:{phone}")
-        # valid_otp = result.decode() if result else None
-        valid_otp = "111111"
+    entry = redis.get(phone).decode()
+    valid_otp = entry if entry else None
 
     if not valid_otp:
         logger.warning(f"OTP expired or not found for {phone}")
@@ -92,11 +80,7 @@ def verify_otp():
     if otp != valid_otp:
         logger.warning(f"Invalid OTP for {phone}")
         return APIResponse.respond({"error": "Invalid OTP"}, 401)
-
-    if IS_DEV:
-        otp_store.pop(phone, None)
-    else:
-        otp_store.delete(f"otp:{phone}")
+    redis.delete(phone)
 
     logger.info(f"OTP verified for vendor: {vendor_code}")
 
