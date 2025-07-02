@@ -11,7 +11,6 @@ from core.models.procurement.mr_reason import MRReason
 from core.models.procurement.mr_type import MRType
 from core.models.procurement.sku import Sku
 from core.models.procurement.sku_bifurcation import SkuBifurcation
-from core.models.procurement.vendor import Vendor
 from core.models.procurement.mr_type import MRType
 from core.models.procurement.mr_reason import MRReason
 from core.models.procurement.mr_location import MRLocation
@@ -60,19 +59,19 @@ mr_schema = MRSchema()
 mrs_schema = MRSchema(many=True)
 
 
-class VendorSchema(ma.SQLAlchemyAutoSchema):
-    class Meta:
-        model = Vendor
-        load_instance = True
+# class VendorSchema(ma.SQLAlchemyAutoSchema):
+#     class Meta:
+#         model = Vendor
+#         load_instance = True
 
-    id = ma.auto_field()
-    code = ma.auto_field()
-    phone_number = ma.auto_field()
+#     id = ma.auto_field()
+#     code = ma.auto_field()
+#     phone_number = ma.auto_field()
 
 
-# import these for creating dump dbs
-vendor_schema = VendorSchema()
-vendors_schema = VendorSchema(many=True)
+# # import these for creating dump dbs
+# vendor_schema = VendorSchema()
+# vendors_schema = VendorSchema(many=True)
 
 
 class SkuSchema(ma.SQLAlchemyAutoSchema):

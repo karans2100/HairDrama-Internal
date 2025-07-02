@@ -18,7 +18,7 @@ from core.models.procurement.mr_reason import MRReason
 from core.models.procurement.mr_type import MRType
 from core.models.procurement.sku import Sku
 from core.models.procurement.sku_bifurcation import SkuBifurcation
-from core.models.procurement.vendor import Vendor
+from core.models.user.user import User
 from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
 from core.libs.mr_email import mrsendMail, po_approval_mail
 from core.models.user.user import User
@@ -95,7 +95,7 @@ def create(user_id, user_role):
 
     payment_terms = data["payment_terms"]
 
-    vendor_code_db = Vendor.get_by_code(vendor_code_fk)
+    vendor_code_db = User.get_by_name(vendor_code_fk)
     type_db = MRType.get_by_name(type_fk)
     department_db = MRDepartment.get_by_name(department_fk)
     reason_db = MRReason.get_by_name(reason_fk)
@@ -311,7 +311,7 @@ def edit(user_id, user_role):
     reason_fk = data["reason"]
     location_fk = data["location"]
 
-    vendor_code_db = Vendor.get_by_code(vendor_code_fk)
+    vendor_code_db = User.get_by_name(vendor_code_fk)
     type_db = MRType.get_by_name(type_fk)
     department_db = MRDepartment.get_by_name(department_fk)
     reason_db = MRReason.get_by_name(reason_fk)
@@ -492,7 +492,7 @@ def po_approve(user_id, user_role, mrid):
         db.session.execute(po_approve_query)
         db.session.commit()
         
-        po_approval_mail(mrid, mr_db.po_number, User.get_by_id(mr_db.owner).email, Vendor.get_by_id(mr_db.vendor_code).code)
+        po_approval_mail(mrid, mr_db.po_number, User.get_by_id(mr_db.owner).email, User.get_by_id(mr_db.vendor_code).name)
 
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
@@ -575,9 +575,9 @@ def po_upload(user_id, user_role, mrid):
 
     # Sending SMS to the Vendor
     mrdata = MR.get_by_id(mrid)
-    vendor_data = Vendor.get_by_id(mrdata.vendor_code)
+    vendor_data = User.get_by_id(mrdata.vendor_code)
     print(vendor_data.phone_number)
-    vendor_name = vendor_data.code
+    vendor_name = vendor_data.name
     vendor_phone_number = int(vendor_data.phone_number)
     po_release_sms(vendor_name, vendor_phone_number)
 
@@ -612,7 +612,7 @@ def delete(user_id, user_role):
 ###purchase-order###
 @mr_resources.route("/purchase-orders", methods=["GET"], strict_slashes=False)
 @check_jwt
-def list_all_purchase_orders(user_id, user_role, is_vendor):
+def list_all_purchase_orders(user_id, user_role, is_vendor=False):
     """List all POs."""
     try:
         print("user: ", user_id)

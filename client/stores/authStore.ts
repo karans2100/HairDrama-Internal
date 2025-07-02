@@ -2,7 +2,6 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { UsersService } from "@/middleware"; // Ensure this path is correct
 import tokenService from "@/middleware/services/TokenService"; // Ensure this path is correct
-import { VendorService } from "@/middleware/services/procurement/VendorService";
 
 type User = {
   email?: string;
@@ -85,7 +84,7 @@ const useStore = create<AuthStore>()(
       sendOTP: async (phone: string) => {
         set({ loading: true, error: null });
         try {
-          await VendorService.postSendOTP(phone);
+          await UsersService.postSendOTP(phone);
           console.log("OTP sent successfully.");
           set({ loading: false });
         } catch (error: any) {
@@ -100,7 +99,7 @@ const useStore = create<AuthStore>()(
       verifyOTP: async (phone: string, otp: string) => {
         set({ loading: true, error: null });
         try {
-          const response = await VendorService.postOTPLogin(phone, otp);
+          const response = await UsersService.postOTPLogin(phone, otp);
           const token = response?.token;
 
           if (!token) {

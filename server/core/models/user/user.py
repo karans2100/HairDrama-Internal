@@ -6,13 +6,22 @@ from core.libs import helpers
 class User(db.Model):
     __tablename__ = "users"
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
-    email = db.Column(db.String(255), nullable=False, unique=True)
-    password = db.Column(db.String(500), nullable=False)
-    role = db.Column(db.Integer, db.ForeignKey(Role.id), nullable=False)  # use fk
+    email = db.Column(db.String(255), nullable=True, unique=True)
+    name = db.Column(db.String(500), nullable=True)
+    phone_number = db.Column(db.String(100), nullable=True)
+    password = db.Column(db.String(500), nullable=True)
+    is_vendor = db.Column(db.Boolean(), nullable=False)
+    role = db.Column(db.Integer, db.ForeignKey(Role.id), nullable=False)
     created_at = db.Column(
         db.DateTime(timezone=True),
         default=helpers.get_ist_now,
         nullable=False,
+    )
+    updated_at = db.Column(
+        db.DateTime(timezone=True),
+        default=helpers.get_ist_now,
+        onupdate=helpers.get_ist_now,
+        nullable=False
     )
 
     @classmethod
@@ -27,10 +36,26 @@ class User(db.Model):
     @classmethod
     def get_by_email(cls, email: str):
         return cls.query.filter(cls.email == email).first()
+    
+    @classmethod
+    def get_by_phone_number(cls, phone_number):
+        return cls.query.filter(cls.phone_number.contains(phone_number)).first()
+    
+    @classmethod
+    def get_by_name(cls, name):
+        return cls.query.filter(cls.name == name).first()
 
     @classmethod
     def get_by_role(cls, role: int):  # use role id as role is fk
         return cls.query.filter(cls.role == role).all()
+    
+    @classmethod
+    def get_all_vendors(cls):
+        return cls.query.filter(cls.is_vendor == True).all()
+    
+    @classmethod
+    def get_all_users(cls):
+        return cls.query.filter(cls.is_vendor == False).all()
 
     @classmethod
     def get_all(cls):

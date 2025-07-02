@@ -17,7 +17,6 @@ import { useRouter } from "next/navigation";
 import { Combobox } from "./ui/combobox";
 import { OptimizedCombobox } from "./ui/optimized-combobox";
 import { Eye } from "lucide-react";
-import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
 import { Plus, Minus } from "lucide-react";
@@ -32,6 +31,7 @@ import { useMemo, useState } from "react";
 import { FaSpinner } from "react-icons/fa";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryInfo } from "./ui/inventory-info";
+import { User } from "@/middleware/models/User";
 
 const mrFormSchema = z
   .object({
@@ -137,7 +137,7 @@ const mrFormSchema = z
   });
 
 interface AddMRProps {
-  allVendors: Array<Vendor>;
+  allVendors: Array<User>;
   allSkus: Array<Sku>;
   allTypes: Array<MRType>;
   allDepartments: Array<MRDepartment>;
@@ -316,8 +316,8 @@ export default function AddMRForm({
   const vendorOptions = useMemo(
     () =>
       allVendors.map((vendor: any) => ({
-        label: vendor.code,
-        value: vendor.code,
+        label: vendor.name,
+        value: vendor.name,
       })),
     [allVendors]
   );

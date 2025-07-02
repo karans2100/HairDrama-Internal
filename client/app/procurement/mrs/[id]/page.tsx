@@ -3,8 +3,6 @@
 import useStore from "@/stores/authStore";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { VendorService } from "@/middleware/services/procurement/VendorService";
-import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SkuService } from "@/middleware/services/procurement/SkuService";
 import { Sku } from "@/middleware/models/procurement/Sku";
@@ -29,6 +27,7 @@ import { ExtraChargesBifurcation } from "@/middleware/models/procurement/ExtraCh
 import { ExtraChargesBifurcationService } from "@/middleware/services/procurement/ExtraChargesBifurcationService";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
+import { User } from "@/middleware/models/User";
 
 export default function MRViewPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -37,7 +36,7 @@ export default function MRViewPage() {
   const pathname = usePathname();
 
   const [mrData, setMrData] = useState<any>();
-  const [allVendors, setAllVendors] = useState<Array<Vendor>>([]);
+  const [allVendors, setAllVendors] = useState<Array<User>>([]);
   const [allSkus, setAllSkus] = useState<Array<Sku>>([]);
   const [allTypes, setAllTypes] = useState<Array<MRType>>([]);
   const [allDepartments, setAllDepartments] = useState<Array<MRDepartment>>([]);
@@ -66,7 +65,7 @@ export default function MRViewPage() {
   const loadAllData = async () => {
     try {
       const mrRes = await MRService.getMR(mrid);
-      const vendorRes = await VendorService.getAllVendors();
+      const vendorRes = await UsersService.getAllVendors();
       const skuRes = await SkuService.getAllSkus();
       const typeRes = await MRTypeService.getAllMRTypes();
       const departmentRes = await MRDepartmentService.getAllMRDepartments();
@@ -80,7 +79,7 @@ export default function MRViewPage() {
       const inventoryRes = await InventoryService.getAllInventory();
 
       // Create lookup maps
-      const vendorMap = Object.fromEntries(vendorRes.map((v) => [v.id, v.code]));
+      const vendorMap = Object.fromEntries(vendorRes.map((v) => [v.id, v.name]));
       const typeMap = Object.fromEntries(typeRes.map((t) => [t.id, t.name]));
       const ownerMap = Object.fromEntries(
         ownerRes.map((u: { id: any; email: string }) => [

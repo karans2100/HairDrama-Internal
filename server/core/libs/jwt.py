@@ -5,8 +5,7 @@ from functools import wraps
 import jwt
 from core import app
 from core.libs.response import APIResponse
-from core.models import User
-from core.models.procurement import Vendor
+from core.models.user.user import User
 from flask import request
 
 
@@ -52,10 +51,11 @@ def check_jwt(f):
                 os.getenv("FLASK_SECRET_KEY"),
                 algorithms=["HS256"],
             )
+            print(data)
 
             # Check if it's a Vendor token
             if data["is_vendor"]:
-                user = Vendor.get_by_id(id=data["user_id"])
+                user = User.get_by_id(_id=data["user_id"])
                 role = data["role"]  # should be 'vendor'
                 app.logger.info("Valid Vendor Token")
                 return f(user.id, role, data["is_vendor"], *args, **kwargs)

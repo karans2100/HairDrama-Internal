@@ -10,5 +10,4 @@ from .mr_reason import MRReason
 from .mr_type import MRType
 from .sku import Sku
 from .sku_bifurcation import SkuBifurcation
-from .vendor import Vendor
 

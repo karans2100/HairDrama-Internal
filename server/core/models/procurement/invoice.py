@@ -3,7 +3,7 @@ import enum
 from core import db
 from core.libs import helpers
 from core.models.procurement.mr import MR
-from core.models.procurement.vendor import Vendor
+from core.models.user.user import User
 from core.models.user.user import User
 
 
@@ -20,14 +20,15 @@ class Invoice(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     mr_id = db.Column(db.Integer, db.ForeignKey(MR.id), nullable=False)
-    vendor_code = db.Column(db.Integer, db.ForeignKey(Vendor.id), nullable=False)
+    vendor_code = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     name = db.Column(db.String(20), nullable=False)
     image_id = db.Column(db.String(100), nullable=False)
 
     status = db.Column(db.Enum(StatusEnum), default=StatusEnum.pending, nullable=False)
 
+    created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     created_at = db.Column(db.DateTime(), default=helpers.get_ist_now, nullable=False)
-    # updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
+    updated_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     updated_at = db.Column(
         db.DateTime(),
         default=helpers.get_ist_now,

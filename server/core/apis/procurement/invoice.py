@@ -11,7 +11,7 @@ from core.libs.jwt import check_jwt
 from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
 from core.models.procurement.invoice import Invoice, StatusEnum
-from core.models.procurement.vendor import Vendor
+from core.models.user.user import User
 from flask import Blueprint, request, send_file
 from googleapiclient.http import MediaIoBaseDownload
 from werkzeug.utils import secure_filename
@@ -57,17 +57,18 @@ def get_invoice(user_id, user_role, is_vendor, invoice_id):
 def create(user_id, user_role, is_vendor, mr_id):
     mr_id = int(mr_id)
     files = request.files.getlist("files")
-    vendor = Vendor.get_by_id(user_id)
-    # updated_by = vendor.id if vendor else None
+    vendor = User.get_by_id(user_id)
+    updated_by = vendor.id if vendor else None
+    created_by = vendor.id
 
     app.logger.info(
         f"Received upload for MR ID: {mr_id}, Vendor: {vendor}, Files count: {len(files)}"
     )
 
     if vendor is None:
-        # if vendor is None or updated_by is None:
-        app.logger.error("Missing or invalid vendor details")
-        return APIResponse.respond({"error": "Missing or invalid vendor"}, 400)
+        if vendor is None or updated_by is None:
+            app.logger.error("Missing or invalid vendor details")
+            return APIResponse.respond({"error": "Missing or invalid vendor"}, 400)
 
     if not files or all(f.filename == "" for f in files):
         app.logger.warning("No valid files provided in upload")
@@ -125,7 +126,8 @@ def create(user_id, user_role, is_vendor, mr_id):
                 name="",
                 image_id=drive_file_id,
                 status=StatusEnum.pending,
-                # updated_by=updated_by,
+                created_by=created_by,
+                updated_by=updated_by,
                 created_at=helpers.get_ist_now(),
                 updated_at=helpers.get_ist_now(),
             )
@@ -171,7 +173,8 @@ def create(user_id, user_role, is_vendor, mr_id):
 @invoice_resources.route(
     "/purchase-order/<int:mr_id>/invoices/<int:invoice_id>/edit", methods=["PATCH"]
 )
-def edit_invoice_status(mr_id, invoice_id):
+@check_jwt
+def edit_invoice_status(user_id, user_role, is_vendor, mr_id, invoice_id):
     data = request.get_json()
     app.logger.info(f"Updating invoice {invoice_id} for MR {mr_id}")
 
@@ -198,6 +201,7 @@ def edit_invoice_status(mr_id, invoice_id):
         )
 
     invoice.status = StatusEnum[status_value]
+    invoice.updated_by = user_id
     db.session.commit()
 
     app.logger.info(f"Invoice {invoice_id} status updated to {status_value}")

@@ -15,7 +15,6 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useFieldArray } from "react-hook-form";
 import { useRouter } from "next/navigation";
 import { Combobox } from "./ui/combobox";
-import { Vendor } from "@/middleware/models/procurement/Vendor";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
 import { Plus, Minus, Pencil, Trash2, Eye } from "lucide-react";
@@ -33,6 +32,7 @@ import { InventoryInfo } from "./ui/inventory-info";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { useMemo, useState } from "react";
 import { POUploadDialog } from "./ui/po-upload";
+import { User } from "@/middleware/models/User";
 
 const mrFormSchema = z
   .object({
@@ -136,7 +136,7 @@ const mrFormSchema = z
   });
 
 interface EditMRProps {
-  allVendors: Array<Vendor>;
+  allVendors: Array<User>;
   allSkus: Array<Sku>;
   allTypes: Array<MRType>;
   allDepartments: Array<MRDepartment>;
@@ -532,8 +532,8 @@ export default function EditMRForm({
                   <FormLabel className="required">Vendor Code</FormLabel>
                   <Combobox
                     options={allVendors.map((vendor: any) => ({
-                      label: vendor.code,
-                      value: vendor.code,
+                      label: vendor.name,
+                      value: vendor.name,
                     }))}
                     value={field.value}
                     onChange={field.onChange}

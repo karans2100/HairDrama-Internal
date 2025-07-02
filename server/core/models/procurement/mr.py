@@ -4,7 +4,7 @@ from core.models.procurement.mr_department import MRDepartment
 from core.models.procurement.mr_location import MRLocation
 from core.models.procurement.mr_reason import MRReason
 from core.models.procurement.mr_type import MRType
-from core.models.procurement.vendor import Vendor
+from core.models.user.user import User
 from core.models.user.user import User
 
 
@@ -15,7 +15,7 @@ class MR(db.Model):
     owner = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     date = db.Column(db.Date(), default=helpers.get_today_date, nullable=False)
     details = db.Column(db.String(500), nullable=False)
-    vendor_code = db.Column(db.Integer, db.ForeignKey(Vendor.id), nullable=False)
+    vendor_code = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     purchase_state = db.Column(db.String(100), nullable=False)
     total_amount = db.Column(db.Float, nullable=False)
     po_due_date = db.Column(db.Date(), nullable=False)
@@ -237,8 +237,8 @@ class MR(db.Model):
     def get_released_mrs_by_vendor_code(cls, vendor_code):
         """Retrieves all MRs which are released — approved and PO uploaded — by Vendor Code."""
         return cls.query.filter(
-            cls.po_approved_date.isnot(None),
-            # cls.po_drive_id.isnot(None),
+            # cls.po_approved_date.isnot(None),
+            cls.po_drive_id.isnot(None),
             cls.vendor_code == vendor_code,
         ).all()
 

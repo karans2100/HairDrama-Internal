@@ -5,6 +5,7 @@
 import type { CancelablePromise } from "../core/CancelablePromise";
 import { OpenAPI } from "../core/OpenAPI";
 import { request as __request } from "../core/request";
+import { User } from "../models/User";
 export class UsersService {
   /**
    * List all users.
@@ -128,4 +129,61 @@ export class UsersService {
       },
     });
   }
+
+  // Vendor Services
+
+  // List all Vendors
+    public static getAllVendors(): CancelablePromise<Array<User>> {
+      return __request(OpenAPI, {
+        method: "GET",
+        url: "/user/vendor/list",
+        errors: {
+          500: "Internal Server Error",
+          204: "No Vendors Found",
+        },
+      });
+    }
+  
+    // Get a vendor from its id
+    public static getVendor(id: number): CancelablePromise<User> {
+      return __request(OpenAPI, {
+        method: "GET",
+        url: `/user/vendor/${id}`,
+        errors: {
+          500: "Internal Server Error",
+          204: `Vendor with ID ${id} not found in Database`,
+        },
+      });
+    }
+    
+    public static postOTPLogin(phone: string, otp: string): CancelablePromise<any> {
+      return __request(OpenAPI, {
+        method: "POST",
+        url: "/user/vendor/verify-otp",
+        body: {
+          phone: phone,
+          otp: otp,
+        },
+        errors: {
+          400: `Phone and OTP are required.`,
+          401: `Invalid OTP.`,
+          500: `Internal server error.`,
+        },
+      });
+    }
+  
+    public static postSendOTP(phone: string): CancelablePromise<any> {
+      return __request(OpenAPI, {
+        method: "POST",
+        url: "/user/vendor/send-otp",
+        body: {
+          phone: phone,
+        },
+        errors: {
+          400: `Phone is required.`,
+          401: `Invalid OTP.`,
+          500: `Internal server error.`,
+        },
+      });
+    }
 }
