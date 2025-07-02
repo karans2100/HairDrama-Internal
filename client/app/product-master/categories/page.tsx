@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Footer } from "@/components/footer";
 import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import { toast } from "sonner";
@@ -344,7 +343,6 @@ export default function CategoriesPage() {
           </div>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

@@ -6,8 +6,6 @@ import useSearchStore from "@/stores/searchStore";
 import { MRService } from "@/middleware/services/procurement/MRService";
 import useStore from "@/stores/authStore";
 import { useRouter } from "next/navigation";
-import { Vendor } from "@/middleware/models/procurement/Vendor";
-import { VendorService } from "@/middleware/services/procurement/VendorService";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRTypeService } from "@/middleware/services/procurement/MRTypeService";
 import { UsersService } from "@/middleware";
@@ -21,10 +19,12 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Footer } from "@/components/footer";
 import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
 import { Button } from "@/components/ui/button";
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
+import { InventoryService } from "@/middleware/services/procurement/InventoryService";
+import { toast } from "sonner";
+import { User } from "@/middleware/models/User";
 
 export default function MRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
@@ -34,7 +34,7 @@ export default function MRsPage() {
   const [showAll, setShowAll] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [allMRs, setAllMRs] = useState<Array<any>>([]);
-  const [allVendors, setAllVendors] = useState<Array<Vendor>>([]);
+  const [allVendors, setAllVendors] = useState<Array<User>>([]);
   const [allTypes, setAllTypes] = useState<Array<MRType>>([]);
   const [allOwners, setAllOwners] = useState<Array<any>>([]);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
@@ -49,13 +49,13 @@ export default function MRsPage() {
       const mrFetch = showAll ? MRService.getAllMRs() : MRService.getNewMRs();
       const [mrRes, vendorRes, typeRes, ownerRes] = await Promise.all([
         mrFetch,
-        VendorService.getAllVendors(),
+        UsersService.getAllVendors(),
         MRTypeService.getAllMRTypes(),
         UsersService.getAllUser(),
       ]);
 
       // Create lookup maps
-      const vendorMap = Object.fromEntries(vendorRes.map((v) => [v.id, v.code]));
+      const vendorMap = Object.fromEntries(vendorRes.map((v) => [v.id, v.name]));
       const typeMap = Object.fromEntries(typeRes.map((t) => [t.id, t.name]));
       const ownerMap = Object.fromEntries(
         ownerRes.map((u: { id: any; email: string }) => [
@@ -107,8 +107,20 @@ export default function MRsPage() {
   }, [allMRs, searchTerm]);
 
   // Function to implement on file upload Inventory
-  const handleFileUpload = () => {
-    console.log("File uploaded!");
+  const handleFileUpload = async (file: File) => {
+    try {
+      const res = await InventoryService.postBulkInventory(file);
+      toast.success("File uploaded successfully!");
+    } catch (err: any) {
+      console.error("Inventory Uploading Error: ", err);
+      if (err.status == 422) {
+        toast.error("Wrong File Structure");
+      } else if (err.status == 400) {
+        toast.error("Unsupported File Format");
+      } else {
+        toast.error(err.message);
+      }
+    }
   };
 
   const rows = Array.from({ length: 9 });
@@ -183,8 +195,6 @@ export default function MRsPage() {
         <TabsContent value={showAll ? "all" : "new"} className="mt-0">
           {/* MR Table */}
           <MRTable data={filteredMRs} />
-          {/* Footer */}
-          <Footer />
         </TabsContent>
       </Tabs>
     </>

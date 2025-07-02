@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Footer } from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import { DeleteConfirmationDialog } from "@/components/ui/confirm-delete";
 import {
@@ -223,7 +222,6 @@ export default function SizesPage() {
           </div>
         )}
       </main>
-      <Footer />
     </div>
   );
 }

@@ -6,4 +6,5 @@ export type SkuBifurcation = {
   rate: number;
   qty: number;
   tax: number;
+  comparative_statement: string;
 };

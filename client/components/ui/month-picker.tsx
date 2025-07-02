@@ -43,7 +43,7 @@ const MonthPicker: React.FC<MonthPickerProps> = ({
   ];
 
   const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: 3 }, (_, i) => currentYear - 1 + i);
+  const years = Array.from({ length: 2 }, (_, i) => currentYear + i);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -184,4 +184,4 @@ const MonthPicker: React.FC<MonthPickerProps> = ({
   );
 };
 
-export default MonthPicker;
+export { MonthPicker };

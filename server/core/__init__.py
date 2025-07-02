@@ -1,6 +1,7 @@
 import os
 import urllib
 
+import redis
 from dotenv import load_dotenv
 from flask import Flask
 from flask_bcrypt import Bcrypt
@@ -22,6 +23,8 @@ app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False  # Suppress warning
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024 * 1024  # 16MB
 
 db_variant = os.getenv("DB_VARIANT").lower()
+
+IS_DEV = os.getenv("FLASK_ENV") == "development"
 
 if db_variant == "mssql":
     # MSSQL config
@@ -56,6 +59,7 @@ else:
 CORS(app)
 ma = Marshmallow(app)
 bcrypt = Bcrypt(app)
+redis = redis.Redis.from_url(os.getenv("REDIS_URL"))
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 

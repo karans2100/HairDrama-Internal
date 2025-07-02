@@ -1,18 +1,32 @@
-from core.apis.user.user import user_resources
-from core.apis.user.role import user_role_resources
-from core.apis.product.hsn import hsn_resources
-from core.apis.product.product import product_resources
-from core.apis.product.size import product_size_resources
+from core.apis.procurement.amount_bifurcation import \
+    amount_bifurcation_resources
+from core.apis.procurement.extra_charges_bifurcation import \
+    extra_charges_bifurcation_resources
+from core.apis.procurement.invoice import invoice_resources
+from core.apis.procurement.mr import mr_resources
+from core.apis.procurement.mr_department import mr_department_resources
+from core.apis.procurement.mr_location import mr_location_resources
+from core.apis.procurement.mr_reason import mr_reason_resources
+from core.apis.procurement.mr_type import mr_type_resources
+from core.apis.procurement.sku import sku_resources
+from core.apis.procurement.sku_bifurcation import sku_bifurcation_resources
+from core.apis.product.barcode import product_barcode_resources
 from core.apis.product.brand import product_brand_resources
 from core.apis.product.category.category import product_category_resources
-from core.apis.product.category.sub_category import product_sub_category_resources
-from core.apis.product.image import product_image_resources
-from core.apis.product.fabric import product_fabric_resources
+from core.apis.product.category.sub_category import \
+    product_sub_category_resources
 from core.apis.product.classification import product_classification_resources
+from core.apis.product.fabric import product_fabric_resources
+from core.apis.product.hsn import hsn_resources
+from core.apis.product.image import product_image_resources
+from core.apis.product.product import product_resources
+from core.apis.product.size import product_size_resources
 from core.apis.product.tag import product_tag_resources
+from core.apis.user.role import user_role_resources
+from core.apis.user.user import user_resources
+
 from core.apis.product.barcode import product_barcode_resources
 from core.apis.procurement.mr import mr_resources
-from core.apis.procurement.vendor import vendor_resources
 from core.apis.procurement.sku import sku_resources
 from core.apis.procurement.mr_type import mr_type_resources
 from core.apis.procurement.mr_reason import mr_reason_resources
@@ -21,6 +35,7 @@ from core.apis.procurement.mr_department import mr_department_resources
 from core.apis.procurement.sku_bifurcation import sku_bifurcation_resources
 from core.apis.procurement.amount_bifurcation import amount_bifurcation_resources
 from core.apis.procurement.extra_charges_bifurcation import extra_charges_bifurcation_resources
+from core.apis.procurement.inventory import inventory_resources
 
 ALL_API_ROUTES = [
     (user_resources, "/user"),
@@ -37,7 +52,6 @@ ALL_API_ROUTES = [
     (product_classification_resources, "/product/classification"),
     (product_barcode_resources, "/product/barcode"),
     (mr_resources, "/procurement/mr"),
-    (vendor_resources, "/procurement/vendor"),
     (sku_resources, "/procurement/sku"),
     (mr_type_resources, "/procurement/mr-type"),
     (mr_reason_resources, "/procurement/mr-reason"),
@@ -46,4 +60,6 @@ ALL_API_ROUTES = [
     (sku_bifurcation_resources, "/procurement/sku-bifurcation"),
     (amount_bifurcation_resources, "/procurement/amount-bifurcation"),
     (extra_charges_bifurcation_resources, "/procurement/extra-charges-bifurcation"),
+    (invoice_resources, "/procurement/invoice"),
+    (inventory_resources, "/procurement/inventory"),
 ]

@@ -1,30 +1,33 @@
-import jwt
-from functools import wraps
-from flask import request
-from core.models import User
-from core.libs.response import APIResponse
-from datetime import datetime, timedelta
-from core import app
 import os
+from datetime import datetime, timedelta
+from functools import wraps
+
+import jwt
+from core import app
+from core.libs.response import APIResponse
+from core.models.user.user import User
+from flask import request
 
 
-def create_jwt(user_id: int, role: int):
+def create_jwt(user_id: int, role: int, is_vendor=False):
     """Creates a JWT token."""
+    payload = {
+        "user_id": user_id,
+        "is_vendor": is_vendor,
+        "role": role,
+        "exp": (datetime.utcnow() + timedelta(hours=10)),  # Much shorter expiration.
+    }
+
+    print(payload)
     return jwt.encode(
-        payload={
-            "user_id": user_id,
-            "role": role,
-            "exp": (
-                datetime.utcnow() + timedelta(hours=10)
-            ),  # Much shorter expiration.
-        },
+        payload=payload,
         key=os.getenv("FLASK_SECRET_KEY"),
         algorithm="HS256",
     )
 
 
 def check_jwt(f):
-    """Decorator to check token validity."""
+    """Decorator to check token validity for both User and Vendor."""
 
     @wraps(f)
     def decorated(*args, **kwargs):
@@ -48,17 +51,29 @@ def check_jwt(f):
                 os.getenv("FLASK_SECRET_KEY"),
                 algorithms=["HS256"],
             )
-            user = User.get_by_id(_id=data["user_id"]).id
+            print(data)
+
+            # Check if it's a Vendor token
+            if data["is_vendor"]:
+                user = User.get_by_id(_id=data["user_id"])
+                role = data["role"]  # should be 'vendor'
+                app.logger.info("Valid Vendor Token")
+                return f(user.id, role, data["is_vendor"], *args, **kwargs)
+
+            # Otherwise, assume it's a User token
+            user = User.get_by_id(_id=data["user_id"])
+            if not user:
+                app.logger.info("User not found in DB")
+                return APIResponse.respond({"message": "User not found"}, 404)
+
             role = data["role"]
-            app.logger.info("valid Token")
-            return f(user, role, *args, **kwargs)
+            app.logger.info("Valid User Token")
+            return f(user.id, role, *args, **kwargs)
 
         except jwt.ExpiredSignatureError:
             return APIResponse.respond({"message": "Token has expired"}, 401)
         except jwt.InvalidTokenError:
             return APIResponse.respond({"message": "Invalid token"}, 401)
-        except jwt.DecodeError:
-            return APIResponse.respond({"message": "Invalid token encoding"}, 401)
         except Exception as e:
             app.logger.exception(f"JWT Error: {e}")
             return APIResponse.respond({"message": "Token verification failed"}, 401)

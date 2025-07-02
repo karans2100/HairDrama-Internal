@@ -1,6 +1,14 @@
 from core import ma
+from core.models.procurement.amount_bifurcation import AmountBifurcation
+from core.models.procurement.budget import Budget
+from core.models.procurement.extra_charges_bifurcation import \
+    ExtraChargesBifurcation
+from core.models.procurement.invoice import Invoice
 from core.models.procurement.mr import MR
-from core.models.procurement.vendor import Vendor
+from core.models.procurement.mr_department import MRDepartment
+from core.models.procurement.mr_location import MRLocation
+from core.models.procurement.mr_reason import MRReason
+from core.models.procurement.mr_type import MRType
 from core.models.procurement.sku import Sku
 from core.models.procurement.sku_bifurcation import SkuBifurcation
 from core.models.procurement.mr_type import MRType
@@ -10,12 +18,13 @@ from core.models.procurement.mr_department import MRDepartment
 from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
 from core.models.procurement.budget import Budget
 from core.models.procurement.amount_bifurcation import AmountBifurcation
+from core.models.procurement.inventory import Inventory
 
 class MRSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = MR
         load_instance = True
-    
+
     id = ma.auto_field()
     owner = ma.auto_field()
     date = ma.auto_field()
@@ -44,139 +53,212 @@ class MRSchema(ma.SQLAlchemyAutoSchema):
     purchase_booking_ref_date = ma.auto_field()
     snooze_date = ma.auto_field()
 
+
 # import these for creating dump dbs
 mr_schema = MRSchema()
 mrs_schema = MRSchema(many=True)
 
-class VendorSchema(ma.SQLAlchemyAutoSchema):
-    class Meta:
-        model = Vendor
-        load_instance=True
-    
-    id = ma.auto_field()
-    code = ma.auto_field()
-    phone_number = ma.auto_field()
 
-# import these for creating dump dbs
-vendor_schema = VendorSchema()
-vendors_schema = VendorSchema(many=True)
+# class VendorSchema(ma.SQLAlchemyAutoSchema):
+#     class Meta:
+#         model = Vendor
+#         load_instance = True
+
+#     id = ma.auto_field()
+#     code = ma.auto_field()
+#     phone_number = ma.auto_field()
+
+
+# # import these for creating dump dbs
+# vendor_schema = VendorSchema()
+# vendors_schema = VendorSchema(many=True)
+
 
 class SkuSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = Sku
         load_instance = True
-    
+
     id = ma.auto_field()
     code = ma.auto_field()
     uom = ma.auto_field()
+
 
 # import these for creating dump dbs
 sku_schema = SkuSchema()
 skus_schema = SkuSchema(many=True)
 
+
 class SkuBifurcationSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = SkuBifurcation
         load_instance = True
-    
+
     id = ma.auto_field()
     mrid = ma.auto_field()
     skuid = ma.auto_field()
     rate = ma.auto_field()
     qty = ma.auto_field()
     tax = ma.auto_field()
+    comparative_statement = ma.auto_field()
+
 
 # import these for creating dump dbs
 sku_bifurcation_schema = SkuBifurcationSchema()
 sku_bifurcations_schema = SkuBifurcationSchema(many=True)
 
+
 class MRTypeSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = MRType
         load_instance = True
-    
+
     id = ma.auto_field()
     name = ma.auto_field()
+
 
 # import these for creating dump dbs
 mr_type_schema = MRTypeSchema()
 mr_types_schema = MRTypeSchema(many=True)
 
+
 class MRReasonSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = MRReason
         load_instance = True
-    
+
     id = ma.auto_field()
     name = ma.auto_field()
+
 
 # import these for creating dump dbs
 mr_reason_schema = MRReasonSchema()
 mr_reasons_schema = MRReasonSchema(many=True)
 
+
 class MRLocationSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
-        model = MRLocation 
+        model = MRLocation
         load_instance = True
-    
+
     id = ma.auto_field()
     name = ma.auto_field()
+
 
 # import these for creating dump dbs
 mr_location_schema = MRLocationSchema()
 mr_locations_schema = MRLocationSchema(many=True)
 
+
 class MRDepartmentSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
-        model = MRDepartment 
+        model = MRDepartment
         load_instance = True
-    
+
     id = ma.auto_field()
     name = ma.auto_field()
+
 
 # import these for creating dump dbs
 mr_department_schema = MRDepartmentSchema()
 mr_departments_schema = MRDepartmentSchema(many=True)
 
+
 class ExtraChargesBifurcationSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
-        model = ExtraChargesBifurcation 
+        model = ExtraChargesBifurcation
         load_instance = True
-    
+
     id = ma.auto_field()
     mrid = ma.auto_field()
     amount = ma.auto_field()
     tax = ma.auto_field()
     remarks = ma.auto_field()
 
+
 # import these for creating dump dbs
 extra_charges_bifurcation_schema = ExtraChargesBifurcationSchema()
 extra_charges_bifurcations_schema = ExtraChargesBifurcationSchema(many=True)
 
+
 class BudgetSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
-        model = Budget 
+        model = Budget
         load_instance = True
-    
+
     id = ma.auto_field()
     month = ma.auto_field()
     mr_type = ma.auto_field()
     amount = ma.auto_field()
 
+
 # import these for creating dump dbs
 budget_schema = BudgetSchema()
 budgets_schema = BudgetSchema(many=True)
 
+
 class AmountBifurcationSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
-        model = AmountBifurcation 
+        model = AmountBifurcation
         load_instance = True
-    
+
     id = ma.auto_field()
     mrid = ma.auto_field()
     amount = ma.auto_field()
     month = ma.auto_field()
 
+
 # import these for creating dump dbs
 amount_bifurcation_schema = AmountBifurcationSchema()
 amount_bifurcations_schema = AmountBifurcationSchema(many=True)
+
+class InvoiceSchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = Invoice
+        load_instance = True
+
+    id = ma.auto_field()
+    mr_id = ma.auto_field()
+    vendor_code = ma.auto_field()
+    name = ma.auto_field()
+    image_id = ma.auto_field()
+    status = ma.auto_field()
+
+
+# import these for creating dump dbs
+invoice_schema = InvoiceSchema()
+invoices_schema = InvoiceSchema(many=True)
+
+class InventorySchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = Inventory
+        load_instance = True
+    
+    id = ma.auto_field()
+    sku = ma.auto_field()
+    total_quantity = ma.auto_field()
+
+    quantity_30_days = ma.auto_field()
+    value_30_days = ma.auto_field()
+
+    quantity_30_60_days = ma.auto_field()
+    value_30_60_days = ma.auto_field()
+
+    quantity_60_90_days = ma.auto_field()
+    value_60_90_days = ma.auto_field()
+
+    quantity_90_180_days = ma.auto_field()
+    value_90_180_days = ma.auto_field()
+
+    quantity_180_365_days = ma.auto_field()
+    value_180_365_days = ma.auto_field()
+
+    quantity_365_days = ma.auto_field()
+    value_365_days = ma.auto_field()
+
+    quantity_negative_stock = ma.auto_field()
+
+# import these for creating dump dbs
+inventory_schema = InventorySchema()
+inventorys_schema = InventorySchema(many=True)
+
