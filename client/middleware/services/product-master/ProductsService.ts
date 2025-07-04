@@ -106,7 +106,7 @@ export class ProductsService {
     /**
      * The length dimension of the product.
      */
-    length_dimesnion?: number;
+    length_dimension?: number;
     /**
      * The material of the product.
      */
@@ -235,7 +235,7 @@ export class ProductsService {
     /**
      * The length dimension of the product.
      */
-    length_dimesnion?: number;
+    length_dimension?: number;
     /**
      * The material of the product.
      */

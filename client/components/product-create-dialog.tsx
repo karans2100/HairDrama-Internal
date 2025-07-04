@@ -1,4 +1,4 @@
-import { ChangeEvent, FC } from "react";
+import { ChangeEvent, FC, useState } from "react";
 import {
   Dialog,
   DialogTrigger,
@@ -15,6 +15,14 @@ import { MultiSelect } from "@/components/ui/multi-select";
 import { MultiSelectTag } from "@/components/ui/tags";
 import { Combobox } from "@/components/ui/combobox";
 
+// import {
+//   Carousel,
+//   CarouselContent,
+//   CarouselItem,
+//   CarouselNext,
+//   CarouselPrevious,
+// } from "@/components/ui/carousel";
+
 import { ProductFabric } from "@/middleware/models/product-master/ProductFabric";
 import { ProductCategory } from "@/middleware/models/product-master/ProductCategory";
 import { ProductSubCategory } from "@/middleware/models/product-master/ProductSubCategory";
@@ -22,8 +30,24 @@ import { ProductSize } from "@/middleware/models/product-master/ProductSize";
 import { ProductBrand } from "@/middleware/models/product-master/ProductBrand";
 import { HsnCode } from "@/middleware/models/product-master/HsnCode";
 import { ProductClassification } from "@/middleware/models/product-master/ProductClassification";
+import { ProductTag } from "@/middleware/models/product-master/ProductTag"; // Import ProductTag
+import { ImagePlus } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
+import { formatMonthCaption } from "react-day-picker";
 
-type Option = { value: string; label: string };
+// Define the type for the form field configuration
+interface FormFieldConfig {
+  name: string;
+  label: string;
+  type: string;
+  initialValue: any;
+}
 
 interface ProductFormState {
   [key: string]: any;
@@ -41,13 +65,13 @@ interface ProductFormDialogProps {
   open: boolean;
   setOpen: (open: boolean) => void;
   formState: ProductFormState;
-  handleFormChange: (key: string, value: any) => void;
+  handleFormChange: (key: any, value: any) => void;
   handleImageChange: (e: ChangeEvent<HTMLInputElement>) => void;
   handleSave: () => void;
   imagePreviews: string[];
 
-  tags: Option[];
-  setTags: (tags: Option[]) => void;
+  tags: ProductTag[]; // Changed to ProductTag[]
+  setTags: (tags: ProductTag[]) => void;
   fabrics: ProductFabric[];
   setFabrics: (fabrics: ProductFabric[]) => void;
   categories: ProductCategory[];
@@ -57,14 +81,11 @@ interface ProductFormDialogProps {
   hsnCodes: HsnCode[];
   classification: ProductClassification[];
 
-  fields: {
-    other: string[];
-    numeric: string[];
-    textbox: string[];
-  };
+  fields: FormFieldConfig[]; // Now accepts the array of field configs
 }
 
-const REQUIRED_FIELDS = ["name", "sku", "mrp", "cop"];
+// Define required fields for rendering 'required' label
+const REQUIRED_FIELDS_NAMES = ["sku", "name", "mrp", "cop"];
 
 export const ProductFormDialog: FC<ProductFormDialogProps> = ({
   open,
@@ -73,6 +94,8 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
   handleFormChange,
   handleImageChange,
   handleSave,
+  imagePreviews,
+  tags,
   fabrics,
   categories,
   subCategories,
@@ -80,9 +103,42 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
   sizes,
   hsnCodes,
   classification,
-  fields,
+  fields, // The array of field configurations
 }) => {
   const role = useStore((state) => state.user?.role);
+
+  // Status
+  const statusOptions = [
+    { id: "active", name: "Active" },
+    { id: "inactive", name: "Inactive" },
+    { id: "discontinued", name: "Discontinued" },
+  ];
+  const typeOptions = [
+    { id: "finished_goods", name: "Finished Goods" },
+    { id: "raw_material", name: "Raw Material" },
+    { id: "packaging", name: "Packaging" },
+  ];
+
+  // Filter out dropdown, multi-select, and textarea fields for dynamic input rendering
+  const textAndNumberFields = fields.filter(
+    (field) =>
+      ![
+        "brand",
+        "category",
+        "sub_category",
+        "size",
+        "hsn",
+        "classification",
+        "fabricIds",
+        "tagIds",
+        "description",
+        "remark",
+      ].includes(field.name)
+  );
+
+  const textareaFields = fields.filter((field) =>
+    ["description", "remark"].includes(field.name)
+  );
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -99,114 +155,138 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
 
         <div className="overflow-y-auto max-h-[calc(90vh-8rem)] md:max-h-[70vh]">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Left Panel */}
+            {/* Left Panel: Text, Number, and Textarea Fields */}
             <div className="col-span-1 md:col-span-2 px-4 md:px-6 py-4 space-y-4">
-              {/* Top two-column layout for required fields */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* Left column: SKU, MRP */}
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="sku" className="required">
-                      SKU
-                    </Label>
-                    <Input
-                      id="sku"
-                      type="text"
-                      value={formState["sku"] ?? ""}
-                      onChange={(e) => handleFormChange("sku", e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="mrp" className="required">
-                      MRP
-                    </Label>
-                    <Input
-                      id="mrp"
-                      type="number"
-                      value={formState["mrp"] ?? ""}
-                      onChange={(e) => handleFormChange("mrp", e.target.value)}
-                    />
-                  </div>
-                </div>
+                {/* Render text and number fields */}
+                {/* Required fields first */}
+                {fields
+                  .filter((field) => REQUIRED_FIELDS_NAMES.includes(field.name))
+                  .map((fieldConfig) => (
+                    <div className="space-y-2" key={fieldConfig.name}>
+                      <Label htmlFor={fieldConfig.name} className="required">
+                        {fieldConfig.label}
+                      </Label>
+                      <Input
+                        id={fieldConfig.name}
+                        type={fieldConfig.type === "number" ? "number" : "text"}
+                        value={formState[fieldConfig.name] ?? ""}
+                        onChange={(e) =>
+                          handleFormChange(fieldConfig.name, e.target.value)
+                        }
+                      />
+                    </div>
+                  ))}
 
-                {/* Middle column: Name, COP */}
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name" className="required">
-                      Name
-                    </Label>
-                    <Input
-                      id="name"
-                      type="text"
-                      value={formState["name"] ?? ""}
-                      onChange={(e) => handleFormChange("name", e.target.value)}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="cop" className="required">
-                      COP
-                    </Label>
-                    <Input
-                      id="cop"
-                      type="number"
-                      value={formState["cop"] ?? ""}
-                      onChange={(e) => handleFormChange("cop", e.target.value)}
-                    />
-                  </div>
-                </div>
+                {/* Optional fields next */}
+                {fields
+                  .filter(
+                    (field) =>
+                      ![
+                        "sku",
+                        "name",
+                        "mrp",
+                        "cop",
+                        "brand",
+                        "category",
+                        "sub_category",
+                        "size",
+                        "hsn",
+                        "classification",
+                        "type",
+                        "status",
+                        "fabricIds",
+                        "tagIds",
+                        "description",
+                        "remark",
+                      ].includes(field.name)
+                  )
+                  .map((fieldConfig) => (
+                    <div className="space-y-2" key={fieldConfig.name}>
+                      <Label htmlFor={fieldConfig.name}>{fieldConfig.label}</Label>
+                      <Input
+                        id={fieldConfig.name}
+                        type={fieldConfig.type === "number" ? "number" : "text"}
+                        value={formState[fieldConfig.name] ?? ""}
+                        onChange={(e) =>
+                          handleFormChange(fieldConfig.name, e.target.value)
+                        }
+                      />
+                    </div>
+                  ))}
               </div>
 
-              {/* Other dynamic fields from config */}
-              {["other", "numeric", "textbox"].map((group) =>
-                fields[group as keyof typeof fields]?.length ? (
-                  <div
-                    className="grid grid-cols-1 sm:grid-cols-2 gap-4"
-                    key={group}
-                  >
-                    {fields[group as keyof typeof fields]
-                      .filter(
-                        (field) => !["sku", "mrp", "name", "cop"].includes(field)
-                      )
-                      .map((field) => (
-                        <div className="space-y-2" key={field}>
-                          <Label
-                            htmlFor={field}
-                            className={
-                              ["sku", "mrp", "name", "cop"].includes(field)
-                                ? "required"
-                                : ""
-                            }
-                          >
-                            {field
-                              .replace(/_/g, " ")
-                              .replace(/\b\w/g, (l) => l.toUpperCase())}
-                          </Label>
-                          {group === "textbox" ? (
-                            <Textarea
-                              id={field}
-                              value={formState[field] ?? ""}
-                              onChange={(e) =>
-                                handleFormChange(field, e.target.value)
-                              }
-                            />
-                          ) : (
-                            <Input
-                              id={field}
-                              type={group === "numeric" ? "number" : "text"}
-                              value={formState[field] ?? ""}
-                              onChange={(e) =>
-                                handleFormChange(field, e.target.value)
-                              }
-                            />
-                          )}
-                        </div>
-                      ))}
-                  </div>
-                ) : null
+              {/* Render textarea fields */}
+              {textareaFields.length > 0 && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {textareaFields.map((fieldConfig) => (
+                    <div className="space-y-2" key={fieldConfig.name}>
+                      <Label htmlFor={fieldConfig.name}>{fieldConfig.label}</Label>
+                      <Textarea
+                        id={fieldConfig.name}
+                        value={formState[fieldConfig.name] ?? ""}
+                        onChange={(e) =>
+                          handleFormChange(fieldConfig.name, e.target.value)
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
+
             {/* Right Panel */}
             <div className="col-span-1 px-4 md:px-6 py-4 md:border-l space-y-4">
+              {/* Image Preview Carousel */}
+              {/* <div className="space-y-4">
+                {imagePreviews.length > 0 ? (
+                  <div className="relative w-full">
+                    <Carousel>
+                      <CarouselContent>
+                        {imagePreviews.map((preview, index) => (
+                          <CarouselItem key={index}>
+                            <div className="h-40 rounded-xl flex items-center justify-center">
+                              <img
+                                src={preview}
+                                alt={`Preview ${index + 1}`}
+                                className="object-contain h-full w-full rounded-xl"
+                              />
+                            </div>
+                          </CarouselItem>
+                        ))}
+                      </CarouselContent>
+                      {imagePreviews.length > 1 && (
+                        <>
+                          <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2" />
+                          <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2" />
+                        </>
+                      )}
+                    </Carousel>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center h-48 bg-muted rounded-md">
+                    <p className="text-muted-foreground">No images available</p>
+                  </div>
+                )}
+                <div className="pt-2">
+                  <input
+                    type="file"
+                    id="imageInput"
+                    multiple
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="hidden"
+                  />
+                  <label htmlFor="imageInput">
+                    <Button className="w-full" type="button">
+                      <div className="flex items-center gap-2">
+                        <ImagePlus size={16} />
+                        <span>Upload Images</span>
+                      </div>
+                    </Button>
+                  </label>
+                </div>
+              </div> */}
               {/* Tags */}
               <div className="space-y-2">
                 <Label>Tags</Label>
@@ -216,6 +296,10 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
                     handleFormChange("tagIds", selectedIds)
                   }
                   placeholder="Select tags..."
+                  options={tags.map((tag) => ({
+                    value: String(tag.id),
+                    label: tag.name ?? "",
+                  }))}
                 />
               </div>
 
@@ -269,6 +353,8 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
                   name: "classification",
                   options: classification,
                 },
+                { label: "Status", name: "status", options: statusOptions },
+                { label: "Type", name: "type", options: typeOptions },
               ].map(({ label, name, options }) => (
                 <div className="space-y-2" key={name}>
                   <Label>{label}</Label>

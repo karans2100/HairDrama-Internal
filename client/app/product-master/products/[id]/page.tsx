@@ -70,13 +70,17 @@ const productSchema = z.object({
   weight: z.number().nullable().optional(),
   height_dimension: z.number().nullable().optional(),
   width_dimension: z.number().nullable().optional(),
-  length_dimesnion: z.number().nullable().optional(),
+  length_dimension: z.number().nullable().optional(),
   image_url: z.string().nullable().optional(),
   calculated_mrp: z.number().nullable().optional(),
   landing_price: z.number().nullable().optional(),
   cogs: z.number().nullable().optional(),
   description: z.string().nullable().optional(),
   remark: z.string().nullable().optional(),
+  vendor_lead_time: z.number().nullable().optional(),
+  moq: z.number().nullable().optional(),
+  status: z.string().nullable().optional(),
+  type: z.string().nullable().optional(),
 });
 
 type ProductForm = z.infer<typeof productSchema>;
@@ -115,7 +119,7 @@ export default function ProductViewPage() {
     weight: 0,
     height_dimension: 0,
     width_dimension: 0,
-    length_dimesnion: 0,
+    length_dimension: 0,
     image_url: "",
     calculated_mrp: 0,
     cop: 0,
@@ -124,6 +128,10 @@ export default function ProductViewPage() {
     cogs: 0,
     description: "",
     remark: "",
+    vendor_lead_time: 0,
+    moq: 0,
+    status: "",
+    type: "",
   };
 
   const validationToken = useStore((state) => state.validationToken);
@@ -167,8 +175,22 @@ export default function ProductViewPage() {
     { name: "weight", label: "Weight", type: "number" },
     { name: "height_dimension", label: "Height", type: "number" },
     { name: "width_dimension", label: "Width", type: "number" },
-    { name: "length_dimesnion", label: "Length", type: "number" },
+    { name: "length_dimension", label: "Length", type: "number" },
     { name: "remark", label: "Remark", type: "text" },
+    { name: "vendor_lead_time", label: "Vendor lead time", type: "number" },
+    { name: "moq", label: "MOQ", type: "number" },
+  ];
+
+  // Status
+  const statusOptions = [
+    { id: "active", name: "Active" },
+    { id: "inactive", name: "Inactive" },
+    { id: "discontinued", name: "Discontinued" },
+  ];
+  const typeOptions = [
+    { id: "finished_goods", name: "Finished Goods" },
+    { id: "raw_material", name: "Raw Material" },
+    { id: "packaging", name: "Packaging" },
   ];
 
   const isUserValid = async () => {
@@ -196,6 +218,10 @@ export default function ProductViewPage() {
   const selectedClassification: any = classifications.find(
     (c: any) => c.id === product?.classification
   );
+  const selectedStatus: any = statusOptions.find(
+    (s: any) => s.id == product?.status
+  );
+  const selectedType: any = typeOptions.find((t: any) => t.id == product?.type);
 
   // as we have shopify urls and not local endpoints
   // const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
@@ -333,6 +359,8 @@ export default function ProductViewPage() {
         hsn: String(parsedForm.hsn),
         classification: String(parsedForm.classification),
         size: String(parsedForm.size),
+        status: String(parsedForm.status),
+        type: String(parsedForm.type),
       };
 
       // Send to backend
@@ -636,7 +664,7 @@ export default function ProductViewPage() {
                 )}
               </div>
               <div className="space-y-2">
-                <Label className="font-semibold">Tags:</Label>
+                <Label className="font-semibold">Collection:</Label>
                 {isEditing ? (
                   <MultiSelectTag
                     selectedIds={selectedTags}
@@ -644,13 +672,53 @@ export default function ProductViewPage() {
                       setSelectedTags(newIds);
                       handleChange("tagIds", newIds);
                     }}
-                    placeholder="Select tags..."
+                    placeholder="Select Collections..."
                   />
                 ) : (
                   <p className="text-muted-foreground">
                     {productTags.length > 0
                       ? productTags.map((t: any) => t.name).join(", ")
                       : "No tags selected"}
+                  </p>
+                )}
+              </div>
+
+              {/* Status */}
+              <div className="space-y-2">
+                <Label className="font-semibold">Status:</Label>
+                {isEditing ? (
+                  <Combobox
+                    options={statusOptions.map((status: any) => ({
+                      label: status.name,
+                      value: String(status.id),
+                    }))}
+                    value={formState.status ? String(formState.status) : undefined}
+                    onChange={(value) => handleChange("status", value)}
+                    placeholder="Select Status"
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {selectedStatus?.name ?? "N/A"}
+                  </p>
+                )}
+              </div>
+
+              {/* Type */}
+              <div className="space-y-2">
+                <Label className="font-semibold">Type:</Label>
+                {isEditing ? (
+                  <Combobox
+                    options={typeOptions.map((type: any) => ({
+                      label: type.name,
+                      value: String(type.id),
+                    }))}
+                    value={formState.type ? String(formState.type) : undefined}
+                    onChange={(value) => handleChange("type", value)}
+                    placeholder="Select type"
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {selectedType?.name ?? "N/A"}
                   </p>
                 )}
               </div>

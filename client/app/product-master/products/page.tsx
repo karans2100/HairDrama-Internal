@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { notFound, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
@@ -18,6 +18,7 @@ import {
   ProductsImageService,
   ProductClassificationsService,
   ProductFabricsService,
+  ProductTagsService,
 } from "@/middleware";
 
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
@@ -29,8 +30,9 @@ import { ProductClassification } from "@/middleware/models/product-master/Produc
 import { ProductCategory } from "@/middleware/models/product-master/ProductCategory";
 import { ProductFabric } from "@/middleware/models/product-master/ProductFabric";
 import { HsnCode } from "@/middleware/models/product-master/HsnCode";
+import { ProductTag } from "@/middleware/models/product-master/ProductTag";
 
-import { z } from "zod";
+import { nullable, z } from "zod";
 import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCardGrid } from "@/components/product-card-grid";
@@ -50,15 +52,15 @@ const ProductSchema = z.object({
   cop: z.number().min(0, "COP is required"),
 
   // Optional fields
-  fnsku: z.string().optional(),
+  fnsku: z.string().optional().nullable(),
   brand: z.number().nullable().optional(),
   category: z.number().nullable().optional(),
   sub_category: z.number().nullable().optional(),
-  barcode: z.string().optional(),
-  asin: z.string().optional(),
-  myntra_style_id: z.string().optional(),
-  nykaa_style_id: z.string().optional(),
-  nykaa_fashion_style_id: z.string().optional(),
+  barcode: z.string().nullable().optional(),
+  asin: z.string().nullable().optional(),
+  myntra_style_id: z.string().nullable().optional(),
+  nykaa_style_id: z.string().nullable().optional(),
+  nykaa_fashion_style_id: z.string().nullable().optional(),
   color: z.string().optional(),
   size: z.number().nullable().optional(),
   hsn: z.number().nullable().optional(),
@@ -70,14 +72,21 @@ const ProductSchema = z.object({
   weight: z.number().optional(),
   height_dimension: z.number().optional(),
   width_dimension: z.number().optional(),
-  length_dimesnion: z.number().optional(),
+  length_dimension: z.number().optional(),
+
   image_url: z.string().optional(),
   calculated_mrp: z.number().optional(),
   landing_price: z.number().optional(),
   cogs: z.number().optional(),
   description: z.string().optional(),
   remark: z.string().optional(),
+  vendor_lead_time: z.number().nullable().optional(),
+  moq: z.number().nullable().optional(),
+  status: z.string().nullable().optional(),
+  type: z.string().nullable().optional(),
 });
+
+type ProductForm = z.infer<typeof ProductSchema>; // Define ProductForm type
 
 export default function ProductsPage() {
   const router = useRouter();
@@ -90,7 +99,7 @@ export default function ProductsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"card" | "table">("table");
-  const { hasLoaded, setDropdowns, setHasLoaded } = useDropdownStore();
+  const { setDropdowns } = useDropdownStore(); // Destructure setDropdowns directly
 
   // Pagination state
   const [page, setPage] = useState<number>(1);
@@ -114,72 +123,161 @@ export default function ProductsPage() {
   // Show Print label Dialog Box
   const [showPrintLabelDialog, setShowPrintLabelDialog] = useState(false);
 
-  // For create product form
+  // For create product form - Using the dropdowns from the store
   const [categories, setCategories] = useState<ProductCategory[]>([]);
+  const [subCategories, setSubCategories] = useState<ProductSubCategory[]>([]);
   const [brands, setBrands] = useState<ProductBrand[]>([]);
   const [sizes, setSizes] = useState<ProductSize[]>([]);
   const [hsnCodes, setHsnCodes] = useState<HsnCode[]>([]);
   const [classification, setClassification] = useState<ProductClassification[]>([]);
-  const [subCategories, setSubCategories] = useState<ProductSubCategory[]>([]);
   const [fabrics, setFabrics] = useState<ProductFabric[]>([]);
-  const [tags, setTags] = useState<Array<{ value: string; label: string }>>([]);
-  const numericFields = [
-    "mrp",
-    "cop",
-    "weight",
-    "height_dimension",
-    "width_dimension",
-    "length_dimesnion",
-    "calculated_mrp",
-    "landing_price",
-    "cogs",
-  ];
-  const dropdownNumericFields = [
-    "brand",
-    "category",
-    "sub_category",
-    "size",
-    "hsn",
-    "classification",
-  ];
-  const otherFields = [
-    "barcode",
-    "color",
-    "material",
-    "name",
-    "sku",
-    "fnsku",
-    "unit_of_measure",
-    "asin",
-    "myntra_style_id",
-    "nykaa_style_id",
-    "nykaa_fashion_style_id",
-  ];
-  const textboxFields = ["description", "remark"];
+  const [tags, setTags] = useState<ProductTag[]>([]);
 
-  const initialState = Object.fromEntries(
-    otherFields.map((field) => [field, numericFields.includes(field) ? 0 : ""])
-  );
+  // Define form fields in a dictionary-like structure
+  const formFieldConfigs = [
+    { name: "sku", label: "SKU", type: "text", initialValue: "" },
+    { name: "fnsku", label: "FNSKU(amazon)", type: "text", initialValue: null },
+    { name: "name", label: "Name", type: "text", initialValue: "" },
+    { name: "description", label: "Description", type: "text", initialValue: "" },
+    { name: "barcode", label: "EAN(barcode)", type: "text", initialValue: null },
+    { name: "asin", label: "ASIN(Amazon)", type: "text", initialValue: null },
+    {
+      name: "myntra_style_id",
+      label: "Myntra Style Code",
+      type: "text",
+      initialValue: null,
+    },
+    {
+      name: "nykaa_style_id",
+      label: "Nykaa Style Code",
+      type: "text",
+      initialValue: null,
+    },
+    {
+      name: "nykaa_fashion_style_id",
+      label: "Nykaa Fashion Style Code",
+      type: "text",
+      initialValue: null,
+    },
+    { name: "color", label: "Color", type: "text", initialValue: "" },
+    {
+      name: "calculated_mrp",
+      label: "Calculated MRP",
+      type: "number",
+      initialValue: 0,
+    },
+    { name: "mrp", label: "MRP", type: "number", initialValue: 0 },
+    { name: "cop", label: "COP", type: "number", initialValue: 0 },
+    {
+      name: "landing_price",
+      label: "Landing Price",
+      type: "number",
+      initialValue: 0,
+    },
+    { name: "cogs", label: "COGS", type: "number", initialValue: 0 },
+    {
+      name: "unit_of_measure",
+      label: "Unit of Measure",
+      type: "text",
+      initialValue: "",
+    },
+    { name: "material", label: "Material", type: "text", initialValue: "" },
+    { name: "weight", label: "Weight", type: "number", initialValue: 0 },
+    { name: "height_dimension", label: "Height", type: "number", initialValue: 0 },
+    { name: "width_dimension", label: "Width", type: "number", initialValue: 0 },
+    { name: "length_dimension", label: "Length", type: "number", initialValue: 0 },
+    { name: "remark", label: "Remark", type: "text", initialValue: "" },
+    // Dropdown fields that will be handled separately for selection
+    { name: "brand", label: "Brand", type: "number", initialValue: null },
+    { name: "category", label: "Category", type: "number", initialValue: null },
+    {
+      name: "sub_category",
+      label: "Sub Category",
+      type: "number",
+      initialValue: null,
+    },
+    { name: "size", label: "Size", type: "number", initialValue: null },
+    { name: "hsn", label: "HSN Code", type: "number", initialValue: null },
+    {
+      name: "classification",
+      label: "Classification",
+      type: "number",
+      initialValue: null,
+    },
+    { name: "fabricIds", label: "Fabrics", type: "array", initialValue: [] },
+    { name: "tagIds", label: "Collections", type: "array", initialValue: [] },
+    {
+      name: "vendor_lead_time",
+      label: "Vendor lead time",
+      type: "number",
+      initialValue: null,
+    },
+    {
+      name: "moq",
+      label: "MOQ",
+      type: "number",
+      initialValue: null,
+    },
+    {
+      name: "type",
+      label: "Type",
+      type: "text",
+      initialValue: null,
+    },
+    {
+      name: "status",
+      label: "Status",
+      type: "text",
+      initialValue: null,
+    },
+  ];
 
-  const [formState, setFormState] = useState<any>({
-    ...initialState,
-    brand: null,
-    category: null,
-    sub_category: null,
-    size: null,
-    hsn: null,
-    classification: null,
-    fabricIds: [],
-    tagIds: [],
-  });
+  // Initialize formState based on the formFieldConfigs
+  const initialFormState: ProductForm = formFieldConfigs.reduce((acc, field) => {
+    // @ts-ignore
+    acc[field.name] = field.initialValue;
+    return acc;
+  }, {}) as ProductForm;
 
-  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [formState, setFormState] = useState<any>(initialFormState);
+
+  const selectedImages = useRef<File[]>([]); // Use useRef for selectedImages
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const productIdRef = useRef<number | null | undefined>(null);
 
   // as we have shopify urls and not local endpoints
-  // const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
   const getFullImageUrl = (path: string) => `${path}`;
+
+  // This function will load all dropdown data
+  const loadAllDropdownData = useCallback(async () => {
+    try {
+      const [cats, brs, szs, hsn, cls, fabs, productTags] = await Promise.all([
+        ProductCategoriesService.getProductCategories(),
+        ProductBrandsService.getBrands(),
+        ProductSizesService.getSizes(),
+        HsnCodesService.getCodes(),
+        ProductClassificationsService.getClassifications(),
+        ProductFabricsService.getProductFabrics(),
+        ProductTagsService.getProductTags(),
+      ]);
+
+      setCategories(cats);
+      setBrands(brs);
+      setSizes(szs);
+      setHsnCodes(hsn);
+      setClassification(cls);
+      setFabrics(fabs);
+      setTags(productTags);
+      setDropdowns({
+        globalbrands: brs,
+        globalhsnCodes: hsn,
+        globalclassifications: cls,
+      });
+    } catch (error) {
+      console.error("Failed to load dropdown data:", error);
+      toast.error("Failed to load product form data.");
+    }
+  }, [setDropdowns]);
 
   const loadInitialData = async (term = "") => {
     setIsLoading(true);
@@ -198,14 +296,14 @@ export default function ProductsPage() {
 
       if (res.products && res.products.length > 0) {
         setProducts(res.products);
-        setNoProducts(false); // There are products, set noProducts to false
+        setNoProducts(false);
         if (res.pagination) {
           setTotalItems(res.pagination.total_items);
           setTotalPages(res.pagination.total_pages);
           setHasMore(res.pagination.has_next);
         }
       } else {
-        setNoProducts(true); // No products found, set noProducts to true
+        setNoProducts(true);
         setHasMore(false);
       }
     } catch (error: any) {
@@ -274,11 +372,11 @@ export default function ProductsPage() {
       const newProduct = await ProductsService.postProductCreate(formState);
       productIdRef.current = newProduct.id;
 
-      if (productIdRef.current && selectedImages.length > 0) {
+      if (productIdRef.current && selectedImages.current.length > 0) {
         const imageUploadResponse =
           await ProductsImageService.postProductImageImages(
             productIdRef.current,
-            selectedImages
+            selectedImages.current
           );
 
         const uploadedImageUrls = imageUploadResponse.image_urls.join(",");
@@ -294,18 +392,8 @@ export default function ProductsPage() {
       }
 
       setDialogOpen(false);
-      setFormState({
-        ...initialState,
-        brand: 0,
-        category: 0,
-        sub_category: null,
-        size: 0,
-        hsn: 0,
-        classification: 0,
-        fabricIds: [],
-        tagIds: [],
-      });
-      setSelectedImages([]);
+      setFormState(initialFormState); // Reset to initial state
+      selectedImages.current = []; // Clear selected images using .current
       setImagePreviews([]);
       await loadInitialData();
     } catch (error: any) {
@@ -316,81 +404,25 @@ export default function ProductsPage() {
 
   const filteredProducts = products;
 
-  // Reset search and reload when search term changes
-  useEffect(() => {
-    if (searchTerm.trim().length > 0) {
-      // When searching, we only filter the already loaded products
-      // We could implement server-side search in a future enhancement
-    } else if (products.length > 0) {
-      // If we clear the search and already have products, we don't need to reload
-    } else {
-      // If we clear the search and don't have products, load initial data
-      loadInitialData();
-    }
-  }, [searchTerm]);
-
-  // Load all Dropdowns once
-  useEffect(() => {
-    if (hasLoaded) return;
-
-    const loadDropdownData = async () => {
-      const [globalbrands, globalhsnCodes, globalclassifications] =
-        await Promise.all([
-          ProductBrandsService.getBrands(),
-          HsnCodesService.getCodes(),
-          ProductClassificationsService.getClassifications(),
-        ]);
-
-      setDropdowns({ globalbrands, globalhsnCodes, globalclassifications });
-      setHasLoaded(true);
-    };
-
-    loadDropdownData();
-  }, [hasLoaded]);
-
+  // Initial data loading for products and all dropdowns
   useEffect(() => {
     loadInitialData(searchTerm.trim());
-  }, [searchTerm]);
+    loadAllDropdownData(); // Call the unified dropdown loading function
+  }, [searchTerm, loadAllDropdownData]); // Added loadAllDropdownData to dependency array
 
-  const handleViewProduct = (productId: number | undefined) => {
-    if (productId === undefined) {
-      router.push(notFound());
-    }
-    router.push(`/product-master/products/${productId}`);
-  };
-
-  useEffect(() => {
-    const loadDropdowns = async () => {
-      const [cats, brs, szs, hsn, cls, fabs] = await Promise.all([
-        ProductCategoriesService.getProductCategories(),
-        ProductBrandsService.getBrands(),
-        ProductSizesService.getSizes(),
-        HsnCodesService.getCodes(),
-        ProductClassificationsService.getClassifications(),
-        ProductFabricsService.getProductFabrics(),
-      ]);
-      setCategories(cats);
-      setBrands(brs);
-      setSizes(szs);
-      setHsnCodes(hsn);
-      setClassification(cls);
-      setFabrics(fabs);
-    };
-    loadDropdowns();
-  }, []);
-
+  // Fetch subcategories when category changes in the form
   useEffect(() => {
     if (formState.category) {
-      ProductSubCategoriesService.postProductSubCategories(formState.category).then(
-        (response) => {
-          const subs = response || [];
-          setSubCategories(subs);
-          setFormState((prev: any) => ({
-            ...prev,
-            sub_category: subs.length ? undefined : null,
-          }));
-        }
-      );
+      ProductSubCategoriesService.postProductSubCategories(
+        Number(formState.category)
+      ).then((response) => {
+        const subs = response || [];
+        setSubCategories(subs);
+        setFormState((prev: any) => ({
+          ...prev,
+          sub_category: subs.length ? undefined : null,
+        }));
+      });
     } else {
       setSubCategories([]);
       setFormState((prev: any) => ({
@@ -400,32 +432,47 @@ export default function ProductsPage() {
     }
   }, [formState.category]);
 
-  const handleFormChange = (field: string, value: any) => {
-    const isNumeric =
-      numericFields.includes(field) || dropdownNumericFields.includes(field);
-    const processedValue =
-      value === "" ? (isNumeric ? 0 : "") : isNumeric ? Number(value) : value;
+  const handleViewProduct = (productId: number | undefined) => {
+    if (productId === undefined) {
+      router.push(notFound());
+    }
+    router.push(`/product-master/products/${productId}`);
+  };
+
+  const handleFormChange = (field: keyof ProductForm, value: any) => {
+    // Use keyof ProductForm for field
+    const fieldConfig = formFieldConfigs.find((config) => config.name === field);
+    if (!fieldConfig) return;
+
+    let processedValue = value;
+
+    if (fieldConfig.type === "number") {
+      processedValue = value === "" ? 0 : Number(value);
+    } else if (fieldConfig.type === "array" && !Array.isArray(value)) {
+      // For multi-selects like tags/fabrics where the value might be an array
+      // This might need more specific handling based on your Combobox/MultiSelect implementation
+      processedValue = Array.isArray(value) ? value : [value];
+    } else if (value === "") {
+      if (fieldConfig.type === "number") {
+        processedValue = 0;
+      } else if (fieldConfig.type === "array") {
+        processedValue = [];
+      } else {
+        processedValue = "";
+      }
+    }
 
     setFormState((prev: any) => ({
       ...prev,
       [field]: processedValue,
     }));
-
-    // Update the formState when tags change
-    if (field === "tagIds") {
-      setFormState((prev: any) => ({
-        ...prev,
-        tagIds: value,
-      }));
-    }
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (files) {
       const newImages: File[] = Array.from(files).slice(0, 5); // Limit to 5 files
-      setSelectedImages(newImages);
-
+      selectedImages.current = newImages; // Update useRef
       // Generate previews
       const previews = newImages.map((file) => URL.createObjectURL(file));
       setImagePreviews(previews);
@@ -523,11 +570,7 @@ export default function ProductsPage() {
               sizes={sizes}
               hsnCodes={hsnCodes}
               classification={classification}
-              fields={{
-                other: otherFields,
-                numeric: numericFields,
-                textbox: textboxFields,
-              }}
+              fields={formFieldConfigs} // Pass the formFieldConfigs directly
             />
             {/* Dialog of Print Labels */}
             <Dialog

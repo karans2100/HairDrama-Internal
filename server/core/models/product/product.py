@@ -1,3 +1,4 @@
+import enum
 from core import db
 from core.libs import helpers
 from core.models.product.hsn import hsnCode
@@ -9,6 +10,25 @@ from .category.category import productCategory
 from .category.sub_category import productSubCategory
 from .classification import Classification
 from .size import Size
+
+
+class ProductStatusEnum(enum.Enum):
+    active = "Active"
+    inactive = "Inactive"
+    discontinued = "Discontinued"
+
+
+# TODO - Add a class Enum
+# class ClassificationEnum(enum.Enum):
+#     active = "active"
+#     inactive = "inactive"
+#     discontinued = "discontinued"
+
+
+class TypeEnum(enum.Enum):
+    finished_goods = "Finished Goods"
+    raw_material = "Raw Material"
+    packaging = "Packaging"
 
 
 class ProductFabric(db.Model):
@@ -103,7 +123,12 @@ class Product(db.Model):
     weight = db.Column(db.Float, nullable=True)
     height_dimension = db.Column(db.Float, nullable=True)
     width_dimension = db.Column(db.Float, nullable=True)
-    length_dimesnion = db.Column(db.Float, nullable=True)
+    length_dimension = db.Column(db.Float, nullable=True)
+
+    vendor_lead_time = db.Column(db.Integer, nullable=True)
+    moq = db.Column(db.Integer, nullable=True)
+    status = db.Column(db.Enum(ProductStatusEnum), nullable=True)
+    type = db.Column(db.Enum(TypeEnum), nullable=True)
 
     created_at = db.Column(
         db.DateTime(timezone=True),

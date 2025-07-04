@@ -45,7 +45,12 @@ class ProductSchema(ma.SQLAlchemySchema):
     weight = ma.auto_field()
     height_dimension = ma.auto_field()
     width_dimension = ma.auto_field()
-    length_dimesnion = ma.auto_field()
+    length_dimension = ma.auto_field()
+
+    vendor_lead_time = ma.auto_field()
+    moq = ma.auto_field()
+    status = ma.auto_field()
+    type = ma.auto_field()
 
     created_by = ma.auto_field()
     updated_by = ma.auto_field()

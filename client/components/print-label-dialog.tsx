@@ -229,10 +229,14 @@ export function PrintLabelDialog({
                   <TableCell>
                     <Input
                       type="text"
-                      defaultValue={barcodes[index]}
+                      value={barcodes[index] ?? ""}
                       onChange={(e) => {
+                        const cleaned = e.target.value
+                          .replace(/[^a-zA-Z0-9]/g, "")
+                          .slice(0, 12);
+
                         const updatedBarcodes = [...barcodes];
-                        updatedBarcodes[index] = e.target.value;
+                        updatedBarcodes[index] = cleaned;
                         setBarcodes(updatedBarcodes);
                       }}
                     />
