@@ -85,6 +85,10 @@ export type Product = {
   cogs?: number;
   description?: string;
   remark?: string;
+  vendor_lead_time: number;
+  moq: number;
+  type: string;
+  status: string;
   created_by?: number;
   updated_by?: number;
 };

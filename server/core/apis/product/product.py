@@ -20,6 +20,7 @@ product_resources = Blueprint("product_resources", __name__)
 def create(user_id, user_role):
     """Create a new product using the request."""
     payload = request.get_json()
+    print(payload)
 
     # Required fields
     sku = payload.get("sku")
@@ -35,7 +36,9 @@ def create(user_id, user_role):
             {"message": "sku, name, mrp, and image_url are required"}, 400
         )
 
-    if Product.get_by_barcode(barcode):
+    if Product.get_by_barcode(barcode) and barcode != None:
+        print("yes")
+        print(barcode)
         return APIResponse.respond(
             {"message": f"Barcode: {barcode} already exists"}, 403
         )
@@ -165,6 +168,7 @@ def get(user_id, user_role):
     product_id = request.args.get("id")
     try:
         product = Product.get_by_id(product_id)
+        print(product_schema.dump(product))
         if not product:
             return APIResponse.respond({"message": "Product does not exist"}, 403)
         return APIResponse.respond(product_schema.dump(product), 200)
@@ -195,14 +199,19 @@ def list_products(user_id, user_role):
         products_query = Product.query.order_by(db.asc(Product.sku))
         # Apply search filter if search term exists
         if search_term:
-            products_query = products_query.join(Product.tag_links, isouter=True).join(ProductTag.tag, isouter=True).filter(
-                db.or_(
-                    Product.name.ilike(f"%{search_term}%"),
-                    Product.sku. ilike(f"%{search_term}%"),
-                    Tag.name.ilike(f"%{search_term}%"),
-                    # Add more fields as needed
+            products_query = (
+                products_query.join(Product.tag_links, isouter=True)
+                .join(ProductTag.tag, isouter=True)
+                .filter(
+                    db.or_(
+                        Product.name.ilike(f"%{search_term}%"),
+                        Product.sku.ilike(f"%{search_term}%"),
+                        Tag.name.ilike(f"%{search_term}%"),
+                        # Add more fields as needed
+                    )
                 )
-            ).distinct()
+                .distinct()
+            )
 
         # Paginate
         paginated_products = products_query.paginate(
