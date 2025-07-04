@@ -135,7 +135,7 @@ def bulk_upload(user_id, user_role):
                 )
                 inventory_items.append(item)
             except Exception as e:
-                HDCoError.server_error(f"Error Processing Row: {i + _ + 1}: {e}")
+                return HDCoError.server_error(f"Error Processing Row: {i + _ + 1}: {e}")
         
         if inventory_items:
             try:
@@ -144,6 +144,6 @@ def bulk_upload(user_id, user_role):
                 imported_count += len(inventory_items)
                 print(f"Imported {imported_count} items successfully")
             except Exception as e:
-                HDCoError.server_error(rollback_db=True, error=e)
+                return HDCoError.server_error(rollback_db=True, error=e)
     
     return APIResponse.respond({"message": "Inventory updated successfully!"}, 200)

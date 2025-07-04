@@ -19,6 +19,9 @@ from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurc
 from core.models.procurement.budget import Budget
 from core.models.procurement.amount_bifurcation import AmountBifurcation
 from core.models.procurement.inventory import Inventory
+from core.models.procurement.rfq import RFQ
+from core.models.procurement.sku_rfq_bifurcation import SkuRFQBifurcation
+from core.models.procurement.sku_vendor_rfq_bifurcaiton import SkuVendorRFQBifurcation
 
 class MRSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
@@ -57,21 +60,6 @@ class MRSchema(ma.SQLAlchemyAutoSchema):
 # import these for creating dump dbs
 mr_schema = MRSchema()
 mrs_schema = MRSchema(many=True)
-
-
-# class VendorSchema(ma.SQLAlchemyAutoSchema):
-#     class Meta:
-#         model = Vendor
-#         load_instance = True
-
-#     id = ma.auto_field()
-#     code = ma.auto_field()
-#     phone_number = ma.auto_field()
-
-
-# # import these for creating dump dbs
-# vendor_schema = VendorSchema()
-# vendors_schema = VendorSchema(many=True)
 
 
 class SkuSchema(ma.SQLAlchemyAutoSchema):
@@ -262,3 +250,52 @@ class InventorySchema(ma.SQLAlchemyAutoSchema):
 inventory_schema = InventorySchema()
 inventorys_schema = InventorySchema(many=True)
 
+class RFQSchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = RFQ
+        load_instance = True
+    
+    id = ma.auto_field()
+    due_date = ma.auto_field()
+    vendor_code = ma.auto_field()
+    owner = ma.auto_field()
+
+# import these for creating dump dbs
+rfq_schema = RFQSchema()
+rfqs_schema = RFQSchema(many=True)
+
+class SkuRFQBifurcationSchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = SkuRFQBifurcation
+        load_instance = True
+    
+    id = ma.auto_field()
+    rfqid = ma.auto_field()
+    skuid = ma.auto_field()
+    rate_suggested = ma.auto_field()
+    qty_suggested = ma.auto_field()
+    delivery_date_suggested = ma.auto_field()
+    payment_terms_suggested = ma.auto_field()
+
+# import these for creating dump dbs
+sku_rfq_bifurcation_schema = SkuRFQBifurcationSchema()
+sku_rfq_bifurcations_schema = SkuRFQBifurcationSchema(many=True)
+
+class SkuVendorRFQBifurcationSchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = SkuVendorRFQBifurcation
+        load_instance = True
+    
+    id = ma.auto_field()
+    rfqid = ma.auto_field()
+    skuid = ma.auto_field()
+    vendor_id = ma.auto_field()
+
+    rate = ma.auto_field()
+    qty = ma.auto_field()
+    delivery_date = ma.auto_field()
+    payment_terms = ma.auto_field()
+
+# import these for creating dump dbs
+sku_vendor_rfq_bifurcation_schema = SkuVendorRFQBifurcationSchema()
+sku_vendor_rfq_bifurcations_schema = SkuVendorRFQBifurcationSchema(many=True)
