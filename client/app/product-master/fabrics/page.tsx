@@ -180,7 +180,7 @@ export default function ProductFabricPage() {
               onConfirm={handleDeleteFabric}
               itemName={fabric.name}
               strict={true}
-              confirmPhrase="sudo confirm delete"
+              confirmPhrase="delete fabric permanently"
             />
           </div>
         );

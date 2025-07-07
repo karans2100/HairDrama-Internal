@@ -244,7 +244,7 @@ export default function CategoriesPage() {
                     onConfirm={handleDeleteCategory}
                     itemName={editingCategory.code}
                     strict={true}
-                    confirmPhrase="delete category"
+                    confirmPhrase="delete category permanently"
                   />
                 )}
               </div>
