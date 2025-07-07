@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { MRTable } from "@/components/mr-table";
 import useSearchStore from "@/stores/searchStore";
 import { MRService } from "@/middleware/services/procurement/MRService";
@@ -19,12 +19,13 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
+import { convertDateFormat } from "@/middleware/functions/dataUpdate";
 import { Button } from "@/components/ui/button";
 import { UploadFileDialog } from "@/components/ui/bulk-upload";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { toast } from "sonner";
 import { User } from "@/middleware/models/User";
+import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
 export default function MRsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
@@ -39,26 +40,44 @@ export default function MRsPage() {
   const [allOwners, setAllOwners] = useState<Array<any>>([]);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
 
+  const { globalVendors, globalMRType, globalOwners, setDropdowns } =
+    useProcurementDropdownStore();
+
   const loadAllData = async () => {
     const valid = await validationToken();
     if (!valid) {
       router.push("/auth/login");
     }
+
+    let vendors = globalVendors;
+    let mrtypes = globalMRType;
+    let owners = globalOwners;
+
     try {
       // Get all required data
-      const mrFetch = showAll ? MRService.getAllMRs() : MRService.getNewMRs();
-      const [mrRes, vendorRes, typeRes, ownerRes] = await Promise.all([
-        mrFetch,
-        UsersService.getAllVendors(),
-        MRTypeService.getAllMRTypes(),
-        UsersService.getAllUser(),
-      ]);
+      const mrRes = await (showAll ? MRService.getAllMRs() : MRService.getNewMRs());
+      if (vendors.length === 0) {
+        vendors = await UsersService.getAllVendors();
+      }
+      if (mrtypes.length === 0) {
+        mrtypes = await MRTypeService.getAllMRTypes();
+      }
+      if (owners.length === 0) {
+        owners = await UsersService.getAllUser();
+      }
+
+      // Update Zustand store
+      setDropdowns({
+        globalVendors: vendors,
+        globalMRType: mrtypes,
+        globalOwners: owners,
+      });
 
       // Create lookup maps
-      const vendorMap = Object.fromEntries(vendorRes.map((v) => [v.id, v.name]));
-      const typeMap = Object.fromEntries(typeRes.map((t) => [t.id, t.name]));
+      const vendorMap = Object.fromEntries(vendors.map((v) => [v.id, v.name]));
+      const typeMap = Object.fromEntries(mrtypes.map((t) => [t.id, t.name]));
       const ownerMap = Object.fromEntries(
-        ownerRes.map((u: { id: any; email: string }) => [
+        owners.map((u: { id: any; email: string }) => [
           u.id,
           u.email.split("@")[0].split(".")[0].toLowerCase(),
         ])
@@ -76,9 +95,9 @@ export default function MRsPage() {
 
       // Update States
       setAllMRs(updatedMRs);
-      setAllVendors(vendorRes);
-      setAllTypes(typeRes);
-      setAllOwners(ownerRes);
+      setAllVendors(vendors);
+      setAllTypes(mrtypes);
+      setAllOwners(owners);
       setIsLoading(false);
     } catch (error) {
       setIsLoading(false);

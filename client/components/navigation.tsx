@@ -57,14 +57,15 @@ export function Navigation() {
   };
 
   const procurementNavbarData = {
-    name: ["MRs", "Vendors", "SKU", "Budget"],
+    name: ["RFQs", "MRs", "Vendors", "SKU", "Budget"],
     url: [
+      "/procurement/rfqs",
       "/procurement/mrs",
       "/procurement/vendors",
       "/procurement/skus",
       "/procurement/budget",
     ],
-    access: [2, 1, 1, 1, 1],
+    access: [2, 2, 1, 1, 1, 1],
   };
 
   const homeNavbarData = {
@@ -143,7 +144,6 @@ export function Navigation() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between">
-
         {/* Logo - Always visible */}
         <div className="mr-4 flex">
           <Link
@@ -166,16 +166,16 @@ export function Navigation() {
               {isProcurementPage
                 ? renderFullNavbar(procurementNavbarData)
                 : isProductPage
-                  ? renderFullNavbar(productNavbarData)
-                  : renderFullNavbar(homeNavbarData)}
+                ? renderFullNavbar(productNavbarData)
+                : renderFullNavbar(homeNavbarData)}
             </div>
 
             {/* Mobile Navbar */}
             {isProcurementPage
               ? renderMobileNavbar(procurementNavbarData)
               : isProductPage
-                ? renderMobileNavbar(productNavbarData)
-                : renderMobileNavbar(homeNavbarData)}
+              ? renderMobileNavbar(productNavbarData)
+              : renderMobileNavbar(homeNavbarData)}
 
             <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
               <div className="w-full flex-1 md:w-auto md:flex-none">
@@ -197,7 +197,11 @@ export function Navigation() {
                     {user?.email || "User"}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" sideOffset={4} className="min-w-[180px]">
+                <DropdownMenuContent
+                  align="start"
+                  sideOffset={4}
+                  className="min-w-[180px]"
+                >
                   <DropdownMenuItem
                     onClick={() => setLogoutDialogOpen(true)}
                     className="cursor-pointer text-destructive"

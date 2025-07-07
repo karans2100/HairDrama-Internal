@@ -1,7 +1,13 @@
-// states/dropdownStore.ts
 import { create } from "zustand";
+import { Inventory } from "@/middleware/models/procurement/Inventory";
+import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
+import { MRLocation } from "@/middleware/models/procurement/MRLocation";
+import { MRReason } from "@/middleware/models/procurement/MRReason";
+import { MRType } from "@/middleware/models/procurement/MRType";
+import { Sku } from "@/middleware/models/procurement/Sku";
+import { User } from "@/middleware/models/User";
 
-interface DropdownStoreState {
+interface ProductDropdownStoreState {
   globalbrands: any[];
   globalhsnCodes: any[];
   globalclassifications: any[];
@@ -14,7 +20,7 @@ interface DropdownStoreState {
   setHasLoaded: (loaded: boolean) => void;
 }
 
-export const useDropdownStore = create<DropdownStoreState>((set) => ({
+export const useProductDropdownStore = create<ProductDropdownStoreState>((set) => ({
   globalbrands: [],
   globalhsnCodes: [],
   globalclassifications: [],
@@ -23,3 +29,47 @@ export const useDropdownStore = create<DropdownStoreState>((set) => ({
     set({ globalbrands, globalhsnCodes, globalclassifications }),
   setHasLoaded: (loaded) => set({ hasLoaded: loaded }),
 }));
+
+// Extract reusable type for dropdowns only
+type ProcurementDropdowns = Omit<
+  ProcurementDropdownStoreState,
+  "setDropdowns" | "setHasLoaded" | "hasLoaded"
+>;
+
+interface ProcurementDropdownStoreState {
+  globalOwners: User[];
+  globalVendors: User[];
+  globalSkus: Sku[];
+  globalInventory: Inventory[];
+  globalMRType: MRType[];
+  globalMRDepartment: MRDepartment[];
+  globalMRReason: MRReason[];
+  globalMRLocation: MRLocation[];
+
+  setDropdowns: (data: Partial<ProcurementDropdowns>) => void;
+
+  hasLoaded: boolean;
+  setHasLoaded: (loaded: boolean) => void;
+}
+
+export const useProcurementDropdownStore = create<ProcurementDropdownStoreState>(
+  (set) => ({
+    globalOwners: [],
+    globalVendors: [],
+    globalSkus: [],
+    globalInventory: [],
+    globalMRType: [],
+    globalMRDepartment: [],
+    globalMRReason: [],
+    globalMRLocation: [],
+    hasLoaded: false,
+
+    setDropdowns: (data: Partial<ProcurementDropdowns>) =>
+      set((state) => ({
+        ...state,
+        ...data,
+      })),
+
+    setHasLoaded: (loaded: boolean) => set({ hasLoaded: loaded }),
+  })
+);

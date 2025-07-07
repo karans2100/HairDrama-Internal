@@ -40,7 +40,7 @@ import { ProductTable } from "@/components/product-table";
 import { ProductFormDialog } from "@/components/product-create-dialog";
 import InfiniteScroll from "react-infinite-scroll-component";
 
-import { useDropdownStore } from "@/stores/dropdownStore";
+import { useProductDropdownStore } from "@/stores/dropdownStore";
 import useStore from "@/stores/authStore";
 import useSearchStore from "@/stores/searchStore";
 
@@ -99,7 +99,7 @@ export default function ProductsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"card" | "table">("table");
-  const { setDropdowns } = useDropdownStore(); // Destructure setDropdowns directly
+  const { setDropdowns } = useProductDropdownStore(); // Destructure setDropdowns directly
 
   // Pagination state
   const [page, setPage] = useState<number>(1);

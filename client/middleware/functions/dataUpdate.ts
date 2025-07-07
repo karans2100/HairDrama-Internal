@@ -18,3 +18,13 @@ export function convertDateFormat(dateString: string) {
     return null;
   }
 }
+
+// Function to convert several vendor ids to vendor names
+export function convertVendorFormat(vendor_id: string, vendorMap: any) {
+  const vendor_id_arr = vendor_id.split(",");
+  let vendor_code_arr = [];
+  for (let i = 0; i < vendor_id_arr.length; i++) {
+    vendor_code_arr.push(vendorMap[vendor_id_arr[i].trim()]);
+  }
+  return vendor_code_arr.join(", ");
+}

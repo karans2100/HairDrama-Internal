@@ -11,13 +11,27 @@ from .schemas import rfq_schema, rfqs_schema
 
 rfq_resources = Blueprint("rfq_resources", __name__)
 
-@rfq_resources.route("/list", methods=["GET"], strict_slashes=False)
+@rfq_resources.route("/all", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
 def list_all_rfq(user_id, user_role):
     """List all RFQs."""
     try:
         rfq = RFQ.get_all()
+        if not rfq:
+            return APIResponse.respond({"message": "No RFQ in the Database"}, 403)
+        return APIResponse.respond(rfqs_schema.dump(rfq), 200)
+    except Exception as e:
+        return HDCoError.server_error(rollback_db=False, error=e)
+
+@rfq_resources.route("/new", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def list_new_rfq(user_id, user_role):
+    """List new RFQs."""
+    try:
+        rfq = RFQ.get_new()
+        print(rfq)
         if not rfq:
             return APIResponse.respond({"message": "No RFQ in the Database"}, 403)
         return APIResponse.respond(rfqs_schema.dump(rfq), 200)

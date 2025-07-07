@@ -1,6 +1,7 @@
 from core import db
 from core.libs import helpers
 from core.models.user.user import User
+from datetime import date
 
 class RFQ(db.Model):
     __tablename__ = "rfq"
@@ -36,6 +37,11 @@ class RFQ(db.Model):
     def get_by_vendor_code(cls, vendor_code):
         """Retrieves all RFQs from vendor code."""
         return cls.query.filter(vendor_code.in_(cls.vendor_code)).all()
+    
+    @classmethod
+    def get_new(cls):
+        """Retrieves new RFQs."""
+        return cls.query.filter(cls.due_date >= date.today().isoformat()).all()
     
     @classmethod
     def get_all(cls):

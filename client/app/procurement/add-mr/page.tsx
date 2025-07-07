@@ -19,6 +19,7 @@ import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { User } from "@/middleware/models/User";
 import { UsersService } from "@/middleware";
+import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
 export default function AddMRPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -33,6 +34,17 @@ export default function AddMRPage() {
   const [allInventory, setAllInventory] = useState<Array<Inventory>>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  const {
+    globalVendors,
+    globalSkus,
+    globalMRType,
+    globalMRDepartment,
+    globalMRReason,
+    globalMRLocation,
+    globalInventory,
+    setDropdowns,
+  } = useProcurementDropdownStore();
+
   const checkValidation = async () => {
     const valid = await validationToken();
     if (!valid) {
@@ -41,24 +53,57 @@ export default function AddMRPage() {
   };
 
   const loadAllData = async () => {
-    try {
-      const vendorRes = await UsersService.getAllVendors();
-      const skuRes = await SkuService.getAllSkus();
-      const mrTypeRes = await MRTypeService.getAllMRTypes();
-      const departmentRes = await MRDepartmentService.getAllMRDepartments();
-      const reasonRes = await MRReasonService.getAllMRReasons();
-      const locationRes = await MRLocationService.getAllMRLocations();
-      const inventoryRes = await InventoryService.getAllInventory();
+    let vendors = globalVendors;
+    let skus = globalSkus;
+    let mrtypes = globalMRType;
+    let mrdepartments = globalMRDepartment;
+    let mrreasons = globalMRReason;
+    let mrlocations = globalMRLocation;
+    let inventory = globalInventory;
 
-      setAllVendors(vendorRes);
-      setAllSkus(skuRes);
-      setAllTypes(mrTypeRes);
-      setAllDepartments(departmentRes);
-      setAllReasons(reasonRes);
-      setAllLocations(locationRes);
-      setAllInventory(inventoryRes);
+    try {
+      if (vendors.length === 0) {
+        vendors = await UsersService.getAllVendors();
+      }
+      if (skus.length === 0) {
+        skus = await SkuService.getAllSkus();
+      }
+      if (mrtypes.length === 0) {
+        mrtypes = await MRTypeService.getAllMRTypes();
+      }
+      if (mrdepartments.length === 0) {
+        mrdepartments = await MRDepartmentService.getAllMRDepartments();
+      }
+      if (mrreasons.length === 0) {
+        mrreasons = await MRReasonService.getAllMRReasons();
+      }
+      if (mrlocations.length === 0) {
+        mrlocations = await MRLocationService.getAllMRLocations();
+      }
+      if (inventory.length === 0) {
+        inventory = await InventoryService.getAllInventory();
+      }
+
+      // Update Zustand store
+      setDropdowns({
+        globalVendors: vendors,
+        globalSkus: skus,
+        globalMRType: mrtypes,
+        globalMRDepartment: mrdepartments,
+        globalMRReason: mrreasons,
+        globalMRLocation: mrlocations,
+        globalInventory: inventory,
+      });
+
+      setAllVendors(vendors);
+      setAllSkus(skus);
+      setAllTypes(mrtypes);
+      setAllDepartments(mrdepartments);
+      setAllReasons(mrreasons);
+      setAllLocations(mrlocations);
+      setAllInventory(inventory);
     } catch (error) {
-      console.error("Error loading vendors:", error);
+      console.error("Error loading data:", error);
     } finally {
       setIsLoading(false);
     }
