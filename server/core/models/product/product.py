@@ -56,8 +56,8 @@ class ProductTag(db.Model):
     __tablename__ = "product_tags"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    product_id = db.Column(db.Integer, db.ForeignKey("products.id"))
-    tag_id = db.Column(db.Integer, db.ForeignKey("tags.id"))
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id", ondelete="CASCADE"))
+    tag_id = db.Column(db.Integer, db.ForeignKey("tags.id", ondelete="CASCADE"))
     added_on = db.Column(db.DateTime(timezone=True), default=helpers.get_ist_now)
 
     product = db.relationship("Product", back_populates="tag_links")

@@ -9,6 +9,10 @@ from core.libs.user_helper import role_required
 from core.models.product.product import Product, ProductFabric, ProductTag
 from core.models.product.tag import Tag
 from flask import Blueprint, request, url_for
+from sqlalchemy.dialects.postgresql import insert
+
+from core.libs.bulk_import import bulk_import_products
+
 from .schemas import product_schema, products_schema
 
 product_resources = Blueprint("product_resources", __name__)
@@ -37,8 +41,6 @@ def create(user_id, user_role):
         )
 
     if Product.get_by_barcode(barcode) and barcode != None:
-        print("yes")
-        print(barcode)
         return APIResponse.respond(
             {"message": f"Barcode: {barcode} already exists"}, 403
         )
@@ -278,116 +280,8 @@ def list_products(user_id, user_role):
 @product_resources.route("/import", methods=["POST"], strict_slashes=False)
 @check_jwt
 @role_required([1])
-def bulk_import_products(user_id, user_role):
-    """Bulk import products using xlsx or csv files, mapping to Product model and handling empty fields"""
-    files = request.files
-    if "file" not in files:
-        return APIResponse.respond({"message": "no file was uploaded"}, 400)
-
-    file = files["file"]
-    try:
-        filename = file.filename.lower()
-        if filename.endswith(".xlsx"):
-            df = pd.read_excel(file)
-        elif filename.endswith(".csv"):
-            df = pd.read_csv(file)
-        else:
-            return APIResponse.respond({"message": "unsupported file format"}, 400)
-
-        # Get model fields
-        product_columns = [col.key for col in db.inspect(Product).c]
-        required_key = "sku"
-        if required_key not in [col.lower() for col in df.columns]:
-            return APIResponse.respond(
-                {"message": f"Missing required column: {required_key}"}, 400
-            )
-
-        # Normalize column names
-        df.columns = [col.strip() for col in df.columns]
-        column_mapping = {}
-        for col in df.columns:
-            for model_col in product_columns:
-                if col.strip().lower() == model_col.lower():
-                    column_mapping[model_col] = col
-
-        if required_key not in column_mapping:
-            return APIResponse.respond(
-                {"message": "Missing 'sku' field matching Product model."}, 400
-            )
-
-        df = df[list(column_mapping.values())].dropna(
-            subset=[column_mapping[required_key]]
-        )
-        total_rows = len(df)
-        print(f"Processing {total_rows} valid products")
-
-        BATCH_SIZE = 100
-        imported_count = 0
-
-        for i in range(0, total_rows, BATCH_SIZE):
-            batch_df = df.iloc[i : i + BATCH_SIZE]
-            batch_records = batch_df.to_dict("records")
-            batch_skus = [
-                record[column_mapping[required_key]] for record in batch_records
-            ]
-
-            existing_skus = Product.get_existing_skus(batch_skus)
-
-            new_records = [
-                record
-                for record in batch_records
-                if record[column_mapping[required_key]] not in existing_skus
-            ]
-
-            mapped_batch = []
-            for record in new_records:
-                item = {}
-
-                for model_field, df_column in column_mapping.items():
-                    value = record.get(df_column)
-
-                    # Normalize empty values
-                    if pd.isna(value) or str(value).strip() in ["", "-", "nan", "NaN"]:
-                        item[model_field] = None
-                    else:
-                        # Optionally cast known numeric fields
-                        if model_field == "mrp":
-                            try:
-                                item[model_field] = float(value)
-                            except:
-                                item[model_field] = None
-                        else:
-                            item[model_field] = value
-
-                # Add meta fields
-                item["created_by"] = user_id
-                item["updated_by"] = user_id
-                item["created_at"] = get_ist_now()
-
-                # Clean barcode if present
-                if "barcode" in item and item["barcode"]:
-                    item["barcode"] = clean_barcode(item["barcode"])
-
-                if "myntra_style_id" in item and item["myntra_style_id"]:
-                    item["myntra_style_id"] = clean_barcode(item["myntra_style_id"])
-
-                mapped_batch.append(item)
-
-            if mapped_batch:
-                db.session.execute(db.insert(Product).values(mapped_batch))
-                db.session.commit()
-                imported_count += len(mapped_batch)
-                print(f"Imported {imported_count}/{total_rows} products")
-
-        return APIResponse.respond(
-            {"message": f"Successfully imported {imported_count} new products"}, 200
-        )
-
-    except Exception as e:
-        db.session.rollback()
-        print(f"Error during import: {str(e)}")
-        HDCoError.server_error(rollback_db=True, error=e)
-        return APIResponse.respond({"message": f"Error processing file: {str(e)}"}, 500)
+def import_bulk_import(user_id, user_role):
+    return bulk_import_products(user_id, user_role)
 
 
 @product_resources.route("/ids", methods=["GET"], strict_slashes=False)

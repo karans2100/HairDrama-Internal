@@ -1,4 +1,6 @@
+import logging
 import os
+import sys
 import urllib
 
 import redis
@@ -15,6 +17,12 @@ load_dotenv()
 
 app = Flask(__name__)
 
+# logging config
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)],
+)
 # Basic app configuration
 app.config["SECRET_KEY"] = os.getenv("FLASK_SECRET_KEY")
 app.config["UPLOAD_FOLDER"] = os.getenv("UPLOAD_FOLDER")

@@ -276,7 +276,7 @@ export default function UsersPage() {
                       onConfirm={handleDeleteUser}
                       itemName="User"
                       strict={true}
-                      confirmPhrase="delete subcategory"
+                      confirmPhrase="delete user permanently"
                     />
                   )}
                   <Button className="ml-auto" onClick={handleSaveUser}>

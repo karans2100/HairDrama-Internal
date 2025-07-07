@@ -3,14 +3,14 @@ import logging
 from core import app, db, redis
 from core.apis.user import role
 from core.libs.exceptions import HDCoError
+from core.libs.helpers import generate_otp
 from core.libs.jwt import check_jwt, create_jwt
 from core.libs.response import APIResponse
+from core.libs.sms import vendor_otp_message
 from core.libs.user_helper import check_password, hash_password, role_required
 from core.models.user import User
 from flask import Blueprint, request
 from sqlalchemy import update
-from core.libs.sms import vendor_otp_message
-from core.libs.helpers import generate_otp
 
 log_format = "[%(asctime)s] [%(levelname)s] %(message)s"
 logging.basicConfig(
@@ -120,7 +120,9 @@ def edit(user_id, user_role):
         return APIResponse.respond({"message": "User does not exist"}, 403)
 
     payload.pop("id")
+    payload["password"] = hash_password(payload.get("password"))
     try:
+        print(payload)
         user = update(User).where(User.id == user_id).values(payload)
         db.session.execute(user)
         db.session.commit()
@@ -148,7 +150,9 @@ def check_jwt_route(user_id, user_role, is_vendor=False):
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
 
+
 # Vendor APIs
+
 
 @user_resources.route("/vendor/send-otp", methods=["POST"], strict_slashes=False)
 def send_otp():
@@ -171,6 +175,7 @@ def send_otp():
     # the otp will expire in 15mins i.e. 900secs
     redis.setex(phone, 900, otp)
     return APIResponse.respond({"message": f"OTP sent to: {phone}"}, 200)
+
 
 @user_resources.route("/vendor/verify-otp", methods=["POST"], strict_slashes=False)
 def verify_otp():
@@ -209,6 +214,7 @@ def verify_otp():
 
     return APIResponse.respond({"token": jwt}, 200)
 
+
 @user_resources.route("/vendor/list", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
@@ -221,6 +227,7 @@ def list_all_vendors(user_id, user_role):
         return APIResponse.respond(users_schema.dump(vendor), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
+
 
 @user_resources.route("/vendor/<int:id>", methods=["GET"], strict_slashes=False)
 @check_jwt
@@ -236,6 +243,7 @@ def get_vendor_by_id(user_id, user_role, id):
         return APIResponse.respond(user_schema.dump(vendor), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=False, error=e)
+
 
 @user_resources.route("/vendor/create", methods=["POST"], strict_slashes=False)
 @check_jwt
@@ -257,16 +265,14 @@ def create_vendor(user_id, user_role):
 
     try:
         vendor = User(
-            name=vendor_code,
-            phone_number=phone_number,
-            role=10,
-            is_vendor=True
+            name=vendor_code, phone_number=phone_number, role=10, is_vendor=True
         )
         db.session.add(vendor)
         db.session.commit()
         return APIResponse.respond(user_schema.dump(vendor), 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
+
 
 @user_resources.route("/vendor/edit", methods=["PATCH"], strict_slashes=False)
 @check_jwt
@@ -308,6 +314,7 @@ def edit_vendor(user_id, user_role):
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
 
+
 @user_resources.route("/vendor/delete", methods=["DELETE"], strict_slashes=False)
 @check_jwt
 @role_required([1])
@@ -329,3 +336,4 @@ def delete_vendor(user_id, user_role):
         return APIResponse.respond({"message": f"Vendor {vendor_code} is deleted"}, 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
+

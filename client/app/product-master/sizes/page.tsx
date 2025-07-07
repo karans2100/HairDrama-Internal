@@ -123,7 +123,7 @@ export default function SizesPage() {
               onConfirm={handleDeleteSize}
               itemName={size.name}
               strict={true}
-              confirmPhrase="delete subcategory"
+              confirmPhrase="delete size permanently"
             />
           </div>
         );

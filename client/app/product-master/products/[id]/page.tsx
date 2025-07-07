@@ -228,9 +228,9 @@ export default function ProductViewPage() {
   const getFullImageUrl = (path: string) => `${path}`;
   const imageUrls = product?.image_url
     ? product.image_url
-        .split(",")
-        .filter((path: string) => path.trim() !== "")
-        .map((path: string) => getFullImageUrl(path.trim()))
+      .split(",")
+      .filter((path: string) => path.trim() !== "")
+      .map((path: string) => getFullImageUrl(path.trim()))
     : [];
 
   // Load dropdowns of the product
@@ -465,9 +465,14 @@ export default function ProductViewPage() {
               Edit
             </Button>
           )}
-          <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)}>
-            Delete
-          </Button>
+          <DeleteConfirmationDialog
+            open={deleteDialogOpen}
+            onOpenChange={setDeleteDialogOpen}
+            onConfirm={handleDelete}
+            itemName={formState.sku}
+            strict={true}
+            confirmPhrase={`delete ${formState.sku} permanently`}
+          />
         </div>
       </div>
 
@@ -547,7 +552,7 @@ export default function ProductViewPage() {
                       handleChange("sub_category", Number(value))
                     }
                     placeholder="Select sub category"
-                    // disabled={!formState.category || subCategories.length === 0}
+                  // disabled={!formState.category || subCategories.length === 0}
                   />
                 ) : (
                   <p className="text-muted-foreground">
@@ -758,14 +763,6 @@ export default function ProductViewPage() {
         </div>
       </Card>
 
-      <DeleteConfirmationDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        onConfirm={handleDelete}
-        itemName="Product"
-        strict={true}
-        confirmPhrase="delete product permanently"
-      />
     </div>
   );
 }
