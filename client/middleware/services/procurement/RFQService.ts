@@ -27,4 +27,30 @@ export class RFQService {
       },
     });
   }
+
+  // Create new RFQ
+  public static postCreateRFQ(body: {
+    due_date: string;
+    vendor_code: string;
+    sku_bifurcation: {
+      sku: string;
+      uom: string;
+      rate: number;
+      qty: number;
+      delivery_date: string | undefined;
+      payment_terms: string;
+    }[];
+  }): CancelablePromise<Array<RFQ>> {
+    return __request(OpenAPI, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: body,
+      url: "/procurement/rfq/create",
+      errors: {
+        500: "INternal Server Error",
+      },
+    });
+  }
 }

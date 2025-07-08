@@ -225,6 +225,7 @@ class InventorySchema(ma.SQLAlchemyAutoSchema):
     id = ma.auto_field()
     sku = ma.auto_field()
     total_quantity = ma.auto_field()
+    total_value = ma.auto_field()
 
     quantity_30_days = ma.auto_field()
     value_30_days = ma.auto_field()
@@ -245,6 +246,7 @@ class InventorySchema(ma.SQLAlchemyAutoSchema):
     value_365_days = ma.auto_field()
 
     quantity_negative_stock = ma.auto_field()
+    updated_at = ma.auto_field()
 
 # import these for creating dump dbs
 inventory_schema = InventorySchema()

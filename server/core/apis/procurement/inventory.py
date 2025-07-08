@@ -21,6 +21,12 @@ def format_value(value):
     else:
         return float(value)
 
+def format_value_add(value):
+    if pd.isna(value) or str(value).strip() == "":
+        return 0
+    else:
+        return round(float(value), 2)
+
 inventory_resources = Blueprint("inventory_resources", __name__)
 
 @inventory_resources.route("/list", methods=["GET"], strict_slashes=False)
@@ -132,10 +138,11 @@ def bulk_upload(user_id, user_role):
                     quantity_365_days=format_quantity(row[13]),
                     value_365_days=format_value(row[14]),
                     quantity_negative_stock=format_quantity(row[15]),
+                    total_value=round(format_value_add(row[4])+format_value_add(row[6])+format_value_add(row[8])+format_value_add(row[10])+format_value_add(row[12])+format_value_add(row[14]), 2)
                 )
                 inventory_items.append(item)
             except Exception as e:
-                return HDCoError.server_error(f"Error Processing Row: {i + _ + 1}: {e}")
+                return HDCoError.server_error(rollback_db=False, error=f"Error Processing Row: {i + _ + 1}: {e}")
         
         if inventory_items:
             try:

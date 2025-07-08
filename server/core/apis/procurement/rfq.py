@@ -7,6 +7,9 @@ from core.libs.user_helper import role_required
 from core.models.procurement.rfq import RFQ
 from core.models.user.user import User
 from sqlalchemy import update
+from core.models.procurement.sku import Sku
+from core.models.procurement.sku_rfq_bifurcation import SkuRFQBifurcation
+
 from .schemas import rfq_schema, rfqs_schema
 
 rfq_resources = Blueprint("rfq_resources", __name__)
@@ -31,7 +34,6 @@ def list_new_rfq(user_id, user_role):
     """List new RFQs."""
     try:
         rfq = RFQ.get_new()
-        print(rfq)
         if not rfq:
             return APIResponse.respond({"message": "No RFQ in the Database"}, 403)
         return APIResponse.respond(rfqs_schema.dump(rfq), 200)
@@ -61,11 +63,7 @@ def create(user_id, user_role):
     data = request.get_json()
     
     due_date = data["due_date"]
-    vendor_code_fk = data["vendor_code"].split(",")
-    vendor_code_db = []
-    for i in range(0, len(vendor_code_fk)):
-        vendor_code_db.append(str(User.get_by_name(vendor_code_fk[i].strip()).id))
-    vendor_code = ",".join(vendor_code_db)
+    vendor_code = ", ".join(data["vendor_code"].split(","))
 
     try:
         owner_email = User.get_by_id(user_id).email
@@ -83,7 +81,31 @@ def create(user_id, user_role):
 
         rfqdb = rfq_schema.dump(rfq)
         rfqid = rfqdb["id"]
-        print(rfqid)
+
+        # Adding entry to SKU RFQ Bifurcation Table
+        sku_bifurcation_data = data["sku_bifurcation"]
+        sku_data = Sku.get_all()
+        sku_lookup_map = {item.code: item.id for item in sku_data}
+        
+        for i in range(0, len(sku_bifurcation_data)):
+            sku = sku_bifurcation_data[i]["sku"]
+            skuid = sku_lookup_map.get(sku)
+            rate = sku_bifurcation_data[i]["rate"]
+            qty = sku_bifurcation_data[i]["qty"]
+            delivery_date = sku_bifurcation_data[i]["delivery_date"]
+            payment_terms = sku_bifurcation_data[i]["payment_terms"]
+
+            sku_bifurcation = SkuRFQBifurcation(
+                rfqid=rfqid,
+                skuid=skuid,
+                rate_suggested=rate,
+                qty_suggested=qty,
+                delivery_date_suggested=delivery_date,
+                payment_terms_suggested=payment_terms,
+            )
+            db.session.add(sku_bifurcation)
+        
+        db.session.commit()
         return APIResponse.respond(rfq_schema.dump(rfq), 200)
     except Exception as e:
         return HDCoError.server_error(rollback_db=True, error=e)

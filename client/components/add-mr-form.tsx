@@ -32,6 +32,7 @@ import { FaSpinner } from "react-icons/fa";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryInfo } from "./ui/inventory-info";
 import { User } from "@/middleware/models/User";
+import { differenceInDays } from "date-fns";
 
 const mrFormSchema = z
   .object({
@@ -167,7 +168,7 @@ export default function AddMRForm({
   allInventory,
 }: AddMRProps) {
   // States
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
 
@@ -219,11 +220,7 @@ export default function AddMRForm({
   });
 
   // Field Array for SKU bifurcation
-  const {
-    fields: fieldsSku,
-    insert: insertSku,
-    remove: removeSku,
-  } = useFieldArray({
+  const { fields: fieldsSku, insert: insertSku } = useFieldArray({
     control: form.control,
     name: "sku_bifurcation",
   });
@@ -251,8 +248,8 @@ export default function AddMRForm({
   // Submit Handler
   const router = useRouter();
   async function onSubmit(values: mrForm) {
-    // Set loadint true
-    setLoading(true);
+    // Set loading true
+    setSubmitting(true);
 
     const dataToSend = {
       ...values,
@@ -271,7 +268,7 @@ export default function AddMRForm({
       console.log(response);
       router.push("/procurement/mrs");
       toast.success("MR Form submitted successfully!");
-      setLoading(false);
+      setSubmitting(false);
     });
   }
 
@@ -289,7 +286,7 @@ export default function AddMRForm({
   const handleRemoveSku = async (index: number) => {
     setIsRemoving(true);
 
-    // Small delay to show loading state
+    // Small delay to show submitting state
     await new Promise((resolve) => setTimeout(resolve, 150));
 
     const currentValues = form.getValues("sku_bifurcation");
@@ -764,23 +761,42 @@ export default function AddMRForm({
                   const currentSku = form.watch(`sku_bifurcation.${index}.sku`);
 
                   if (inventoryLookup[currentSku]) {
+                    const updatedAt = new Date(
+                      inventoryLookup[currentSku].updated_at
+                    );
+                    const daysAgo = differenceInDays(new Date(), updatedAt);
+
                     return (
                       <>
                         <div
-                          className="flex items-center gap-2 rounded-md px-3 py-2 font-medium 
-                    bg-yellow-200 text-yellow-900 
-                    dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                          className="flex flex-col gap-1 rounded-md px-3 py-2 font-medium 
+             bg-yellow-200 text-yellow-900 
+             dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
                         >
-                          Already In Stock:&nbsp;
-                          {inventoryLookup[currentSku].total_quantity}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            type="button"
-                            onClick={() => setOpenDialogIndex(index)}
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
+                          <div className="flex items-center gap-2">
+                            <span>
+                              Inventory:{" "}
+                              {inventoryLookup[currentSku].total_quantity} (₹
+                              {Number(
+                                inventoryLookup[currentSku].total_value.toFixed(0)
+                              ).toLocaleString("en-IN")}
+                              )
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              type="button"
+                              onClick={() => setOpenDialogIndex(index)}
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <span className="text-[15px] text-yellow-800 dark:text-yellow-400">
+                            Updated:{" "}
+                            {daysAgo === 0
+                              ? "Today"
+                              : `${daysAgo} day${daysAgo > 1 ? "s" : ""} ago`}
+                          </span>
                         </div>
 
                         <InventoryInfo
@@ -1148,8 +1164,8 @@ export default function AddMRForm({
 
         {/* Submit Button */}
         <div className="flex justify-center">
-          <Button type="submit" className="w-60 h-70 text-lg" disabled={loading}>
-            {loading ? (
+          <Button type="submit" className="w-60 h-70 text-lg" disabled={submitting}>
+            {submitting ? (
               <>
                 <FaSpinner className="animate-spin mr-2" /> {/* spinner icon */}
                 Submitting MR ...
