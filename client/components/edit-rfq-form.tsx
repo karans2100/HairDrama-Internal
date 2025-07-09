@@ -1,0 +1,213 @@
+"use client";
+
+import { useFieldArray, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Inventory } from "@/middleware/models/procurement/Inventory";
+import { Sku } from "@/middleware/models/procurement/Sku";
+import { User } from "@/middleware/models/User";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+import { z } from "zod";
+import { useRouter } from "next/navigation";
+import { convertDBDateFormat } from "@/middleware/functions/dataUpdate";
+import { RFQService } from "@/middleware/services/procurement/RFQService";
+import { RFQ } from "@/middleware/models/procurement/RFQ";
+import { Form } from "./ui/form";
+
+const rfqFormSchema = z.object({
+  due_date: z.date({
+    required_error: "RFQ Due Date is required",
+    invalid_type_error: "Please select a valid date",
+  }),
+  vendor_code: z.string().min(1, "Vendor Code is required"),
+  sku_bifurcation: z
+    .array(
+      z.object({
+        sku: z.string().min(1, "SKU is required"),
+        uom: z.string().min(1, "UOM is required"),
+        rate: z.coerce.number().min(0.01, "Rate is required and must be positive"),
+        qty: z.coerce.number().min(1, "Quantity is required and must be positive"),
+        delivery_date: z
+          .date({
+            required_error: "Delivery Date is required",
+            invalid_type_error: "Please select a valid date",
+          })
+          .optional(),
+        payment_terms: z.string().min(1, "Payment Terms is required"),
+      })
+    )
+    .min(1, "At least one row is required"),
+});
+
+interface EditRFQProps {
+  rfqData: RFQ;
+  allVendors: Array<User>;
+  allSkus: Array<Sku>;
+  allInventory: Array<Inventory>;
+  userRole: number | undefined;
+  //   skuRfqBifurcation: Array<any>;
+}
+
+type rfqForm = z.infer<typeof rfqFormSchema>;
+
+export default function EditRFQForm({
+  rfqData,
+  allVendors,
+  allSkus,
+  allInventory,
+  userRole,
+}: EditRFQProps) {
+  const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
+  const [isRemoving, setIsRemoving] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Helper for default form state
+  const defaultSkuItem = {
+    sku: "",
+    uom: "",
+    rate: 0,
+    qty: 0,
+    delivery_date: undefined,
+    payment_terms: "",
+  };
+
+  // Default Form State
+  const defaultFormState: Partial<rfqForm> = {
+    due_date: undefined,
+    vendor_code: "",
+    sku_bifurcation: [defaultSkuItem],
+  };
+
+  // Form Definition
+  const form = useForm<rfqForm>({
+    resolver: zodResolver(rfqFormSchema),
+    defaultValues: defaultFormState,
+  });
+
+  // Field Array for SKU Bifurcation
+  const { fields: fieldsSku, insert: insertSku } = useFieldArray({
+    control: form.control,
+    name: "sku_bifurcation",
+  });
+
+  // Submit Handler
+  const router = useRouter();
+  async function onSubmit(values: rfqForm) {
+    // Set Submitting True
+    setIsSubmitting(true);
+
+    const dataToSend = {
+      ...values,
+      due_date: convertDBDateFormat(values.due_date),
+      sku_bifurcation: values.sku_bifurcation.map((sku) => ({
+        ...sku,
+        rate: Number(sku.rate.toFixed(2)),
+        delivery_date: sku.delivery_date
+          ? convertDBDateFormat(sku.delivery_date)
+          : undefined,
+      })),
+    };
+    console.log(dataToSend);
+
+    // RFQService.postCreateRFQ(dataToSend).then((response) => {
+    //   console.log(response);
+    //   router.push("/procurement/rfqs");
+    //   toast.success("RFQ Form submitted successfully!");
+    //   setIsSubmitting(false);
+    // });
+  }
+
+  // Handle form errors and show toasts
+  const onError = (errors: any) => {
+    // Show toast only for the first error
+    const firstError = Object.entries(errors)[0];
+    if (firstError) {
+      const [field, error] = firstError as [string, any];
+      toast.error(error.message || `${field} is required`);
+    }
+  };
+
+  // Handle Smooth SKU Removal
+  const handleRemoveSku = async (index: number) => {
+    setIsRemoving(true);
+
+    // Small delay to show submitting state
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    const currentValues = form.getValues("sku_bifurcation");
+    const newValues = currentValues.filter((_, i) => i !== index);
+
+    // Use a more efficient update approach
+    form.setValue("sku_bifurcation", newValues, {
+      shouldValidate: false,
+      shouldDirty: false,
+    });
+
+    // Minimal delay for re-registration
+    requestAnimationFrame(() => {
+      newValues.forEach((_, idx) => {
+        form.register(`sku_bifurcation.${idx}.rate`);
+        form.register(`sku_bifurcation.${idx}.qty`);
+      });
+      setIsRemoving(false);
+    });
+  };
+
+  // Vendor Options
+  const vendorOptions = useMemo(
+    () =>
+      allVendors.map((vendor: any) => ({
+        label: vendor.name,
+        value: vendor.id,
+      })),
+    [allVendors]
+  );
+
+  // Sku Options
+  const skuOptions = useMemo(
+    () =>
+      allSkus.map((sku: any) => ({
+        label: sku.code,
+        value: sku.code,
+      })),
+    [allSkus]
+  );
+
+  // Sku Lookup for fast access
+  const skuLookup = useMemo(
+    () =>
+      allSkus.reduce((acc: Record<string, any>, sku: any) => {
+        acc[sku.code] = sku;
+        return acc;
+      }, {}),
+    [allSkus]
+  );
+
+  // Inventory Lookup for fast access
+  const inventoryLookup = useMemo(
+    () =>
+      allInventory.reduce((acc: Record<string, any>, inventory: any) => {
+        acc[inventory.sku] = inventory;
+        return acc;
+      }, {}),
+    [allInventory]
+  );
+
+  return (
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(onSubmit, onError)}
+        className="space-y-8 m-4"
+      >
+        {/* RFQ Owner Information */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 w-full mt-6">
+          {/* RFQ Owner */}
+          <div className="w-full">RFQ Owner: {rfqData.owner}</div>
+
+          {/* RFQ Date */}
+          <div className="w-full">RFQ Owner: {rfqData.created_at}</div>
+        </div>
+      </form>
+    </Form>
+  );
+}

@@ -27,6 +27,7 @@ import { differenceInDays } from "date-fns";
 import { Input } from "./ui/input";
 import { OptimizedCombobox } from "./ui/optimized-combobox";
 import { RFQService } from "@/middleware/services/procurement/RFQService";
+import { convertDBDateFormat } from "@/middleware/functions/dataUpdate";
 
 const rfqFormSchema = z.object({
   due_date: z.date({
@@ -60,15 +61,6 @@ interface AddRFQProps {
 }
 
 type rfqForm = z.infer<typeof rfqFormSchema>;
-
-const formatDate = (dateValue: string | Date) => {
-  const date = new Date(dateValue);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1);
-  const day = String(date.getDate());
-
-  return `${year}-${month}-${day}`;
-};
 
 export default function AddRFQForm({
   allVendors,
@@ -117,12 +109,12 @@ export default function AddRFQForm({
 
     const dataToSend = {
       ...values,
-      due_date: formatDate(values.due_date),
+      due_date: convertDBDateFormat(values.due_date),
       sku_bifurcation: values.sku_bifurcation.map((sku) => ({
         ...sku,
         rate: Number(sku.rate.toFixed(2)),
         delivery_date: sku.delivery_date
-          ? formatDate(sku.delivery_date)
+          ? convertDBDateFormat(sku.delivery_date)
           : undefined,
       })),
     };

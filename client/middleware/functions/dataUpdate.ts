@@ -28,3 +28,13 @@ export function convertVendorFormat(vendor_id: string, vendorMap: any) {
   }
   return vendor_code_arr.join(", ");
 }
+
+// Function to convert date to DB Format
+export function convertDBDateFormat(dateValue: string | Date) {
+  const date = new Date(dateValue);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1);
+  const day = String(date.getDate());
+
+  return `${year}-${month}-${day}`;
+}

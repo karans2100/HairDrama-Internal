@@ -3,4 +3,5 @@ export type RFQ = {
   due_date: string;
   vendor_code: string;
   owner: number;
+  created_at: string;
 };

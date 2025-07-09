@@ -33,6 +33,7 @@ import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryInfo } from "./ui/inventory-info";
 import { User } from "@/middleware/models/User";
 import { differenceInDays } from "date-fns";
+import { convertDBDateFormat } from "@/middleware/functions/dataUpdate";
 
 const mrFormSchema = z
   .object({
@@ -149,15 +150,6 @@ interface AddMRProps {
 
 type mrForm = z.infer<typeof mrFormSchema>;
 
-const formatDate = (dateValue: string | Date) => {
-  const date = new Date(dateValue);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1);
-  const day = String(date.getDate());
-
-  return `${year}-${month}-${day}`;
-};
-
 export default function AddMRForm({
   allVendors,
   allSkus,
@@ -253,14 +245,14 @@ export default function AddMRForm({
 
     const dataToSend = {
       ...values,
-      po_due_date: formatDate(values.po_due_date),
+      po_due_date: convertDBDateFormat(values.po_due_date),
       sku_bifurcation: values.sku_bifurcation.map((sku) => ({
         ...sku,
         rate: Number(sku.rate.toFixed(2)),
       })),
       amount_bifurcation: values.amount_bifurcation.map((amount) => ({
         ...amount,
-        amount_month: formatDate(amount.amount_month),
+        amount_month: convertDBDateFormat(amount.amount_month),
       })),
     };
     console.log(dataToSend);
