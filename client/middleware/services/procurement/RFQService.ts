@@ -28,6 +28,18 @@ export class RFQService {
     });
   }
 
+  // Get a RFQ
+  public static getByRFQ(id: number): CancelablePromise<RFQ> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: `/procurement/rfq/${id}`,
+      errors: {
+        500: "Internal Server Error",
+        204: `RFQ with ${id} is not present in Database`,
+      },
+    });
+  }
+
   // Create new RFQ
   public static postCreateRFQ(body: {
     due_date: string;
