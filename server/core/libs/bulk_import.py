@@ -301,7 +301,7 @@ def _validate_mrp_for_new_skus(df: pd.DataFrame, col_map: Dict, import_id: str):
         _audit(
             "mrp_validation_complete",
             import_id=import_id,
-            message="No new SKUs to validate",
+            note="No new SKUs to validate",
         )
         return
 
@@ -371,7 +371,7 @@ def _validate_mrp_for_new_skus(df: pd.DataFrame, col_map: Dict, import_id: str):
         "mrp_validation_complete",
         import_id=import_id,
         new_skus_count=len(new_skus),
-        message="All new SKUs have valid MRP values",
+        note="All new SKUs have valid MRP values",
     )
 
 
