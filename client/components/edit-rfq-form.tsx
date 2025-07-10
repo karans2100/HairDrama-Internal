@@ -8,11 +8,15 @@ import { User } from "@/middleware/models/User";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { Check, Pencil, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { convertDBDateFormat } from "@/middleware/functions/dataUpdate";
 import { RFQService } from "@/middleware/services/procurement/RFQService";
 import { RFQ } from "@/middleware/models/procurement/RFQ";
-import { Form } from "./ui/form";
+import { Form, FormField, FormItem, FormLabel, FormMessage } from "./ui/form";
+import { DatePicker } from "./ui/date-picker";
+import { MultiSelect } from "./ui/multi-select";
+import { Button } from "./ui/button";
 
 const rfqFormSchema = z.object({
   due_date: z.date({
@@ -40,12 +44,12 @@ const rfqFormSchema = z.object({
 });
 
 interface EditRFQProps {
-  rfqData: RFQ;
+  rfqData: any;
   allVendors: Array<User>;
   allSkus: Array<Sku>;
   allInventory: Array<Inventory>;
   userRole: number | undefined;
-  //   skuRfqBifurcation: Array<any>;
+  skuRfqBifurcation: Array<any>;
 }
 
 type rfqForm = z.infer<typeof rfqFormSchema>;
@@ -56,10 +60,12 @@ export default function EditRFQForm({
   allSkus,
   allInventory,
   userRole,
+  skuRfqBifurcation,
 }: EditRFQProps) {
   const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isEditable, setIsEditable] = useState(false);
 
   // Helper for default form state
   const defaultSkuItem = {
@@ -73,9 +79,14 @@ export default function EditRFQForm({
 
   // Default Form State
   const defaultFormState: Partial<rfqForm> = {
-    due_date: undefined,
-    vendor_code: "",
-    sku_bifurcation: [defaultSkuItem],
+    due_date: new Date(rfqData.due_date),
+    vendor_code: rfqData.vendor_code,
+    sku_bifurcation: skuRfqBifurcation.length
+      ? skuRfqBifurcation.map((item) => ({
+          ...defaultSkuItem,
+          ...item,
+        }))
+      : [{ ...defaultSkuItem }],
   };
 
   // Form Definition
@@ -199,13 +210,119 @@ export default function EditRFQForm({
         onSubmit={form.handleSubmit(onSubmit, onError)}
         className="space-y-8 m-4"
       >
-        {/* RFQ Owner Information */}
+        {/* Basic Action Buttons */}
+        {isEditable && (userRole == 1 || userRole == rfqData.owner_id) ? (
+          <div className="flex justify-end gap-4 m-6 mb-8">
+            <Button
+              type="button"
+              className="w-40 text-base gap-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900"
+              variant="outline"
+              onClick={() => setIsEditable(false)}
+            >
+              <X className="w-4 h-4" />
+              Cancel
+            </Button>
+
+            <Button
+              type="button"
+              className="w-40 text-base gap-2 bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-600"
+              onClick={() => setIsEditable(false)}
+            >
+              <Check className="w-4 h-4" />
+              Save
+            </Button>
+          </div>
+        ) : (
+          <div className="flex justify-end gap-4 m-6 mb-8">
+            <Button
+              type="button"
+              className="w-40 text-base gap-2"
+              variant="outline"
+              onClick={() => setIsEditable(true)}
+            >
+              <Pencil className="w-4 h-4" />
+              Edit
+            </Button>
+
+            <Button
+              type="button"
+              className="w-40 text-base gap-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900"
+              variant="outline"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete
+            </Button>
+          </div>
+        )}
+
+        {/* RFQ Created Information */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 w-full mt-6">
           {/* RFQ Owner */}
           <div className="w-full">RFQ Owner: {rfqData.owner}</div>
 
           {/* RFQ Date */}
-          <div className="w-full">RFQ Owner: {rfqData.created_at}</div>
+          <div className="w-full">RFQ Created: {rfqData.created_at}</div>
+        </div>
+
+        {/* RFQ Basic Information Section */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-4 w-full">
+          {/* Due Date */}
+          <div className="w-full">
+            <FormField
+              control={form.control}
+              name="due_date"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="required">RFQ Due Date</FormLabel>
+                  <DatePicker
+                    value={field.value}
+                    onChange={field.onChange}
+                    placeholder="Select RFQ Due Date"
+                    disabled={!isEditable}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          {/* Vendor Codes */}
+          <div className="w-full">
+            <FormField
+              control={form.control}
+              name="vendor_code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="required">Vendor Codes</FormLabel>
+                  <MultiSelect
+                    options={vendorOptions}
+                    selected={
+                      field.value
+                        ? allVendors
+                            .filter((vendor) =>
+                              field.value.split(",").includes(String(vendor.id))
+                            )
+                            .map((vendor) => ({
+                              value: String(vendor.id),
+                              label: vendor.name,
+                            }))
+                        : []
+                    }
+                    onChange={(selectedOptions) => {
+                      // Convert the array of selected Option objects into a comma-separated string of their values
+                      const commaSeparatedValues = selectedOptions
+                        .map((option) => option.value)
+                        .join(",");
+                      field.onChange(commaSeparatedValues);
+                    }}
+                    placeholder="Select Vendors..."
+                    disabled={!isEditable}
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
         </div>
       </form>
     </Form>

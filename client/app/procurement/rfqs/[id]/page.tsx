@@ -3,12 +3,16 @@
 import EditRFQForm from "@/components/edit-rfq-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UsersService } from "@/middleware";
+import {
+  convertDateFormat,
+  convertDBDateFormat,
+} from "@/middleware/functions/dataUpdate";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
-import { RFQ } from "@/middleware/models/procurement/RFQ";
 import { Sku } from "@/middleware/models/procurement/Sku";
 import { User } from "@/middleware/models/User";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { RFQService } from "@/middleware/services/procurement/RFQService";
+import { SkuRFQBifurcationService } from "@/middleware/services/procurement/SkuRFQBifurcationService";
 import { SkuService } from "@/middleware/services/procurement/SkuService";
 import useStore from "@/stores/authStore";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
@@ -21,15 +25,14 @@ export default function RFQViewPage() {
   const router = useRouter();
   const pathname = usePathname();
 
-  const [rfqData, setRfqData] = useState<RFQ>();
+  const [rfqData, setRfqData] = useState<any>();
   const [allVendors, setAllVendors] = useState<Array<User>>([]);
   const [allSkus, setAllSkus] = useState<Array<Sku>>([]);
   const [allInventory, setAllInventory] = useState<Array<Inventory>>([]);
   const [skuRfqBifurcation, setSkuRfqBifurcation] = useState<Array<any>>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isEditable, setIsEditable] = useState(false);
 
-  const { globalVendors, globalSkus, globalInventory, setDropdowns } =
+  const { globalVendors, globalOwners, globalSkus, globalInventory, setDropdowns } =
     useProcurementDropdownStore();
 
   const rfqid = Number(pathname.split("/").pop());
@@ -43,12 +46,16 @@ export default function RFQViewPage() {
 
   const loadAllData = async () => {
     let vendors = globalVendors;
+    let owners = globalOwners;
     let skus = globalSkus;
     let inventory = globalInventory;
 
     try {
       if (vendors.length === 0) {
         vendors = await UsersService.getAllVendors();
+      }
+      if (owners.length === 0) {
+        owners = await UsersService.getAllUser();
       }
       if (skus.length === 0) {
         skus = await SkuService.getAllSkus();
@@ -57,16 +64,37 @@ export default function RFQViewPage() {
         inventory = await InventoryService.getAllInventory();
       }
       const rfqRes = await RFQService.getByRFQ(rfqid);
+      const skuRfqBifurcationRes = await SkuRFQBifurcationService.getByRFQ(rfqid);
 
       // Update zustand store
       setDropdowns({
         globalVendors: vendors,
+        globalOwners: owners,
         globalSkus: skus,
         globalInventory: inventory,
       });
 
-      setRfqData(rfqRes);
-      console.log(rfqRes);
+      // Create lookup maps
+      const vendorMap = Object.fromEntries(vendors.map((v) => [v.id, v.name]));
+      const ownerMap = Object.fromEntries(
+        owners.map((u: { id: any; email: string }) => [
+          u.id,
+          u.email.split("@")[0].split(".")[0].toLowerCase(),
+        ])
+      );
+      const skuMap = Object.fromEntries(
+        skus.map((s) => [s.id, { code: s.code, uom: s.uom }])
+      );
+
+      const updatedRFQs = {
+        ...rfqRes,
+        owner_id: rfqRes.owner,
+        owner: ownerMap[rfqRes.owner],
+        created_at: convertDateFormat(convertDBDateFormat(rfqRes.created_at)),
+      };
+
+      setRfqData(updatedRFQs);
+      console.log(updatedRFQs);
       setAllVendors(vendors);
       setAllSkus(allSkus);
       setAllInventory(inventory);
@@ -113,52 +141,6 @@ export default function RFQViewPage() {
 
   return (
     <>
-      {/* Basic Action Buttons */}
-
-      {/* {isEditable && (role == 1 || role == mrData.owner_id) ? (
-          <div className="flex justify-end gap-4 m-6 mb-8">
-            <Button
-              type="button"
-              className="w-40 text-base gap-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900"
-              variant="outline"
-              onClick={() => setIsEditable(false)}
-            >
-              <X className="w-4 h-4" />
-              Cancel
-            </Button>
-  
-            <Button
-              type="button"
-              className="w-40 text-base gap-2 bg-green-600 hover:bg-green-700 text-white dark:bg-green-500 dark:hover:bg-green-600"
-              onClick={() => setIsEditable(false)}
-            >
-              <Check className="w-4 h-4" />
-              Save
-            </Button>
-          </div>
-        ) : (
-          <div className="flex justify-end gap-4 m-6 mb-8">
-            <Button
-              type="button"
-              className="w-40 text-base gap-2"
-              variant="outline"
-              onClick={() => setIsEditable(true)}
-            >
-              <Pencil className="w-4 h-4" />
-              Edit
-            </Button>
-  
-            <Button
-              type="button"
-              className="w-40 text-base gap-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900"
-              variant="outline"
-            >
-              <Trash2 className="w-4 h-4" />
-              Delete
-            </Button>
-          </div>
-        )} */}
-
       {rfqData && (
         <EditRFQForm
           rfqData={rfqData}
@@ -166,6 +148,7 @@ export default function RFQViewPage() {
           allSkus={allSkus}
           userRole={role}
           allInventory={allInventory}
+          skuRfqBifurcation={skuRfqBifurcation}
         />
       )}
     </>

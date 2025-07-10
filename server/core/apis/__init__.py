@@ -37,6 +37,7 @@ from core.apis.procurement.amount_bifurcation import amount_bifurcation_resource
 from core.apis.procurement.extra_charges_bifurcation import extra_charges_bifurcation_resources
 from core.apis.procurement.inventory import inventory_resources
 from core.apis.procurement.rfq import rfq_resources
+from core.apis.procurement.sku_rfq_bifurcation import sku_rfq_bifurcation_resources
 
 ALL_API_ROUTES = [
     (user_resources, "/user"),
@@ -64,4 +65,5 @@ ALL_API_ROUTES = [
     (invoice_resources, "/procurement/invoice"),
     (inventory_resources, "/procurement/inventory"),
     (rfq_resources, "/procurement/rfq"),
+    (sku_rfq_bifurcation_resources, "/procurement/sku-rfq-bifurcation")
 ]

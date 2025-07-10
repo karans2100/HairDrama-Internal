@@ -74,7 +74,7 @@ class Product(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     sku = db.Column(db.String(50), unique=True, nullable=False)
-    name = db.Column(db.String(300), nullable=False)
+    name = db.Column(db.String(300), nullable=True)
     image_url = db.Column(db.String(5000), nullable=True)  # not null
 
     description = db.Column(db.String(1000), nullable=True)

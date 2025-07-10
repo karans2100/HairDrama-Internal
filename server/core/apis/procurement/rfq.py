@@ -63,7 +63,7 @@ def create(user_id, user_role):
     data = request.get_json()
     
     due_date = data["due_date"]
-    vendor_code = ", ".join(data["vendor_code"].split(","))
+    vendor_code = ",".join(data["vendor_code"].split(","))
 
     try:
         owner_email = User.get_by_id(user_id).email
