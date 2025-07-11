@@ -63,7 +63,7 @@ def create(user_id, user_role):
     data = request.get_json()
     
     due_date = data["due_date"]
-    vendor_code = ",".join(data["vendor_code"].split(","))
+    vendor_code = data["vendor_code"]
 
     try:
         owner_email = User.get_by_id(user_id).email
@@ -117,20 +117,23 @@ def edit(user_id, user_role):
     """Edit an existing RFQ."""
     data = request.get_json()
     rfqid = data["id"]
+
+    rfq_db_data = RFQ.get_by_id(rfqid)
     
-    if not RFQ.get_by_id(rfqid):
+    if not rfq_db_data:
         return APIResponse.respond(
             {"message": f"RFQ with ID {rfqid} does not exist."}, 204
         )
     
+    if rfq_db_data["owner"] != user_id:
+        return APIResponse.respond(
+            {"message": "You are not authorized to edit this RFQ"}, 403 
+        )
+    
     due_date = data["due_date"]
     vendor_code = data["vendor_code"]
-    vendor_code_arr = vendor_code.split(",").strif()
-    vendor_code_fk = []
-    for i in range(0, len(vendor_code_arr)):
-        vendor_id = User.get_by_name(vendor_code_arr[i])
-        if not vendor_id:
-            return APIResponse.respond(
-                {"message": f"Vendor Code {vendor_code_arr[i]} does not exist."}, 403
-            )
-        vendor_code_fk.append(vendor_id)
+    # try:
+    #     rfq_update = update(RFQ).where(RFQ.id == rfqid).values({"due_date": due_date, "vendor_code": vendor_code})
+    #     db.session.execute(rfq_update)
+    #     db.session.commit()
+    #     return APIResponse.respond(rfq_schema.dump(RFQ.get_by_id(rfqid)), 200)

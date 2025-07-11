@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { Sku } from "@/middleware/models/procurement/Sku";
 import { User } from "@/middleware/models/User";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Check, Pencil, Trash2, X } from "lucide-react";
@@ -66,6 +66,9 @@ export default function EditRFQForm({
   const [isRemoving, setIsRemoving] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isEditable, setIsEditable] = useState(false);
+  const [updatedRfqData, setUpdatedRfqData] = useState(rfqData);
+  const [updatedSkuRfqBifurcation, setUpdatedSkuRfqBifurfation] =
+    useState(skuRfqBifurcation);
 
   // Helper for default form state
   const defaultSkuItem = {
@@ -78,22 +81,30 @@ export default function EditRFQForm({
   };
 
   // Default Form State
-  const defaultFormState: Partial<rfqForm> = {
-    due_date: new Date(rfqData.due_date),
-    vendor_code: rfqData.vendor_code,
-    sku_bifurcation: skuRfqBifurcation.length
-      ? skuRfqBifurcation.map((item) => ({
-          ...defaultSkuItem,
-          ...item,
-        }))
-      : [{ ...defaultSkuItem }],
-  };
+  const initialDefaultFormState = useMemo(
+    () => ({
+      due_date: new Date(rfqData.due_date),
+      vendor_code: rfqData.vendor_code,
+      sku_bifurcation: skuRfqBifurcation.length
+        ? skuRfqBifurcation.map((item) => ({
+            ...defaultSkuItem,
+            ...item,
+          }))
+        : [{ ...defaultSkuItem }],
+    }),
+    [rfqData, skuRfqBifurcation]
+  );
 
   // Form Definition
   const form = useForm<rfqForm>({
     resolver: zodResolver(rfqFormSchema),
-    defaultValues: defaultFormState,
+    defaultValues: initialDefaultFormState,
   });
+
+  // Use Effect to update form data when changes are saved
+  useEffect(() => {
+    form.reset(initialDefaultFormState);
+  }, [initialDefaultFormState, form.reset]);
 
   // Field Array for SKU Bifurcation
   const { fields: fieldsSku, insert: insertSku } = useFieldArray({
@@ -217,7 +228,11 @@ export default function EditRFQForm({
               type="button"
               className="w-40 text-base gap-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900"
               variant="outline"
-              onClick={() => setIsEditable(false)}
+              // Reset form to initial state and make it non editable
+              onClick={() => {
+                form.reset(initialDefaultFormState);
+                setIsEditable(false);
+              }}
             >
               <X className="w-4 h-4" />
               Cancel
