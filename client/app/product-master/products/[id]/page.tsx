@@ -81,6 +81,7 @@ const productSchema = z.object({
   moq: z.number().nullable().optional(),
   status: z.string().nullable().optional(),
   type: z.string().nullable().optional(),
+  priority: z.string().nullable().optional(),
 });
 
 type ProductForm = z.infer<typeof productSchema>;
@@ -132,6 +133,7 @@ export default function ProductViewPage() {
     moq: 0,
     status: "",
     type: "",
+    priority: "",
   };
 
   const validationToken = useStore((state) => state.validationToken);
@@ -191,6 +193,14 @@ export default function ProductViewPage() {
     { id: "finished_goods", name: "Finished Goods" },
     { id: "raw_material", name: "Raw Material" },
     { id: "packaging", name: "Packaging" },
+    { id: "in_house", name: "In-house" },
+  ];
+  const priorityOptions = [
+    { id: "B", name: "B" },
+    { id: "MP", name: "MP" },
+    { id: "MPG", name: "MPG" },
+    { id: "PKG", name: "PKG" },
+    { id: "RM", name: "RM" },
   ];
 
   const isUserValid = async () => {
@@ -222,15 +232,18 @@ export default function ProductViewPage() {
     (s: any) => s.id == product?.status
   );
   const selectedType: any = typeOptions.find((t: any) => t.id == product?.type);
+  const selectedPriority: any = priorityOptions.find(
+    (p: any) => p.id == product?.priority
+  );
 
   // as we have shopify urls and not local endpoints
   // const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
   const getFullImageUrl = (path: string) => `${path}`;
   const imageUrls = product?.image_url
     ? product.image_url
-      .split(",")
-      .filter((path: string) => path.trim() !== "")
-      .map((path: string) => getFullImageUrl(path.trim()))
+        .split(",")
+        .filter((path: string) => path.trim() !== "")
+        .map((path: string) => getFullImageUrl(path.trim()))
     : [];
 
   // Load dropdowns of the product
@@ -361,6 +374,7 @@ export default function ProductViewPage() {
         size: String(parsedForm.size),
         status: String(parsedForm.status),
         type: String(parsedForm.type),
+        priority: String(parsedForm.priority),
       };
 
       // Send to backend
@@ -552,7 +566,7 @@ export default function ProductViewPage() {
                       handleChange("sub_category", Number(value))
                     }
                     placeholder="Select sub category"
-                  // disabled={!formState.category || subCategories.length === 0}
+                    // disabled={!formState.category || subCategories.length === 0}
                   />
                 ) : (
                   <p className="text-muted-foreground">
@@ -727,6 +741,28 @@ export default function ProductViewPage() {
                   </p>
                 )}
               </div>
+
+              {/* Priority (Class) */}
+              <div className="space-y-2">
+                <Label className="font-semibold">Class (Priority):</Label>
+                {isEditing ? (
+                  <Combobox
+                    options={priorityOptions.map((priority: any) => ({
+                      label: priority.name,
+                      value: String(priority.id),
+                    }))}
+                    value={
+                      formState.priority ? String(formState.priority) : undefined
+                    }
+                    onChange={(value) => handleChange("priority", value)}
+                    placeholder="Select Class"
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {selectedPriority?.name ?? "N/A"}
+                  </p>
+                )}
+              </div>
             </CardContent>
           </div>
 
@@ -762,7 +798,6 @@ export default function ProductViewPage() {
           </div>
         </div>
       </Card>
-
     </div>
   );
 }

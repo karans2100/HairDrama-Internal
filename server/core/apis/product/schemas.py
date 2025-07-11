@@ -51,6 +51,7 @@ class ProductSchema(ma.SQLAlchemySchema):
     moq = ma.auto_field()
     status = ma.auto_field()
     type = ma.auto_field()
+    priority = ma.auto_field()
 
     created_by = ma.auto_field()
     updated_by = ma.auto_field()

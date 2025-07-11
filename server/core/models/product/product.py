@@ -18,17 +18,19 @@ class ProductStatusEnum(enum.Enum):
     discontinued = "Discontinued"
 
 
-# TODO - Add a class Enum
-# class ClassificationEnum(enum.Enum):
-#     active = "active"
-#     inactive = "inactive"
-#     discontinued = "discontinued"
+class PriorityEnum(enum.Enum): # In frontend it's name is Class
+    B = "B"
+    MP = "MP"
+    MPG = "MPG"
+    PKG = "PKG"
+    RM = "RM"
 
 
 class TypeEnum(enum.Enum):
     finished_goods = "Finished Goods"
     raw_material = "Raw Material"
     packaging = "Packaging"
+    in_house = "In-house"
 
 
 class ProductFabric(db.Model):
@@ -74,7 +76,7 @@ class Product(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     sku = db.Column(db.String(50), unique=True, nullable=False)
-    name = db.Column(db.String(300), nullable=False)
+    name = db.Column(db.String(300), nullable=True)
     image_url = db.Column(db.String(5000), nullable=True)  # not null
 
     description = db.Column(db.String(1000), nullable=True)
@@ -129,6 +131,7 @@ class Product(db.Model):
     moq = db.Column(db.Integer, nullable=True)
     status = db.Column(db.Enum(ProductStatusEnum), nullable=True)
     type = db.Column(db.Enum(TypeEnum), nullable=True)
+    priority = db.Column(db.Enum(PriorityEnum), nullable=True) # In frontend it's name is Class
 
     created_at = db.Column(
         db.DateTime(timezone=True),
