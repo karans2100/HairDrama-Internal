@@ -81,6 +81,7 @@ const productSchema = z.object({
   moq: z.number().nullable().optional(),
   status: z.string().nullable().optional(),
   type: z.string().nullable().optional(),
+  priority: z.string().nullable().optional(),
 });
 
 type ProductForm = z.infer<typeof productSchema>;
@@ -133,6 +134,7 @@ export default function ProductViewPage() {
     moq: 0,
     status: "",
     type: "",
+    priority: "",
   };
 
   const validationToken = useStore((state) => state.validationToken);
@@ -192,6 +194,14 @@ export default function ProductViewPage() {
     { id: "finished_goods", name: "Finished Goods" },
     { id: "raw_material", name: "Raw Material" },
     { id: "packaging", name: "Packaging" },
+    { id: "in_house", name: "In-house" },
+  ];
+  const priorityOptions = [
+    { id: "B", name: "B" },
+    { id: "MP", name: "MP" },
+    { id: "MPG", name: "MPG" },
+    { id: "PKG", name: "PKG" },
+    { id: "RM", name: "RM" },
   ];
 
   const isUserValid = async () => {
@@ -223,6 +233,9 @@ export default function ProductViewPage() {
     (s: any) => s.id == product?.status
   );
   const selectedType: any = typeOptions.find((t: any) => t.id == product?.type);
+  const selectedPriority: any = priorityOptions.find(
+    (p: any) => p.id == product?.priority
+  );
 
   // as we have shopify urls and not local endpoints
   // const getFullImageUrl = (path: string) => `${OpenAPI.BASE}${path}`;
@@ -362,6 +375,7 @@ export default function ProductViewPage() {
         size: String(parsedForm.size),
         status: String(parsedForm.status),
         type: String(parsedForm.type),
+        priority: String(parsedForm.priority),
       };
 
       // Send to backend
@@ -466,9 +480,14 @@ export default function ProductViewPage() {
               Edit
             </Button>
           )}
-          <Button variant="destructive" onClick={() => setDeleteDialogOpen(true)}>
-            Delete
-          </Button>
+          <DeleteConfirmationDialog
+            open={deleteDialogOpen}
+            onOpenChange={setDeleteDialogOpen}
+            onConfirm={handleDelete}
+            itemName={formState.sku}
+            strict={true}
+            confirmPhrase={`delete ${formState.sku} permanently`}
+          />
         </div>
       </div>
 
@@ -723,6 +742,28 @@ export default function ProductViewPage() {
                   </p>
                 )}
               </div>
+
+              {/* Priority (Class) */}
+              <div className="space-y-2">
+                <Label className="font-semibold">Class (Priority):</Label>
+                {isEditing ? (
+                  <Combobox
+                    options={priorityOptions.map((priority: any) => ({
+                      label: priority.name,
+                      value: String(priority.id),
+                    }))}
+                    value={
+                      formState.priority ? String(formState.priority) : undefined
+                    }
+                    onChange={(value) => handleChange("priority", value)}
+                    placeholder="Select Class"
+                  />
+                ) : (
+                  <p className="text-muted-foreground">
+                    {selectedPriority?.name ?? "N/A"}
+                  </p>
+                )}
+              </div>
             </CardContent>
           </div>
 
@@ -758,15 +799,6 @@ export default function ProductViewPage() {
           </div>
         </div>
       </Card>
-
-      <DeleteConfirmationDialog
-        open={deleteDialogOpen}
-        onOpenChange={setDeleteDialogOpen}
-        onConfirm={handleDelete}
-        itemName="Product"
-        strict={true}
-        confirmPhrase="delete product permanently"
-      />
     </div>
   );
 }

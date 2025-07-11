@@ -33,8 +33,7 @@ PG_PASSWORD=your_postgres_password
 
 ### Prerequisites
 - Python 3.8+
-- SQL Server or PostgreSQL database
-- ODBC Driver 18 for SQL Server (if using SQL Server)
+- PostgreSQL database
 
 ### Setup Steps
 
@@ -66,9 +65,6 @@ PG_PASSWORD=your_postgres_password
    ```
 
 ## Database Configuration
-
-### Microsoft SQL Server
-If using SQL Server (DB_VARIANT=mssql), ensure you have the ODBC Driver 18 for SQL Server installed.
 
 ### PostgreSQL
 If using PostgreSQL (DB_VARIANT=postgres), ensure you have PostgreSQL installed and running.

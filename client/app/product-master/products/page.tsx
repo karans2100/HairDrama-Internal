@@ -84,6 +84,7 @@ const ProductSchema = z.object({
   moq: z.number().nullable().optional(),
   status: z.string().nullable().optional(),
   type: z.string().nullable().optional(),
+  priority: z.string().nullable().optional(),
 });
 
 type ProductForm = z.infer<typeof ProductSchema>; // Define ProductForm type
@@ -227,6 +228,12 @@ export default function ProductsPage() {
     {
       name: "status",
       label: "Status",
+      type: "text",
+      initialValue: null,
+    },
+    {
+      name: "priority",
+      label: "Class (Priority)",
       type: "text",
       initialValue: null,
     },

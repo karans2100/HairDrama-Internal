@@ -18,17 +18,19 @@ class ProductStatusEnum(enum.Enum):
     discontinued = "Discontinued"
 
 
-# TODO - Add a class Enum
-# class ClassificationEnum(enum.Enum):
-#     active = "active"
-#     inactive = "inactive"
-#     discontinued = "discontinued"
+class PriorityEnum(enum.Enum): # In frontend it's name is Class
+    B = "B"
+    MP = "MP"
+    MPG = "MPG"
+    PKG = "PKG"
+    RM = "RM"
 
 
 class TypeEnum(enum.Enum):
     finished_goods = "Finished Goods"
     raw_material = "Raw Material"
     packaging = "Packaging"
+    in_house = "In-house"
 
 
 class ProductFabric(db.Model):
@@ -56,8 +58,8 @@ class ProductTag(db.Model):
     __tablename__ = "product_tags"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    product_id = db.Column(db.Integer, db.ForeignKey("products.id"))
-    tag_id = db.Column(db.Integer, db.ForeignKey("tags.id"))
+    product_id = db.Column(db.Integer, db.ForeignKey("products.id", ondelete="CASCADE"))
+    tag_id = db.Column(db.Integer, db.ForeignKey("tags.id", ondelete="CASCADE"))
     added_on = db.Column(db.DateTime(timezone=True), default=helpers.get_ist_now)
 
     product = db.relationship("Product", back_populates="tag_links")
@@ -129,6 +131,7 @@ class Product(db.Model):
     moq = db.Column(db.Integer, nullable=True)
     status = db.Column(db.Enum(ProductStatusEnum), nullable=True)
     type = db.Column(db.Enum(TypeEnum), nullable=True)
+    priority = db.Column(db.Enum(PriorityEnum), nullable=True) # In frontend it's name is Class
 
     created_at = db.Column(
         db.DateTime(timezone=True),

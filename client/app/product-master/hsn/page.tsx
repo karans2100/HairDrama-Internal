@@ -131,9 +131,9 @@ export default function HsnCodesPage() {
                 setDeleteDialogOpen(open);
               }}
               onConfirm={handleDeleteCode}
-              itemName="Sub Category"
+              itemName={`${code.code} - ${code.tax}%`}
               strict={true}
-              confirmPhrase="delete subcategory"
+              confirmPhrase={`delete ${code.code} permanently`}
             />
           </div>
         );

@@ -37,12 +37,15 @@ import { Textarea } from "@/components/ui/textarea";
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // ────────────────────────── Dialog state ──────────────────────────
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<any | null>(null);
   const [categoryCode, setCategoryCode] = useState("");
   const [categoryDescription, setCategoryDescription] = useState("");
-
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  // ───────────────────────────────────────────────────────────────────
+
   const router = useRouter();
   const validationToken = useStore((state) => state.validationToken);
   const searchTerm = useSearchStore((state) => state.searchTerm);
@@ -81,7 +84,6 @@ export default function CategoriesPage() {
       toast.error("Category code is required");
       return;
     }
-    12;
     try {
       if (editingCategory) {
         await ProductCategoriesService.patchProductCategoryEdit(
@@ -120,7 +122,6 @@ export default function CategoriesPage() {
       setEditingCategory(null);
       await loadCategories();
     } catch (error: any) {
-      // console.error("Delete failed", error);
       if (error.status === 403) {
         toast.error(
           "Failed: This category has subcategories, delete them before deleting the category",
@@ -131,35 +132,28 @@ export default function CategoriesPage() {
     }
   };
 
+  // ────────────────────────── Filtering ──────────────────────────────
   const filteredCategories = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     if (!term) return categories;
     return categories.filter((cat) => cat.code?.toLowerCase().includes(term));
   }, [categories, searchTerm]);
+  // ───────────────────────────────────────────────────────────────────
 
   const columns: ColumnDef<any>[] = [
-    {
-      accessorKey: "id",
-      header: "No.",
-      cell: ({ row }) => <span>{row.getValue("id")}</span>,
-    },
-    {
-      accessorKey: "code",
-      header: "Category Code",
-      cell: ({ row }) => <span>{row.getValue("code")}</span>,
-    },
+    { accessorKey: "id", header: "No.", cell: ({ row }) => row.getValue("id") },
+    { accessorKey: "code", header: "Category Code" },
     {
       accessorKey: "description",
       header: "Description",
       cell: ({ row }) => (
         <div className="max-w-[12rem] sm:max-w-xs md:max-w-sm lg:max-w-md">
-          <span className="line-clamp-2 hover:line-clamp-none transition-all duration-200 whitespace-pre-wrap break-words">
+          <span className="line-clamp-2 hover:line-clamp-none whitespace-pre-wrap break-words transition-all duration-200">
             {row.getValue("description")}
           </span>
         </div>
       ),
     },
-
     {
       id: "actions",
       header: "Actions",
@@ -168,7 +162,7 @@ export default function CategoriesPage() {
           variant="outline"
           size="sm"
           onClick={(e) => {
-            e.stopPropagation(); // prevent row click from triggering navigation
+            e.stopPropagation();
             openEditDialog(row.original);
           }}
         >
@@ -179,16 +173,17 @@ export default function CategoriesPage() {
   ];
 
   const table = useReactTable({
-    data: filteredCategories || [], // Provide an initial empty array
+    data: filteredCategories,
     columns,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
   });
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <main className="container py-8 flex-1">
-        <div className="flex justify-between items-center mb-4">
+    <div className="flex min-h-screen flex-col">
+      <main className="container flex-1 py-8">
+        {/* ───────── Heading & Create ───────── */}
+        <div className="mb-4 flex items-center justify-between">
           <h1 className="text-2xl font-bold">Product Categories</h1>
           <Button
             onClick={() => {
@@ -202,6 +197,7 @@ export default function CategoriesPage() {
           </Button>
         </div>
 
+        {/* ─────────────── Dialog ─────────────── */}
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent aria-describedby="">
             <DialogHeader>
@@ -209,6 +205,8 @@ export default function CategoriesPage() {
                 {editingCategory ? "Edit Category" : "Create New Category"}
               </DialogTitle>
             </DialogHeader>
+
+            {/* ───── Form fields ───── */}
             <div className="grid gap-4 py-4">
               <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="category-code" className="text-right">
@@ -224,7 +222,7 @@ export default function CategoriesPage() {
               <div className="grid grid-cols-4 items-start gap-4">
                 <Label
                   htmlFor="category-description"
-                  className="text-right mt-2"
+                  className="mt-2 text-right"
                 >
                   Description
                 </Label>
@@ -236,23 +234,31 @@ export default function CategoriesPage() {
                   rows={4}
                 />
               </div>
-              <div className="flex justify-between mt-4">
+
+              {/* ───── Actions row ───── */}
+              <div className="mt-4 flex justify-end gap-2">
                 {editingCategory && (
                   <DeleteConfirmationDialog
                     open={deleteDialogOpen}
                     onOpenChange={setDeleteDialogOpen}
                     onConfirm={handleDeleteCategory}
                     itemName={editingCategory.code}
-                    strict={true}
-                    confirmPhrase="delete category"
+                    strict
+                    confirmPhrase="delete category permanently"
                   />
                 )}
+
+                {/* SAVE BUTTON */}
+                <Button size="sm" onClick={handleSaveCategory}>Save</Button>
               </div>
             </div>
           </DialogContent>
         </Dialog>
+        {/* ───────────── End dialog ───────────── */}
 
+        {/* ───────────── Table / Loading ───────────── */}
         {loading ? (
+          // Skeleton state
           <div className="space-y-2">
             <Skeleton className="h-10 w-1/3" />
             <div className="rounded-md border">
@@ -271,7 +277,7 @@ export default function CategoriesPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {[...Array(5)].map((_, i) => (
+                  {Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
                       <TableCell>
                         <Skeleton className="h-4 w-10" />
@@ -288,13 +294,14 @@ export default function CategoriesPage() {
               </Table>
             </div>
           </div>
-        ) : (filteredCategories || []).length > 0 ? ( // Use the safe access here as well
+        ) : filteredCategories.length ? (
+          // Data table
           <div className="rounded-md border">
             <Table>
               <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
+                {table.getHeaderGroups().map((hg) => (
+                  <TableRow key={hg.id}>
+                    {hg.headers.map((header) => (
                       <TableHead key={header.id}>
                         {flexRender(
                           header.column.columnDef.header,
@@ -306,7 +313,7 @@ export default function CategoriesPage() {
                 ))}
               </TableHeader>
               <TableBody>
-                {table.getRowModel().rows.length > 0 ? (
+                {table.getRowModel().rows.length ? (
                   table.getRowModel().rows.map((row) => (
                     <TableRow
                       key={row.id}
@@ -320,7 +327,7 @@ export default function CategoriesPage() {
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id}>
                           {flexRender(
-                            cell.column.columnDef.cell,
+                            cell.column.columnDef.cell!,
                             cell.getContext(),
                           )}
                         </TableCell>
@@ -338,6 +345,7 @@ export default function CategoriesPage() {
             </Table>
           </div>
         ) : (
+          // Empty state
           <div className="rounded-md border p-4 text-center text-muted-foreground">
             No categories found.
           </div>

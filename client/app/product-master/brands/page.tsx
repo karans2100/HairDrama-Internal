@@ -125,7 +125,7 @@ export default function BrandsPage() {
               onConfirm={handleDeleteBrand}
               itemName={brand.name}
               strict={true}
-              confirmPhrase="sudo confirm delete"
+              confirmPhrase="delete brand permanently"
             />
           </div>
         );
