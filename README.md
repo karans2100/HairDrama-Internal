@@ -14,13 +14,6 @@ UPLOAD_FOLDER=uploads/
 # Database Variant: set to either 'mssql' or 'postgres'
 DB_VARIANT=mssql
 
-# MS SQL Server Credentials (used when DB_VARIANT=mssql)
-DB_HOST=localhost
-DB_DATABASE=HairDramaInternal
-DB_USERNAME=SA
-DB_PASSWORD=your_password
-MSSQL_DRIVER=ODBC Driver 18 for SQL Server
-
 # PostgreSQL Credentials (used when DB_VARIANT=postgres)
 PG_HOST=localhost
 PG_PORT=5432
