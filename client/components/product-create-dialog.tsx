@@ -117,6 +117,14 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
     { id: "finished_goods", name: "Finished Goods" },
     { id: "raw_material", name: "Raw Material" },
     { id: "packaging", name: "Packaging" },
+    { id: "in_house", name: "In-house" },
+  ];
+  const priorityOptions = [
+    { id: "B", name: "B" },
+    { id: "MP", name: "MP" },
+    { id: "MPG", name: "MPG" },
+    { id: "PKG", name: "PKG" },
+    { id: "RM", name: "RM" },
   ];
 
   // Filter out dropdown, multi-select, and textarea fields for dynamic input rendering
@@ -194,6 +202,7 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
                         "hsn",
                         "classification",
                         "type",
+                        "priority",
                         "status",
                         "fabricIds",
                         "tagIds",
@@ -355,6 +364,11 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
                 },
                 { label: "Status", name: "status", options: statusOptions },
                 { label: "Type", name: "type", options: typeOptions },
+                {
+                  label: "Class (Priority)",
+                  name: "priority",
+                  options: priorityOptions,
+                },
               ].map(({ label, name, options }) => (
                 <div className="space-y-2" key={name}>
                   <Label>{label}</Label>
