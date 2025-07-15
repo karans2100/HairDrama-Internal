@@ -324,4 +324,39 @@ export class ProductsService {
       },
     });
   }
+  public static getProductBulkExport(): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/product/export-jwt",
+      mediaType: "blob",
+      errors: {
+        500: "Internal Server Error",
+        204: "No Products in the Database",
+      },
+    });
+  }
+  public static convertBlob(response: any): any {
+    // Create blob from response data
+    const blob = new Blob([response], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+
+    // Create download link
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "Product-Master-Dump.xlsx";
+
+    // Trigger download
+    document.body.appendChild(link);
+    link.click();
+
+    // Cleanup
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  }
+  catch(error: any) {
+    console.error("Download failed:", error);
+    // Handle error appropriately
+  }
 }
