@@ -49,6 +49,7 @@ export default function RFQViewPage() {
     let owners = globalOwners;
     let skus = globalSkus;
     let inventory = globalInventory;
+    console.log(globalSkus);
 
     try {
       if (vendors.length === 0) {
@@ -93,11 +94,20 @@ export default function RFQViewPage() {
         created_at: convertDateFormat(convertDBDateFormat(rfqRes.created_at)),
       };
 
+      const updatedSkuRfqBifurcation = skuRfqBifurcationRes.map((skuItem) => {
+        return {
+          ...skuItem,
+          sku_suggested: skuMap[skuItem.skuid].code,
+          uom_suggested: skuMap[skuItem.skuid].uom,
+        };
+      });
+
       setRfqData(updatedRFQs);
-      console.log(updatedRFQs);
+      console.log(skuRfqBifurcationRes);
       setAllVendors(vendors);
-      setAllSkus(allSkus);
+      setAllSkus(skus);
       setAllInventory(inventory);
+      setSkuRfqBifurcation(updatedSkuRfqBifurcation);
     } catch (error) {
       console.log(`Error loading data: ${error}`);
     } finally {

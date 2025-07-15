@@ -15,6 +15,7 @@ interface OptimizedComboboxProps {
   maxResults?: number;
   searchDelay?: number;
   className?: string;
+  disabled?: boolean;
 }
 
 const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
@@ -26,11 +27,17 @@ const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
   maxResults = 100,
   searchDelay = 300,
   className = "",
+  disabled = false,
 }) => {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [debouncedSearchTerm] = useDebounce(searchTerm, searchDelay);
   const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
+
+  useEffect(() => {
+    const selectedOption = options.find((option) => option.value === value);
+    setSearchTerm(selectedOption ? selectedOption.label : "");
+  }, [value, options]);
 
   // Filter and limit options based on search term
   const filteredOptions = useMemo((): ComboboxOption[] => {
@@ -135,6 +142,7 @@ const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
+        disabled={disabled}
         className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
       />
 
