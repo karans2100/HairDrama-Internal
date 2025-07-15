@@ -23,76 +23,42 @@ def bulk_export_products():
 
         if len(products) == 0:
             return APIResponse.respond({"message": "No Products in the Database"}, 204)
+        
+        # Create lookup dictionaries more efficiently
+        lookups = {
+            'tags': {item["id"]: item["name"] for item in tags_schema.dump(Tag.get_all())},
+            'fabrics': {item["id"]: item["name"] for item in product_fabrics_schema.dump(Fabric.get_all())},
+            'brands': {item["id"]: item["name"] for item in product_brands_schema.dump(Brand.get_all())},
+            'classifications': {item["id"]: item["name"] for item in product_classifications_schema.dump(Classification.get_all())},
+            'categories': {item["id"]: item["code"] for item in product_categories_schema.dump(productCategory.get_all())},
+            'sub_categories': {item["id"]: item["code"] for item in product_sub_categories_schema.dump(productSubCategory.get_all())},
+            'sizes': {item["id"]: item["name"] for item in product_sizes_schema.dump(Size.get_all())},
+            'hsn_codes': {item["id"]: item["code"] for item in hsn_codes_schema.dump(hsnCode.get_all())}
+        }
 
-        tags = tags_schema.dump(Tag.get_all())
-        tags_dict = {item["id"]: item["name"] for item in tags}
-
-        fabrics = product_fabrics_schema.dump(Fabric.get_all())
-        fabrics_dict = {item["id"]: item["name"] for item in fabrics}
-
-        brands = product_brands_schema.dump(Brand.get_all())
-        brands_dict = {item["id"]: item["name"] for item in brands}
-
-        classifications = product_classifications_schema.dump(Classification.get_all())
-        classifications_dict = {item["id"]: item["name"] for item in classifications}
-
-        categories = product_categories_schema.dump(productCategory.get_all())
-        categories_dict = {item["id"]: item["code"] for item in categories}
-
-        sub_categories = product_sub_categories_schema.dump(productSubCategory.get_all())
-        sub_categories_dict = {item["id"]: item["code"] for item in sub_categories}
-
-        sizes = product_sizes_schema.dump(Size.get_all())
-        sizes_dict = {item["id"]: item["name"] for item in sizes}
-
-        hsn_codes = hsn_codes_schema.dump(hsnCode.get_all())
-        hsn_codes_dict = {item["id"]: item["code"] for item in hsn_codes}
-
-        # Cleaning all products fields
-        for i in range(0, len(products)):
-            # Replace tags foreign key
-            tags_arr = products[i]["tags"]
-            for j in range(0, len(tags_arr)):
-                tags_arr[j] = tags_dict[tags_arr[j]]
-            products[i]["tags"] = ",".join(tags_arr)
-
-            # Replace fabriccs foreign key
-            fabrics_arr = products[i]["fabrics"]
-            for j in range(0, len(fabrics_arr)):
-                fabrics_arr[j] = fabrics_dict[fabrics_arr[j]]
-            products[i]["fabrics"] = ",".join(fabrics_arr)
-
-            # Replace brands foreign key
-            if products[i]["brand"]:
-                products[i]["brand"] = brands_dict[products[i]["brand"]]
-
-            # Replace classifications foreign key
-            if products[i]["classification"]:
-                products[i]["classification"] = classifications_dict[products[i]["classification"]]
-
-            # Replace categories foreign key
-            if products[i]["category"]:
-                products[i]["category"] = categories_dict[products[i]["category"]]
-
-            # Replace sub categories foreign key
-            if products[i]["sub_category"]:
-                products[i]["sub_category"] = sub_categories_dict[products[i]["sub_category"]]
-
-            # Replace sizes foreign key
-            if products[i]["size"]:
-                products[i]["size"] = sizes_dict[products[i]["size"]]
-
-            # Replace hsn codes foreign key
-            if products[i]["hsn"]:
-                products[i]["hsn"] = hsn_codes_dict[products[i]["hsn"]]
+        # Process products more efficiently
+        processed_products = []
+        for product in products:
+            # Use list comprehension for arrays
+            product["tags"] = ",".join([lookups['tags'][tag_id] for tag_id in product["tags"]])
+            product["fabrics"] = ",".join([lookups['fabrics'][fabric_id] for fabric_id in product["fabrics"]])
             
-            # Poping not required fields
-            products[i].pop("created_by")
-            products[i].pop("updated_by")
-            products[i].pop("id")
+            # Replace foreign keys
+            product["brand"] = lookups['brands'].get(product["brand"], "")
+            product["classification"] = lookups['classifications'].get(product["classification"], "")
+            product["category"] = lookups['categories'].get(product["category"], "")
+            product["sub_category"] = lookups['sub_categories'].get(product["sub_category"], "")
+            product["size"] = lookups['sizes'].get(product["size"], "")
+            product["hsn"] = lookups['hsn_codes'].get(product["hsn"], "")
+            
+            # Remove unwanted fields
+            for field in ["created_by", "updated_by", "id"]:
+                product.pop(field, None)
+            
+            processed_products.append(product)
         
         # Converting it to dataframe
-        df = pd.DataFrame(products)
+        df = pd.DataFrame(processed_products)
 
         # Convert to CSV in memory
         output = io.StringIO()
