@@ -1,17 +1,15 @@
-import pandas as pd
 from core import db
-from core.libs.barcode import clean_barcode
 from core.libs.exceptions import HDCoError
-from core.libs.helpers import get_ist_now
 from core.libs.jwt import check_jwt
 from core.libs.response import APIResponse
 from core.libs.user_helper import role_required
+from core.libs.api import require_api_key
 from core.models.product.product import Product, ProductFabric, ProductTag
 from core.models.product.tag import Tag
 from flask import Blueprint, request, url_for
-from sqlalchemy.dialects.postgresql import insert
 
 from core.libs.bulk_import import bulk_import_products
+from core.libs.bulk_export import bulk_export_products
 
 from .schemas import product_schema, products_schema
 
@@ -282,6 +280,19 @@ def list_products(user_id, user_role):
 @role_required([1])
 def import_bulk_import(user_id, user_role):
     return bulk_import_products(user_id, user_role)
+
+
+@product_resources.route("/export", methods=["GET"], strict_slashes=False)
+@require_api_key
+def bulk_export_excel():
+    return bulk_export_products()
+
+
+@product_resources.route("/export-jwt", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def bulk_export():
+    return bulk_export_products()
 
 
 @product_resources.route("/ids", methods=["GET"], strict_slashes=False)
