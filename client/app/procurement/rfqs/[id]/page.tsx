@@ -14,6 +14,7 @@ import { InventoryService } from "@/middleware/services/procurement/InventorySer
 import { RFQService } from "@/middleware/services/procurement/RFQService";
 import { SkuRFQBifurcationService } from "@/middleware/services/procurement/SkuRFQBifurcationService";
 import { SkuService } from "@/middleware/services/procurement/SkuService";
+import { SkuVendorRFQBifurcationService } from "@/middleware/services/procurement/SkuVendorRFQBifurcationService";
 import useStore from "@/stores/authStore";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 import { useRouter, usePathname } from "next/navigation";
@@ -30,6 +31,9 @@ export default function RFQViewPage() {
   const [allSkus, setAllSkus] = useState<Array<Sku>>([]);
   const [allInventory, setAllInventory] = useState<Array<Inventory>>([]);
   const [skuRfqBifurcation, setSkuRfqBifurcation] = useState<Array<any>>([]);
+  const [skuVendorRfqBifurcation, setSkuVendorRfqBifurcation] = useState<
+    Array<any>
+  >([]);
   const [isLoading, setIsLoading] = useState(true);
 
   const { globalVendors, globalOwners, globalSkus, globalInventory, setDropdowns } =
@@ -49,7 +53,6 @@ export default function RFQViewPage() {
     let owners = globalOwners;
     let skus = globalSkus;
     let inventory = globalInventory;
-    console.log(globalSkus);
 
     try {
       if (vendors.length === 0) {
@@ -66,6 +69,8 @@ export default function RFQViewPage() {
       }
       const rfqRes = await RFQService.getByRFQ(rfqid);
       const skuRfqBifurcationRes = await SkuRFQBifurcationService.getByRFQ(rfqid);
+      const skuVendorRfqBifurcationRes =
+        await SkuVendorRFQBifurcationService.getByRFQ(rfqid);
 
       // Update zustand store
       setDropdowns({
@@ -76,7 +81,6 @@ export default function RFQViewPage() {
       });
 
       // Create lookup maps
-      const vendorMap = Object.fromEntries(vendors.map((v) => [v.id, v.name]));
       const ownerMap = Object.fromEntries(
         owners.map((u: { id: any; email: string }) => [
           u.id,
@@ -103,11 +107,11 @@ export default function RFQViewPage() {
       });
 
       setRfqData(updatedRFQs);
-      console.log(skuRfqBifurcationRes);
       setAllVendors(vendors);
       setAllSkus(skus);
       setAllInventory(inventory);
       setSkuRfqBifurcation(updatedSkuRfqBifurcation);
+      setSkuVendorRfqBifurcation(skuVendorRfqBifurcationRes);
     } catch (error) {
       console.log(`Error loading data: ${error}`);
     } finally {
@@ -159,6 +163,7 @@ export default function RFQViewPage() {
           userRole={role}
           allInventory={allInventory}
           skuRfqBifurcation={skuRfqBifurcation}
+          skuVendorRfqBifurcation={skuVendorRfqBifurcation}
         />
       )}
     </>

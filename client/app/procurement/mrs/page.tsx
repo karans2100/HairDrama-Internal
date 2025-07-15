@@ -120,8 +120,9 @@ export default function MRsPage() {
       const typematch = c.type.toLowerCase().includes(term);
       const vendormatch = c.vendor_code.toLowerCase().includes(term);
       const detailsmatch = c.details.toLowerCase().includes(term);
+      const idmatch = String(c.id).includes(term);
 
-      return ownermatch || typematch || vendormatch || detailsmatch;
+      return ownermatch || typematch || vendormatch || detailsmatch || idmatch;
     });
   }, [allMRs, searchTerm]);
 

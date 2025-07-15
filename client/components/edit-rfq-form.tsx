@@ -13,7 +13,6 @@ import { useRouter } from "next/navigation";
 import { convertDBDateFormat } from "@/middleware/functions/dataUpdate";
 import { differenceInDays } from "date-fns";
 import { RFQService } from "@/middleware/services/procurement/RFQService";
-import { RFQ } from "@/middleware/models/procurement/RFQ";
 import {
   Form,
   FormControl,
@@ -28,6 +27,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { InventoryInfo } from "./ui/inventory-info";
 import { OptimizedCombobox } from "./ui/optimized-combobox";
+import { SkuVendorRFQBifurcation } from "@/middleware/models/procurement/SkuVendorRFQBifurcation.ts";
 
 const rfqFormSchema = z.object({
   due_date: z.date({
@@ -65,6 +65,7 @@ interface EditRFQProps {
   allInventory: Array<Inventory>;
   userRole: number | undefined;
   skuRfqBifurcation: Array<any>;
+  skuVendorRfqBifurcation: Array<SkuVendorRFQBifurcation>;
 }
 
 type rfqForm = z.infer<typeof rfqFormSchema>;
@@ -76,6 +77,7 @@ export default function EditRFQForm({
   allInventory,
   userRole,
   skuRfqBifurcation,
+  skuVendorRfqBifurcation,
 }: EditRFQProps) {
   const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
   const [isRemoving, setIsRemoving] = useState(false);
@@ -84,6 +86,8 @@ export default function EditRFQForm({
   const [updatedRfqData, setUpdatedRfqData] = useState(rfqData);
   const [updatedSkuRfqBifurcation, setUpdatedSkuRfqBifurfation] =
     useState(skuRfqBifurcation);
+  const [updatedSkuVendorRfqBifurcation, setUpdatedSkuVendorRfqBifurcation] =
+    useState(skuVendorRfqBifurcation);
 
   // Helper for default form state
   const defaultSkuItem = {
@@ -109,7 +113,6 @@ export default function EditRFQForm({
     }),
     [rfqData, skuRfqBifurcation]
   );
-  console.log(initialDefaultFormState);
 
   // Form Definition
   const form = useForm<rfqForm>({
@@ -219,6 +222,16 @@ export default function EditRFQForm({
         return acc;
       }, {}),
     [allSkus]
+  );
+
+  // Vendor Lookup for fast access
+  const vendorLookup = useMemo(
+    () =>
+      allVendors.reduce((acc: Record<string, any>, vendor: any) => {
+        acc[vendor.id] = vendor.name;
+        return acc;
+      }, {}),
+    [allVendors]
   );
 
   // Inventory Lookup for fast access
@@ -360,260 +373,375 @@ export default function EditRFQForm({
         <div className="space-y-4">
           <h3 className="text-lg font-medium">SKU Bifurcation</h3>
           {fieldsSku.map((field, index) => (
-            <div
-              key={field.id}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 border border-gray-400 rounded-lg items-end"
-            >
-              {/* SKU */}
-              <div className="w-full">
-                <FormField
-                  control={form.control}
-                  name={`sku_bifurcation.${index}.sku_suggested`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="required">SKU</FormLabel>
-                      <OptimizedCombobox
-                        options={skuOptions}
-                        value={field.value}
-                        placeholder="Type at least 3 characters to search SKU"
-                        disabled={!isEditable}
-                        minSearchChars={3}
-                        // Update UOM when SKU is selected
-                        onChange={(selectedValue: string) => {
-                          field.onChange(selectedValue);
-
-                          // Find the selected SKU to get its UOM
-                          const selectedSku = skuLookup[selectedValue];
-
-                          // Update UOM
-                          if (selectedSku) {
-                            form.setValue(
-                              `sku_bifurcation.${index}.uom_suggested`,
-                              selectedSku.uom
-                            );
-                          } else {
-                            form.setValue(
-                              `sku_bifurcation.${index}.uom_suggested`,
-                              ""
-                            );
-                          }
-                        }}
-                      />
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* UOM */}
-              <div className="w-full">
-                <FormField
-                  control={form.control}
-                  name={`sku_bifurcation.${index}.uom_suggested`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="required">UOM</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Enter UOM"
-                          {...field}
-                          readOnly
+            <div key={field.id} className="border border-gray-400 rounded-lg ">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 items-end">
+                {/* SKU */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.sku_suggested`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="required">
+                          SKU (HDC Suggested)
+                        </FormLabel>
+                        <OptimizedCombobox
+                          options={skuOptions}
+                          value={field.value}
+                          placeholder="Type at least 3 characters to search SKU"
                           disabled={!isEditable}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                          minSearchChars={3}
+                          // Update UOM when SKU is selected
+                          onChange={(selectedValue: string) => {
+                            field.onChange(selectedValue);
 
-              {/* Rate */}
-              <div className="w-full">
-                <FormField
-                  control={form.control}
-                  name={`sku_bifurcation.${index}.rate_suggested`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="required">Rate</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Enter Rate"
-                          type="number"
-                          {...field}
-                          onChange={(e) => {
-                            field.onChange(e);
+                            // Find the selected SKU to get its UOM
+                            const selectedSku = skuLookup[selectedValue];
+
+                            // Update UOM
+                            if (selectedSku) {
+                              form.setValue(
+                                `sku_bifurcation.${index}.uom_suggested`,
+                                selectedSku.uom
+                              );
+                            } else {
+                              form.setValue(
+                                `sku_bifurcation.${index}.uom_suggested`,
+                                ""
+                              );
+                            }
                           }}
+                        />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* UOM */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.uom_suggested`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="required">UOM</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter UOM"
+                            {...field}
+                            readOnly
+                            disabled={!isEditable}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* Rate */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.rate_suggested`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="required">
+                          Rate (HDC Suggested)
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter Rate"
+                            type="number"
+                            {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                            }}
+                            disabled={!isEditable}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* Qty */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.qty_suggested`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="required">
+                          Qty (HDC Suggested)
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter Qty"
+                            type="number"
+                            {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                            }}
+                            disabled={!isEditable}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+
+                {/* Delivery Date */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.delivery_date_suggested`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="required">
+                          Delivery Date (HDC Suggested)
+                        </FormLabel>
+                        <DatePicker
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Select Delivery Date"
                           disabled={!isEditable}
                         />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-              {/* Qty */}
-              <div className="w-full">
-                <FormField
-                  control={form.control}
-                  name={`sku_bifurcation.${index}.qty_suggested`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="required">Qty</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Enter Qty"
-                          type="number"
-                          {...field}
-                          onChange={(e) => {
-                            field.onChange(e);
-                          }}
-                          disabled={!isEditable}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
+                {/* Payment Terms */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.payment_terms_suggested`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="required">
+                          Payment Terms (HDC Suggested)
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter Payment Terms"
+                            {...field}
+                            disabled={!isEditable}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-              {/* Delivery Date */}
-              <div className="w-full">
-                <FormField
-                  control={form.control}
-                  name={`sku_bifurcation.${index}.delivery_date_suggested`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="required">Delivery Date</FormLabel>
-                      <DatePicker
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="Select Delivery Date"
-                        disabled={!isEditable}
-                      />
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* Payment Terms */}
-              <div className="w-full">
-                <FormField
-                  control={form.control}
-                  name={`sku_bifurcation.${index}.payment_terms_suggested`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="required">Payment Terms</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Enter Payment Terms"
-                          {...field}
-                          disabled={!isEditable}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => insertSku(index + 1, defaultSkuItem)}
-                  className="flex items-center justify-center p-2"
-                  disabled={!isEditable}
-                >
-                  <Plus className="h-4 w-4" />
-                </Button>
-                {fieldsSku.length > 1 && (
+                {/* Action Buttons */}
+                <div className="flex gap-2">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => {
-                      handleRemoveSku(index);
-                    }}
-                    disabled={isRemoving || !isEditable}
+                    onClick={() => insertSku(index + 1, defaultSkuItem)}
                     className="flex items-center justify-center p-2"
+                    disabled={!isEditable}
                   >
-                    {isRemoving ? (
-                      <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-900" />
-                    ) : (
-                      <Minus className="h-4 w-4" />
-                    )}
+                    <Plus className="h-4 w-4" />
                   </Button>
-                )}
-              </div>
+                  {fieldsSku.length > 1 && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        handleRemoveSku(index);
+                      }}
+                      disabled={isRemoving || !isEditable}
+                      className="flex items-center justify-center p-2"
+                    >
+                      {isRemoving ? (
+                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-gray-900" />
+                      ) : (
+                        <Minus className="h-4 w-4" />
+                      )}
+                    </Button>
+                  )}
+                </div>
 
-              {/* Display Inventory Data */}
-              {form.watch(`sku_bifurcation.${index}.sku_suggested`) &&
-                (() => {
-                  const currentSku = form.watch(
-                    `sku_bifurcation.${index}.sku_suggested`
-                  );
-
-                  if (inventoryLookup[currentSku]) {
-                    const updatedAt = new Date(
-                      inventoryLookup[currentSku].updated_at
+                {/* Display Inventory Data */}
+                {form.watch(`sku_bifurcation.${index}.sku_suggested`) &&
+                  (() => {
+                    const currentSku = form.watch(
+                      `sku_bifurcation.${index}.sku_suggested`
                     );
-                    const daysAgo = differenceInDays(new Date(), updatedAt);
 
-                    return (
-                      <>
-                        <div
-                          className="flex flex-col gap-1 rounded-md px-3 py-2 font-medium 
+                    if (inventoryLookup[currentSku]) {
+                      const updatedAt = new Date(
+                        inventoryLookup[currentSku].updated_at
+                      );
+                      const daysAgo = differenceInDays(new Date(), updatedAt);
+
+                      return (
+                        <>
+                          <div
+                            className="flex flex-col gap-1 rounded-md px-3 py-2 font-medium 
              bg-yellow-200 text-yellow-900 
              dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>
-                              Inventory:{" "}
-                              {inventoryLookup[currentSku].total_quantity} (₹
-                              {Number(
-                                inventoryLookup[currentSku].total_value.toFixed(0)
-                              ).toLocaleString("en-IN")}
-                              )
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>
+                                Inventory:{" "}
+                                {inventoryLookup[currentSku].total_quantity} (₹
+                                {Number(
+                                  inventoryLookup[currentSku].total_value.toFixed(0)
+                                ).toLocaleString("en-IN")}
+                                )
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                type="button"
+                                onClick={() => setOpenDialogIndex(index)}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                            </div>
+                            <span className="text-[15px] text-yellow-800 dark:text-yellow-400">
+                              Updated:{" "}
+                              {daysAgo === 0
+                                ? "Today"
+                                : `${daysAgo} day${daysAgo > 1 ? "s" : ""} ago`}
                             </span>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              type="button"
-                              onClick={() => setOpenDialogIndex(index)}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
                           </div>
-                          <span className="text-[15px] text-yellow-800 dark:text-yellow-400">
-                            Updated:{" "}
-                            {daysAgo === 0
-                              ? "Today"
-                              : `${daysAgo} day${daysAgo > 1 ? "s" : ""} ago`}
-                          </span>
-                        </div>
 
-                        <InventoryInfo
-                          isOpen={openDialogIndex === index}
-                          data={inventoryLookup[currentSku]}
-                          onClose={() => setOpenDialogIndex(null)}
-                        />
-                      </>
-                    );
-                  }
-                  return (
-                    <div
-                      className="rounded-md px-3 py-2 font-medium 
+                          <InventoryInfo
+                            isOpen={openDialogIndex === index}
+                            data={inventoryLookup[currentSku]}
+                            onClose={() => setOpenDialogIndex(null)}
+                          />
+                        </>
+                      );
+                    }
+                    return (
+                      <div
+                        className="rounded-md px-3 py-2 font-medium 
                     bg-yellow-200 text-yellow-900 
                     dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
-                    >
-                      No Inventory Data
-                    </div>
-                  );
-                })()}
+                      >
+                        No Inventory Data
+                      </div>
+                    );
+                  })()}
+              </div>
+
+              <h4 className="p-4 text-violet-700 dark:text-violet-400">
+                All Vendor Quotes
+              </h4>
+
+              {/* Vendor Quotes for each SKU */}
+              {rfqData.vendor_code.split(",").map((vendor: any) => (
+                <div
+                  className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 items-end"
+                  key={vendor}
+                >
+                  {/* Vendor Name */}
+                  <div className="w-full">Vendor: {vendorLookup[vendor]}</div>
+
+                  {/* Rate */}
+                  <div className="w-full">
+                    <FormField
+                      control={form.control}
+                      name={`sku_bifurcation.${index}.rate_suggested`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Rate</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter Rate"
+                              type="number"
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e);
+                              }}
+                              disabled={!isEditable}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Qty */}
+                  <div className="w-full">
+                    <FormField
+                      control={form.control}
+                      name={`sku_bifurcation.${index}.qty_suggested`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Qty</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter Qty"
+                              type="number"
+                              {...field}
+                              onChange={(e) => {
+                                field.onChange(e);
+                              }}
+                              disabled={!isEditable}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Delivery Date */}
+                  <div className="w-full">
+                    <FormField
+                      control={form.control}
+                      name={`sku_bifurcation.${index}.delivery_date_suggested`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Delivery Date</FormLabel>
+                          <DatePicker
+                            value={field.value}
+                            onChange={field.onChange}
+                            placeholder="Select Delivery Date"
+                            disabled={!isEditable}
+                          />
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
+                  {/* Payment Terms */}
+                  <div className="w-full">
+                    <FormField
+                      control={form.control}
+                      name={`sku_bifurcation.${index}.payment_terms_suggested`}
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Payment Terms</FormLabel>
+                          <FormControl>
+                            <Input
+                              placeholder="Enter Payment Terms"
+                              {...field}
+                              disabled={!isEditable}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           ))}
         </div>
