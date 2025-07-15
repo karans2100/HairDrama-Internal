@@ -94,18 +94,17 @@ def bulk_export_products():
         # Converting it to dataframe
         df = pd.DataFrame(products)
 
-        # Convert to Excel in memory
-        output = io.BytesIO()
-        with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
-            df.to_excel(writer, index=False, sheet_name='Products')
-        output.seek(0)
+        # Convert to CSV in memory
+        output = io.StringIO()
+        df.to_csv(output, index=False)
+        csv_data = output.getvalue()
 
         # Give file in response
         return Response(
-            output,
-            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            csv_data,
+            mimetype='text/csv',
             headers={
-                "Content-Disposition": "attachment; filename=Product-Master-Dump.xlsx"
+                "Content-Disposition": "attachment; filename=Product-Master-Data.csv"
             }
         )
     except Exception as e:

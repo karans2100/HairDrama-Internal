@@ -291,7 +291,7 @@ def bulk_export_excel():
 @product_resources.route("/export-jwt", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
-def bulk_export():
+def bulk_export(user_id, user_roles):
     return bulk_export_products()
 
 

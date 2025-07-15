@@ -338,14 +338,14 @@ export class ProductsService {
   public static convertBlob(response: any): any {
     // Create blob from response data
     const blob = new Blob([response], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      type: "text/csv",
     });
 
     // Create download link
     const url = window.URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "Product-Master-Dump.xlsx";
+    link.download = "Product-Master-Data.csv";
 
     // Trigger download
     document.body.appendChild(link);
