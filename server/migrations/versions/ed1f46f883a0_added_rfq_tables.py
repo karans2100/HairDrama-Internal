@@ -1,8 +1,8 @@
 """Added RFQ Tables
 
-Revision ID: a8006ee18263
+Revision ID: ed1f46f883a0
 Revises: 83231ad9bf62
-Create Date: 2025-07-15 09:46:37.290129
+Create Date: 2025-07-16 15:51:19.409116
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = 'a8006ee18263'
+revision = 'ed1f46f883a0'
 down_revision = '83231ad9bf62'
 branch_labels = None
 depends_on = None
@@ -49,10 +49,10 @@ def upgrade():
     sa.Column('rfqid', sa.Integer(), nullable=False),
     sa.Column('skuid', sa.Integer(), nullable=False),
     sa.Column('vendor_id', sa.Integer(), nullable=False),
-    sa.Column('rate', sa.Float(), nullable=False),
-    sa.Column('qty', sa.Integer(), nullable=False),
-    sa.Column('delivery_date', sa.Date(), nullable=False),
-    sa.Column('payment_terms', sa.String(length=200), nullable=False),
+    sa.Column('rate', sa.Float(), nullable=True),
+    sa.Column('qty', sa.Integer(), nullable=True),
+    sa.Column('delivery_date', sa.Date(), nullable=True),
+    sa.Column('payment_terms', sa.String(length=200), nullable=True),
     sa.Column('created_by', sa.Integer(), nullable=False),
     sa.Column('created_at', sa.DateTime(), nullable=False),
     sa.Column('updated_by', sa.Integer(), nullable=False),

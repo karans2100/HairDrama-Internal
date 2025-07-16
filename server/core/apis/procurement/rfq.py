@@ -9,8 +9,9 @@ from core.models.user.user import User
 from sqlalchemy import update
 from core.models.procurement.sku import Sku
 from core.models.procurement.sku_rfq_bifurcation import SkuRFQBifurcation
+from core.models.procurement.sku_vendor_rfq_bifurcaiton import SkuVendorRFQBifurcation
 
-from .schemas import rfq_schema, rfqs_schema
+from .schemas import rfq_schema, rfqs_schema, sku_rfq_bifurcations_schema
 
 rfq_resources = Blueprint("rfq_resources", __name__)
 
@@ -104,6 +105,21 @@ def create(user_id, user_role):
                 payment_terms_suggested=payment_terms,
             )
             db.session.add(sku_bifurcation)
+
+            vendor_code_arr = vendor_code.split(",")
+            for j in range(0, len(vendor_code_arr)):
+                sku_vendor_bifurcation = SkuVendorRFQBifurcation(
+                    rfqid=rfqid,
+                    skuid=skuid,
+                    vendor_id=int(vendor_code_arr[j]),
+                    rate=None,
+                    qty=None,
+                    delivery_date=None,
+                    payment_terms=None,
+                    created_by=user_id,
+                    updated_by=user_id
+                )
+                db.session.add(sku_vendor_bifurcation)
         
         db.session.commit()
         return APIResponse.respond(rfq_schema.dump(rfq), 200)
@@ -125,15 +141,72 @@ def edit(user_id, user_role):
             {"message": f"RFQ with ID {rfqid} does not exist."}, 204
         )
     
-    if rfq_db_data["owner"] != user_id:
+    if rfq_db_data.owner != user_id:
         return APIResponse.respond(
             {"message": "You are not authorized to edit this RFQ"}, 403 
         )
     
     due_date = data["due_date"]
     vendor_code = data["vendor_code"]
-    # try:
-    #     rfq_update = update(RFQ).where(RFQ.id == rfqid).values({"due_date": due_date, "vendor_code": vendor_code})
-    #     db.session.execute(rfq_update)
-    #     db.session.commit()
-    #     return APIResponse.respond(rfq_schema.dump(RFQ.get_by_id(rfqid)), 200)
+    sku_bifurcation_all = data["sku_bifurcation"]
+
+    vendor_code_db = RFQ.get_by_id(rfqid).vendor_code
+    if len(vendor_code) < len(vendor_code_db):
+        missing = list(set(vendor_code_db) - set(vendor_code))
+        #TODO - Set process to delete entries of Sku Vendor Bifurcation when vendor is removed
+
+    sku_data = Sku.get_all()
+    sku_lookup_map = {item.code: item.id for item in sku_data}
+
+    try:
+        # Update SKU Bifurcation
+        for i in range(0, len(sku_bifurcation_all)):
+            sku_vendor_bifurcation = sku_bifurcation_all[i].pop("sku_vendor_bifurcation")
+            sku_bifurcation = sku_bifurcation_all[i]
+            print(sku_bifurcation)
+            print(sku_vendor_bifurcation)
+            skuid = sku_lookup_map[sku_bifurcation["sku_suggested"]]
+            sku_bifurcation.pop("sku_suggested")
+            sku_bifurcation.pop("uom_suggested")
+
+            sku_bifurcation_update = update(SkuRFQBifurcation).where(SkuRFQBifurcation.rfqid == rfqid).where(SkuRFQBifurcation.skuid == skuid).values(sku_bifurcation)
+            db.session.execute(sku_bifurcation_update)
+
+            for j in range(0, len(sku_vendor_bifurcation)):
+                vendor_id = sku_vendor_bifurcation[j]["vendor_id"]
+                sku_vendor_bifurcation[j]["rfqid"] = rfqid
+                sku_vendor_bifurcation[j]["skuid"] = skuid
+                sku_vendor_bifurcation_update = update(SkuVendorRFQBifurcation).where(SkuVendorRFQBifurcation.rfqid == rfqid).where(SkuVendorRFQBifurcation.skuid == skuid).where(SkuVendorRFQBifurcation.vendor_id == vendor_id).values(sku_vendor_bifurcation[j])
+                db.session.execute(sku_vendor_bifurcation_update)
+
+        rfq_update = update(RFQ).where(RFQ.id == rfqid).values({"due_date": due_date, "vendor_code": vendor_code})
+        db.session.execute(rfq_update)
+        db.session.commit()
+        return APIResponse.respond(rfq_schema.dump(RFQ.get_by_id(rfqid)), 200)
+    except Exception as e:
+        return HDCoError.server_error(rollback_db=True, error=e)
+
+@rfq_resources.route("/delete/<int:rfqid>", methods=["DELETE"], strict_slashes=False)
+@check_jwt
+@role_required([1])
+def delete(user_id, user_role, rfqid):
+    """Delete the RFQ using the RFQ ID."""
+    try:
+        rfq = RFQ.get_by_id(rfqid)
+        if not rfq:
+            return APIResponse.respond({"message": f"RFQ does not exist"}, 403)
+        
+        sku_vendor_bifurcations = SkuVendorRFQBifurcation.get_by_rfqid(rfqid)
+        for item in sku_vendor_bifurcations:
+            db.session.delete(item)
+        
+        sku_bifurcations = SkuRFQBifurcation.get_by_rfqid(rfqid)
+        for item in sku_bifurcations:
+            db.session.delete(item)
+        db.session.commit()
+
+        db.session.delete(rfq)
+        db.session.commit()
+        return APIResponse.respond({"message": "Product Deleted Successfully!"}, 200)
+    except Exception as e:
+        return HDCoError.server_error(rollback_db=True, error=e)

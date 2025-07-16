@@ -12,10 +12,10 @@ class SkuVendorRFQBifurcation(db.Model):
     skuid = db.Column(db.Integer, db.ForeignKey(Sku.id), nullable=False)
     vendor_id = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
 
-    rate = db.Column(db.Float, nullable=False)
-    qty = db.Column(db.Integer, nullable=False)
-    delivery_date = db.Column(db.Date(), nullable=False)
-    payment_terms = db.Column(db.String(200), nullable=False)
+    rate = db.Column(db.Float, nullable=True)
+    qty = db.Column(db.Integer, nullable=True)
+    delivery_date = db.Column(db.Date(), nullable=True)
+    payment_terms = db.Column(db.String(200), nullable=True)
 
     created_by = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
     created_at = db.Column(

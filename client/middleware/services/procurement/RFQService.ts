@@ -65,4 +65,33 @@ export class RFQService {
       },
     });
   }
+
+  // Edit RFQ
+  public static patchEditRFQ(body: any): CancelablePromise<RFQ> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: body,
+      url: "/procurement/rfq/edit",
+      errors: {
+        500: "Internal Server Error",
+        204: "RFQ does not exist",
+        403: "You are not authorized to edit this RFQ",
+      },
+    });
+  }
+
+  // Delete RFQ
+  public static deleteRFQ(rfqid: Number): CancelablePromise<{ message?: string }> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: `/procurement/rfq/delete/${rfqid}`,
+      errors: {
+        500: "Internal Server Error",
+        403: "RFQ Does not exist",
+      },
+    });
+  }
 }

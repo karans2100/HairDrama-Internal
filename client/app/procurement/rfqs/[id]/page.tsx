@@ -69,8 +69,17 @@ export default function RFQViewPage() {
       }
       const rfqRes = await RFQService.getByRFQ(rfqid);
       const skuRfqBifurcationRes = await SkuRFQBifurcationService.getByRFQ(rfqid);
-      const skuVendorRfqBifurcationRes =
-        await SkuVendorRFQBifurcationService.getByRFQ(rfqid);
+
+      try {
+        const skuVendorRfqBifurcationRes =
+          await SkuVendorRFQBifurcationService.getByRFQ(rfqid);
+        if (skuVendorRfqBifurcationRes) {
+          setSkuVendorRfqBifurcation(skuVendorRfqBifurcationRes);
+        }
+      } catch (error) {
+        console.error("No SKU Vendor RFQ Bifurcation in the Database");
+        setSkuVendorRfqBifurcation([]);
+      }
 
       // Update zustand store
       setDropdowns({
@@ -111,7 +120,6 @@ export default function RFQViewPage() {
       setAllSkus(skus);
       setAllInventory(inventory);
       setSkuRfqBifurcation(updatedSkuRfqBifurcation);
-      setSkuVendorRfqBifurcation(skuVendorRfqBifurcationRes);
     } catch (error) {
       console.log(`Error loading data: ${error}`);
     } finally {
@@ -159,6 +167,7 @@ export default function RFQViewPage() {
         <EditRFQForm
           rfqData={rfqData}
           allVendors={allVendors}
+          allOwners={globalOwners}
           allSkus={allSkus}
           userRole={role}
           allInventory={allInventory}
