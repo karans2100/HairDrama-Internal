@@ -21,6 +21,9 @@ interface DeleteConfirmationDialogProps {
   itemName: string;
   strict?: boolean;
   confirmPhrase?: string;
+  className?: string;
+  variant?: "link" | "destructive" | "default" | "outline" | "secondary" | "ghost";
+  size?: "default" | "sm" | "lg" | "icon" | null | undefined;
 }
 
 export function DeleteConfirmationDialog({
@@ -30,6 +33,9 @@ export function DeleteConfirmationDialog({
   itemName,
   strict = false,
   confirmPhrase = "sudo confirm delete",
+  className = "",
+  variant = "destructive",
+  size = "sm",
 }: DeleteConfirmationDialogProps) {
   const [confirmationText, setConfirmationText] = useState("");
 
@@ -45,7 +51,7 @@ export function DeleteConfirmationDialog({
   return (
     <AlertDialog open={open} onOpenChange={handleDialogChange}>
       <AlertDialogTrigger asChild>
-        <Button variant="destructive" size="sm">
+        <Button variant={variant} size={size} className={className}>
           <Trash2 className="w-4 h-4 mr-1" />
           Delete
         </Button>
@@ -74,10 +80,7 @@ export function DeleteConfirmationDialog({
 
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={onConfirm}
-            disabled={isConfirmDisabled}
-          >
+          <AlertDialogAction onClick={onConfirm} disabled={isConfirmDisabled}>
             Delete
           </AlertDialogAction>
         </AlertDialogFooter>

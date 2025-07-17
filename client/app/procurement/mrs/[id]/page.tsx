@@ -18,7 +18,7 @@ import { MRService } from "@/middleware/services/procurement/MRService";
 import EditMRForm from "@/components/edit-mr-form";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2, X, Check } from "lucide-react";
-import { convertDateFormat } from "@/middleware/functions/convertDateFormat";
+import { convertDateFormat } from "@/middleware/functions/dataUpdate";
 import { UsersService } from "@/middleware";
 import { SkuBifurcationService } from "@/middleware/services/procurement/SkuBifurcationService";
 import { AmountBifurcationService } from "@/middleware/services/procurement/AmountBifurcationService";
@@ -28,6 +28,7 @@ import { ExtraChargesBifurcationService } from "@/middleware/services/procuremen
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { User } from "@/middleware/models/User";
+import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
 export default function MRViewPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -53,6 +54,18 @@ export default function MRViewPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditable, setIsEditable] = useState(false);
 
+  const {
+    globalVendors,
+    globalSkus,
+    globalMRType,
+    globalMRDepartment,
+    globalMRReason,
+    globalMRLocation,
+    globalOwners,
+    globalInventory,
+    setDropdowns,
+  } = useProcurementDropdownStore();
+
   const mrid = Number(pathname.split("/").pop());
 
   const checkValidation = async () => {
@@ -63,39 +76,77 @@ export default function MRViewPage() {
   };
 
   const loadAllData = async () => {
+    let vendors = globalVendors;
+    let skus = globalSkus;
+    let mrtypes = globalMRType;
+    let mrdepartments = globalMRDepartment;
+    let mrreasons = globalMRReason;
+    let mrlocations = globalMRLocation;
+    let owners = globalOwners;
+    let inventory = globalInventory;
+
     try {
+      if (vendors.length === 0) {
+        vendors = await UsersService.getAllVendors();
+      }
+      if (skus.length === 0) {
+        skus = await SkuService.getAllSkus();
+      }
+      if (mrtypes.length === 0) {
+        mrtypes = await MRTypeService.getAllMRTypes();
+      }
+      if (mrdepartments.length === 0) {
+        mrdepartments = await MRDepartmentService.getAllMRDepartments();
+      }
+      if (mrreasons.length === 0) {
+        mrreasons = await MRReasonService.getAllMRReasons();
+      }
+      if (mrlocations.length === 0) {
+        mrlocations = await MRLocationService.getAllMRLocations();
+      }
+      if (owners.length === 0) {
+        owners = await UsersService.getAllUser();
+      }
+      if (inventory.length === 0) {
+        inventory = await InventoryService.getAllInventory();
+      }
+
       const mrRes = await MRService.getMR(mrid);
-      const vendorRes = await UsersService.getAllVendors();
-      const skuRes = await SkuService.getAllSkus();
-      const typeRes = await MRTypeService.getAllMRTypes();
-      const departmentRes = await MRDepartmentService.getAllMRDepartments();
-      const reasonRes = await MRReasonService.getAllMRReasons();
-      const locationRes = await MRLocationService.getAllMRLocations();
-      const ownerRes = await UsersService.getAllUser();
       const skuBifurcationRes = await SkuBifurcationService.getByMR(mrid);
       const amountBifurcationRes = await AmountBifurcationService.getByMR(mrid);
       const extraChargesBifurcationRes =
         await ExtraChargesBifurcationService.getByMR(mrid);
-      const inventoryRes = await InventoryService.getAllInventory();
+
+      // Update Zustand store
+      setDropdowns({
+        globalVendors: vendors,
+        globalSkus: skus,
+        globalMRType: mrtypes,
+        globalMRDepartment: mrdepartments,
+        globalMRReason: mrreasons,
+        globalMRLocation: mrlocations,
+        globalOwners: owners,
+        globalInventory: inventory,
+      });
 
       // Create lookup maps
-      const vendorMap = Object.fromEntries(vendorRes.map((v) => [v.id, v.name]));
-      const typeMap = Object.fromEntries(typeRes.map((t) => [t.id, t.name]));
+      const vendorMap = Object.fromEntries(vendors.map((v) => [v.id, v.name]));
+      const typeMap = Object.fromEntries(mrtypes.map((t) => [t.id, t.name]));
       const ownerMap = Object.fromEntries(
-        ownerRes.map((u: { id: any; email: string }) => [
+        owners.map((u: { id: any; email: string }) => [
           u.id,
           u.email.split("@")[0].split(".")[0].toLowerCase(),
         ])
       );
       const departmentMap = Object.fromEntries(
-        departmentRes.map((d) => [d.id, d.name])
+        mrdepartments.map((d) => [d.id, d.name])
       );
-      const reasonMap = Object.fromEntries(reasonRes.map((r) => [r.id, r.name]));
+      const reasonMap = Object.fromEntries(mrreasons.map((r) => [r.id, r.name]));
       const locationMap = Object.fromEntries(
-        locationRes.map((l) => [l.id, l.name])
+        mrlocations.map((l) => [l.id, l.name])
       );
       const skuMap = Object.fromEntries(
-        skuRes.map((s) => [s.id, { code: s.code, uom: s.uom }])
+        skus.map((s) => [s.id, { code: s.code, uom: s.uom }])
       );
 
       // Replace foreign keys in MRs and change date format
@@ -137,18 +188,16 @@ export default function MRViewPage() {
       });
 
       setMrData(updatedMRs);
-      setAllVendors(vendorRes);
-      setAllSkus(skuRes);
-      setAllTypes(typeRes);
-      setAllDepartments(departmentRes);
-      setAllReasons(reasonRes);
-      setAllLocations(locationRes);
+      setAllVendors(vendors);
+      setAllSkus(skus);
+      setAllTypes(mrtypes);
+      setAllDepartments(mrdepartments);
+      setAllReasons(mrreasons);
+      setAllLocations(mrlocations);
       setSkuBifurcation(updatedSkuBifurcation);
       setAmountBifurcation(amountBifurcationRes);
       setExtraChargesBifurcation(extraChargesBifurcationRes);
-      setAllInventory(inventoryRes);
-      //   console.log(extraChargesBifurcationRes);
-      //   console.log(amountBifurcationRes);
+      setAllInventory(inventory);
     } catch (error) {
       console.error("Error loading vendors:", error);
     } finally {

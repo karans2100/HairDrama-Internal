@@ -153,15 +153,6 @@ interface EditMRProps {
 
 type mrForm = z.infer<typeof mrFormSchema>;
 
-const formatDate = (dateValue: string | Date) => {
-  const date = new Date(dateValue);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1);
-  const day = String(date.getDate());
-
-  return `${year}-${month}-${day}`;
-};
-
 export default function EditMRForm({
   allVendors,
   allSkus,
@@ -177,7 +168,6 @@ export default function EditMRForm({
   userRole,
   allInventory,
 }: EditMRProps) {
-  console.log("MR Data: ", mrData);
   // States
   const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
@@ -258,11 +248,7 @@ export default function EditMRForm({
   const remarksValue = form.watch("remarks");
 
   // Field Array for SKU bifurcation
-  const {
-    fields: fieldsSku,
-    insert: insertSku,
-    remove: removeSku,
-  } = useFieldArray({
+  const { fields: fieldsSku, insert: insertSku } = useFieldArray({
     control: form.control,
     name: "sku_bifurcation",
   });
@@ -292,14 +278,14 @@ export default function EditMRForm({
   async function onSubmit(values: mrForm) {
     // const dataToSend = {
     //   ...values,
-    //   po_due_date: formatDate(values.po_due_date),
+    //   po_due_date: convertDBDateFormat(values.po_due_date),
     //   sku_bifurcation: values.sku_bifurcation.map((sku) => ({
     //     ...sku,
     //     rate: Number(sku.rate.toFixed(2)),
     //   })),
     //   amount_bifurcation: values.amount_bifurcation.map((amount) => ({
     //     ...amount,
-    //     amount_month: formatDate(amount.amount_month),
+    //     amount_month: convertDBDateFormat(amount.amount_month),
     //   })),
     // };
     // console.log(dataToSend);

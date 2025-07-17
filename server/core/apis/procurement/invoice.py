@@ -32,7 +32,7 @@ def list_all_invoice(user_id, user_role, is_vendor, mr_id):
         return APIResponse.respond(invoices_schema.dump(invoice), 200)
     except Exception as e:
         app.logger.exception("Error listing invoices")
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 
 @invoice_resources.route(
@@ -49,7 +49,7 @@ def get_invoice(user_id, user_role, is_vendor, invoice_id):
         return APIResponse.respond(invoice_schema.dump(invoice), 200)
     except Exception as e:
         app.logger.exception("Error fetching invoice")
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 
 @invoice_resources.route("/<int:mr_id>/upload", methods=["POST"], strict_slashes=False)

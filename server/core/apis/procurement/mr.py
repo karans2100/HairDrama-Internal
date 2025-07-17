@@ -42,7 +42,7 @@ def list_all_mrs(user_id, user_role):
             return APIResponse.respond({"message": "No MR in Database"}, 204)
         return APIResponse.respond(mrs_schema.dump(mr), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 
 @mr_resources.route("/new", methods=["GET"], strict_slashes=False)
@@ -56,7 +56,7 @@ def list_new_mrs(user_id, user_role):
             return APIResponse.respond({"message": "No MR in Database"}, 204)
         return APIResponse.respond(mrs_schema.dump(mr), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 
 @mr_resources.route("/<int:id>", methods=["GET"], strict_slashes=False)
@@ -72,7 +72,7 @@ def get_mr(user_id, user_role, id):
             )
         return APIResponse.respond(mr_schema.dump(mr), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 
 @mr_resources.route("/create", methods=["POST"], strict_slashes=False)
@@ -284,7 +284,7 @@ def create(user_id, user_role):
 
         return APIResponse.respond(mrdb, 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 @mr_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
@@ -352,7 +352,7 @@ def edit(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 @mr_resources.route("/mr-review/<int:mrid>", methods=["PATCH"], strict_slashes=False)
@@ -381,7 +381,7 @@ def mr_review(user_id, user_role, mrid):
         db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 @mr_resources.route("/po-create/<int:mrid>", methods=["PATCH"], strict_slashes=False)
@@ -420,7 +420,7 @@ def po_create(user_id, user_role, mrid):
         db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 @mr_resources.route("/po-review/<int:mrid>", methods=["PATCH"], strict_slashes=False)
@@ -455,7 +455,7 @@ def po_review(user_id, user_role, mrid):
         db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 @mr_resources.route("/po-approve/<int:mrid>", methods=["PATCH"], strict_slashes=False)
@@ -496,7 +496,7 @@ def po_approve(user_id, user_role, mrid):
 
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 @mr_resources.route("/po-upload/<int:mrid>", methods=["PATCH"], strict_slashes=False)
@@ -551,7 +551,7 @@ def po_upload(user_id, user_role, mrid):
             )
             uploaded_files.append(uploaded_file.get("id"))
         except Exception as e:
-            HDCoError.server_error(rollback_db=False, error=e)
+            return HDCoError.server_error(rollback_db=False, error=e)
 
     # Now the file is no longer in use, safe to delete
     for file1 in os.listdir("upload"):
@@ -571,7 +571,7 @@ def po_upload(user_id, user_role, mrid):
         db.session.execute(po_upload_update)
         db.session.commit()
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
     # Sending SMS to the Vendor
     mrdata = MR.get_by_id(mrid)
@@ -606,7 +606,7 @@ def delete(user_id, user_role):
             {"message": f"MR with {mrid} is deleted successfully."}, 200
         )
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 ###purchase-order###
@@ -623,7 +623,7 @@ def list_all_purchase_orders(user_id, user_role, is_vendor=False):
         print(mrs_schema.dump(po))
         return APIResponse.respond(mrs_schema.dump(po), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 
 @mr_resources.route(
