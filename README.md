@@ -72,7 +72,6 @@ The system uses an upload directory for storing files. Make sure the directory s
 
 ### PostgreSQL Connection Issues
 - Verify the PostgreSQL server is running
-- Check the pg_hba.conf file for connection permissions
 
 ## License
 All rights reserved. This code is proprietary to Hair Drama Company.
