@@ -6,7 +6,7 @@ from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
 from core.models.procurement.inventory import Inventory
 from sqlalchemy import text
-from  .schemas import inventory_schema, inventorys_schema
+from  .schemas import inventorys_schema
 import pandas as pd
 
 def format_quantity(value):
@@ -54,9 +54,9 @@ def bulk_upload(user_id, user_role):
     file = files["file"]
     filename = file.filename.lower()
     if filename.endswith(".xlsx"):
-        df = pd.read_excel(file, header=None, skiprows=6)
+        df = pd.read_excel(file, header=None, skiprows=7)
     elif filename.endswith(".csv"):
-        df = pd.read_csv(file, header=None, skiprows=6)
+        df = pd.read_csv(file, header=None, skiprows=7)
     else:
         return APIResponse.respond({"message": "Unsupported file format"}, 400)
     
@@ -114,7 +114,7 @@ def bulk_upload(user_id, user_role):
     total_rows = len(df)
     imported_count = 0
 
-    for i in range(3, total_rows, BATCH_SIZE):
+    for i in range(2, total_rows, BATCH_SIZE):
         batch_df = df.iloc[i: i + BATCH_SIZE]
 
         inventory_items = []
