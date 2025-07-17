@@ -11,7 +11,7 @@ from core.models.procurement.sku import Sku
 from core.models.procurement.sku_rfq_bifurcation import SkuRFQBifurcation
 from core.models.procurement.sku_vendor_rfq_bifurcaiton import SkuVendorRFQBifurcation
 
-from .schemas import rfq_schema, rfqs_schema, sku_rfq_bifurcations_schema
+from .schemas import rfq_schema, rfqs_schema, sku_vendor_rfq_bifurcations_schema
 
 rfq_resources = Blueprint("rfq_resources", __name__)
 
@@ -150,10 +150,15 @@ def edit(user_id, user_role):
     vendor_code = data["vendor_code"]
     sku_bifurcation_all = data["sku_bifurcation"]
 
-    vendor_code_db = RFQ.get_by_id(rfqid).vendor_code
-    if len(vendor_code) < len(vendor_code_db):
-        missing = list(set(vendor_code_db) - set(vendor_code))
-        #TODO - Set process to delete entries of Sku Vendor Bifurcation when vendor is removed
+    # Deleting Sku Vendor Bifurcation entries of removed Skus
+    vendor_code_db = RFQ.get_by_id(rfqid).vendor_code.split(",")
+    if len(vendor_code.split(",")) < len(vendor_code_db):
+        sku_vendor_bifurcation_missing = sku_vendor_rfq_bifurcations_schema.dump(SkuVendorRFQBifurcation.get_by_rfqid(rfqid))
+        for i in range(0, len(sku_vendor_bifurcation_missing)):
+            if str(sku_vendor_bifurcation_missing[i]["vendor_id"]) not in vendor_code.split(","):
+                missing_id = sku_vendor_bifurcation_missing[i]["id"]
+                db.session.delete(SkuVendorRFQBifurcation.get_by_id(missing_id))
+
 
     sku_data = Sku.get_all()
     sku_lookup_map = {item.code: item.id for item in sku_data}
@@ -163,8 +168,6 @@ def edit(user_id, user_role):
         for i in range(0, len(sku_bifurcation_all)):
             sku_vendor_bifurcation = sku_bifurcation_all[i].pop("sku_vendor_bifurcation")
             sku_bifurcation = sku_bifurcation_all[i]
-            print(sku_bifurcation)
-            print(sku_vendor_bifurcation)
             skuid = sku_lookup_map[sku_bifurcation["sku_suggested"]]
             sku_bifurcation.pop("sku_suggested")
             sku_bifurcation.pop("uom_suggested")
@@ -176,6 +179,22 @@ def edit(user_id, user_role):
                 vendor_id = sku_vendor_bifurcation[j]["vendor_id"]
                 sku_vendor_bifurcation[j]["rfqid"] = rfqid
                 sku_vendor_bifurcation[j]["skuid"] = skuid
+
+                # Add SKU Vendor Bifurcation if new SKU is added
+                if str(vendor_id) not in vendor_code_db:
+                    sku_vendor_bifurcation_add = SkuVendorRFQBifurcation(
+                        rfqid=rfqid,
+                        skuid=skuid,
+                        vendor_id=vendor_id,
+                        rate=sku_vendor_bifurcation[j].get("rate"),
+                        qty=sku_vendor_bifurcation[j].get("qty"),
+                        delivery_date=sku_vendor_bifurcation[j].get("delivery_date"),
+                        payment_terms=sku_vendor_bifurcation[j].get("payment_terms"),
+                        created_by=user_id,
+                        updated_by=user_id,
+                    )   
+                    db.session.add(sku_vendor_bifurcation_add)
+
                 sku_vendor_bifurcation_update = update(SkuVendorRFQBifurcation).where(SkuVendorRFQBifurcation.rfqid == rfqid).where(SkuVendorRFQBifurcation.skuid == skuid).where(SkuVendorRFQBifurcation.vendor_id == vendor_id).values(sku_vendor_bifurcation[j])
                 db.session.execute(sku_vendor_bifurcation_update)
 

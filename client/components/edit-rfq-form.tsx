@@ -253,6 +253,7 @@ export default function EditRFQForm({
       toast.success("RFQ Form submitted successfully!");
     } catch (err: any) {
       toast.error(err.message);
+      setIsEditable(false);
       console.error("RFQ Edit Error: ", err);
     }
   }
@@ -477,11 +478,70 @@ export default function EditRFQForm({
                         : []
                     }
                     onChange={(selectedOptions) => {
-                      // Convert the array of selected Option objects into a comma-separated string of their values
+                      const previousVendorIdsString = field.value;
                       const commaSeparatedValues = selectedOptions
                         .map((option) => option.value)
                         .join(",");
                       field.onChange(commaSeparatedValues);
+
+                      const prevVendorIds = previousVendorIdsString
+                        ? previousVendorIdsString.split(",").map(Number)
+                        : [];
+                      const newVendorIds = commaSeparatedValues
+                        ? commaSeparatedValues.split(",").map(Number)
+                        : [];
+
+                      const addedVendors = newVendorIds.filter(
+                        (id) => !prevVendorIds.includes(id)
+                      );
+                      const removedVendors = prevVendorIds.filter(
+                        (id) => !newVendorIds.includes(id)
+                      );
+
+                      const currentSkuBifurcation =
+                        form.getValues("sku_bifurcation");
+
+                      const updatedSkuBifurcation = currentSkuBifurcation.map(
+                        (skuItem) => {
+                          let newSkuVendorBifurcation =
+                            skuItem.sku_vendor_bifurcation.filter(
+                              (vendorBifurItem) =>
+                                !removedVendors.includes(vendorBifurItem.vendor_id)
+                            );
+
+                          addedVendors.forEach((addedVendorId) => {
+                            // Check if the vendor already exists for this SKU to avoid duplicates
+                            if (
+                              !newSkuVendorBifurcation.some(
+                                (item) => item.vendor_id === addedVendorId
+                              )
+                            ) {
+                              newSkuVendorBifurcation.push({
+                                vendor_id: addedVendorId,
+                                rate: undefined,
+                                qty: undefined,
+                                delivery_date: undefined,
+                                payment_terms: undefined,
+                              });
+                            }
+                          });
+
+                          // Sort by vendor_id for consistent order
+                          newSkuVendorBifurcation.sort(
+                            (a, b) => a.vendor_id - b.vendor_id
+                          );
+
+                          return {
+                            ...skuItem,
+                            sku_vendor_bifurcation: newSkuVendorBifurcation,
+                          };
+                        }
+                      );
+
+                      form.setValue("sku_bifurcation", updatedSkuBifurcation, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
                     }}
                     placeholder="Select Vendors..."
                     disabled={!isEditable}
