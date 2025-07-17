@@ -143,7 +143,7 @@ def _export_with_single_query():
     'nykaa_fashion_style_id',
     'image_url',
     'tags',      
-    'fabrics'
+    'fabrics',
     'color',
     'size',            
     'hsn',   

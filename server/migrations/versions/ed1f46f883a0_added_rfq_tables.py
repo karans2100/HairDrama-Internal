@@ -65,8 +65,8 @@ def upgrade():
     sa.PrimaryKeyConstraint('id')
     )
     with op.batch_alter_table('inventory', schema=None) as batch_op:
-        batch_op.add_column(sa.Column('total_value', sa.Float(), nullable=False))
-        batch_op.add_column(sa.Column('updated_at', sa.DateTime(), nullable=False))
+        batch_op.add_column(sa.Column('total_value', sa.Float(), nullable=True))
+        batch_op.add_column(sa.Column('updated_at', sa.DateTime(), nullable=True))
 
     # ### end Alembic commands ###
 
