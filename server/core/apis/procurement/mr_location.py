@@ -21,7 +21,7 @@ def list_all_mr_location(user_id, user_role):
             return APIResponse.respond({"message": "No MR Location in the Database"}, 403)
         return APIResponse.respond(mr_locations_schema.dump(mr_location), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 @mr_location_resources.route("/create", methods=["POST"], strict_slashes=False)
 @check_jwt
@@ -44,7 +44,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(mr_location_schema.dump(mr_location), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 @mr_location_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
 @check_jwt
@@ -73,7 +73,7 @@ def edit(user_id, user_role):
         db.session.commit()
         return APIResponse.respond({"message": f"MR Locaiton {mr_location_name} updated successfully."}, 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 @mr_location_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
 @check_jwt
@@ -93,4 +93,4 @@ def delete(user_id, user_role):
         db.session.commit()
         return APIResponse.respond({"message": f"MR Location {mr_location_name} deleted successfully."}, 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)

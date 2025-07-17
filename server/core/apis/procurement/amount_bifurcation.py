@@ -21,4 +21,4 @@ def list_by_mrid(user_id, user_role, mrid):
             return APIResponse.respond({"message": f"No Amount Bifurcation for MRID {mrid} in Database"}, 204)
         return APIResponse.respond(amount_bifurcations_schema.dump(amount_bifurcation), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)

@@ -21,7 +21,7 @@ def list_all_mr_types(user_id, user_role):
             return APIResponse.respond({"message": "No MR Type in Database"}, 204)
         return APIResponse.respond(mr_types_schema.dump(mr_type), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 @mr_type_resources.route("/create", methods=["POST"], strict_slashes=False)
 @check_jwt
@@ -44,7 +44,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(mr_type_schema.dump(mr_type), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 @mr_type_resources.route("/edit", methods=["PATCH"], strict_slashes=False)       
 @check_jwt
@@ -73,7 +73,7 @@ def edit(user_id, user_role):
         db.session.commit()
         return APIResponse.respond({"message": f"MR Type {mr_type_name} updated successfully."}, 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 @mr_type_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
 @check_jwt
@@ -93,4 +93,4 @@ def delete(user_id, user_role):
         db.session.commit()
         return APIResponse.respond({"message": f"MR Type {mr_type_name} deleted successfully."}, 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
