@@ -25,6 +25,7 @@ export function InventoryInfo({ data, isOpen, onClose }: InventoryInfoProps) {
   const headers = [
     { key: "sku", label: "SKU" },
     { key: "total_quantity", label: "Total Quantity" },
+    { key: "total_value", label: "Total Value" },
     { key: "quantity_30_days", label: "Quantity(<30 Days)" },
     { key: "value_30_days", label: "Value(<30 Days)" },
     { key: "quantity_30_60_days", label: "Quantity(30-60 Days)" },

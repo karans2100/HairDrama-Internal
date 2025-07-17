@@ -1,4 +1,5 @@
 from core import db
+from core.libs import helpers
 
 class Inventory(db.Model):
     __tablename__="inventory"
@@ -6,6 +7,7 @@ class Inventory(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     sku = db.Column(db.String(100), nullable=False)
     total_quantity = db.Column(db.Float, nullable=False)
+    total_value = db.Column(db.Float, nullable=False)
 
     quantity_30_days = db.Column(db.Float, nullable=True)
     value_30_days = db.Column(db.Float, nullable=True)
@@ -26,6 +28,13 @@ class Inventory(db.Model):
     value_365_days = db.Column(db.Float, nullable=True)
 
     quantity_negative_stock = db.Column(db.Float, nullable=True)
+
+    updated_at = db.Column(
+        db.DateTime(),
+        default=helpers.get_ist_now,
+        onupdate=helpers.get_ist_now,
+        nullable=False
+    )
 
     @classmethod
     def get_by_id(cls, id):

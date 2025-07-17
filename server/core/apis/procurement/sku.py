@@ -21,7 +21,7 @@ def list_all_skus(user_id, user_role):
             return APIResponse.respond({"message": "No SKU in Database"}, 204)
         return APIResponse.respond(skus_schema.dump(sku), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 @sku_resources.route("/create", methods=["POST"], strict_slashes=False)
 @check_jwt
@@ -46,7 +46,7 @@ def create(user_id, user_role):
         db.session.commit()
         return APIResponse.respond(sku_schema.dump(sku), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 @sku_resources.route("/edit", methods=["PATCH"], strict_slashes=False)
 @check_jwt
@@ -76,7 +76,7 @@ def edit(user_id, user_role):
         db.session.commit()
         return APIResponse.respond({"message": f"SKU {sku_code} updated successfully."}, 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 @sku_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
 @check_jwt
@@ -96,4 +96,4 @@ def delete(user_id, user_role):
         db.session.commit()
         return APIResponse.respond({"message": f"SKU {sku_code} deleted successfully."}, 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)

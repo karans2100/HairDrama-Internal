@@ -35,7 +35,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { ProductFabric } from "@/middleware/models/product-master/ProductFabric";
 import { ProductTag } from "@/middleware/models/product-master/ProductTag";
-import { useDropdownStore } from "@/stores/dropdownStore";
+import { useProductDropdownStore } from "@/stores/dropdownStore";
 import { ProductSize } from "@/middleware/models/product-master/ProductSize";
 
 // Zod schema for product form
@@ -93,7 +93,8 @@ export default function ProductViewPage() {
   const id = Number(productParamsid);
 
   // Loaded dropdowns
-  let { globalbrands, globalhsnCodes, globalclassifications } = useDropdownStore();
+  let { globalbrands, globalhsnCodes, globalclassifications } =
+    useProductDropdownStore();
 
   const [product, setProduct] = useState<any | null>(null);
   const defaultFormState: ProductForm = {
