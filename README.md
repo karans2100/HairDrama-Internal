@@ -11,8 +11,8 @@ The application requires the following environment variables to be set in a `.en
 FLASK_SECRET_KEY=your_secret_key
 UPLOAD_FOLDER=uploads/
 
-# Database Variant: set to either 'mssql' or 'postgres'
-DB_VARIANT=mssql
+# Database Variant: set to 'postgres'
+DB_VARIANT=postgres
 
 # PostgreSQL Credentials (used when DB_VARIANT=postgres)
 PG_HOST=localhost
