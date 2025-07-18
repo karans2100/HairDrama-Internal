@@ -65,7 +65,7 @@ If using PostgreSQL (DB_VARIANT=postgres), ensure you have PostgreSQL installed 
 ## Upload Directory
 The system uses an upload directory for storing files. Make sure the directory specified in `UPLOAD_FOLDER` exists and has appropriate write permissions.
 
-## Security Notes
+### Security Notes
 - Never commit the `.env` file to version control
 - Regularly rotate database credentials
 - Set a strong `FLASK_SECRET_KEY` for production environments
