@@ -476,18 +476,20 @@ export default function ProductViewPage() {
               </Button>
             </>
           ) : (
-            <Button variant="outline" onClick={handleEditToggle}>
-              Edit
-            </Button>
+            <>
+              <Button variant="outline" onClick={handleEditToggle}>
+                Edit
+              </Button>
+              <DeleteConfirmationDialog
+                open={deleteDialogOpen}
+                onOpenChange={setDeleteDialogOpen}
+                onConfirm={handleDelete}
+                itemName={formState.sku}
+                strict={true}
+                confirmPhrase={`delete ${formState.sku} permanently`}
+              />
+            </>
           )}
-          <DeleteConfirmationDialog
-            open={deleteDialogOpen}
-            onOpenChange={setDeleteDialogOpen}
-            onConfirm={handleDelete}
-            itemName={formState.sku}
-            strict={true}
-            confirmPhrase={`delete ${formState.sku} permanently`}
-          />
         </div>
       </div>
 
