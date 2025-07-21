@@ -55,7 +55,7 @@ export class ProductsImageService {
   ): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "POST",
-      url: "/product/image/{product_id}/images",
+      url: "/product/image/upload/{product_id}",
       path: {
         product_id: productId,
       },
@@ -64,6 +64,19 @@ export class ProductsImageService {
       },
       errors: {
         400: `Error if more than 5 images are uploaded.`,
+      },
+    });
+  }
+
+  public static deleteProductImages(productId: number): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: "/product/image/delete/{product_id}",
+      path: {
+        product_id: productId,
+      },
+      errors: {
+        500: "Internal Server Error",
       },
     });
   }

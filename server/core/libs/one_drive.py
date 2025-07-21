@@ -41,44 +41,55 @@ def create_folder(access_token, folder_name):
     return requests.post(url, headers=headers, json=json_data).json()
 
 
-def ensure_nested_folder(access_token, base_folder_name, nested_folder_name):
+def ensure_nested_folder(access_token, base_folder_name, nested_folder_name=None):
     """
-    Ensure that a nested folder exists inside a base folder.
-    If either doesn't exist, they will be created.
-    Returns the final folder's path or metadata.
+    Ensure that a base folder (and optionally a nested folder) exists.
+    Returns the final folder ID.
     """
-    # First, ensure base folder (e.g., "invoices")
-    base_url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/root/children"
     headers = {"Authorization": f"Bearer {access_token}"}
-    base_resp = requests.post(
-        base_url,
-        headers=headers,
-        json={
-            "name": base_folder_name,
-            "folder": {},
-            "@microsoft.graph.conflictBehavior": "rename",  # "fail" or "rename" or "replace"
-        },
-    )
-    base_data = base_resp.json()
-    if "id" not in base_data:
-        raise Exception(f"Failed to create or retrieve base folder: {base_data}")
 
-    # Then, ensure nested folder inside it (e.g., SKU)
-    nested_url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/items/{base_data['id']}/children"
-    nested_resp = requests.post(
-        nested_url,
-        headers=headers,
-        json={
-            "name": nested_folder_name,
-            "folder": {},
-            "@microsoft.graph.conflictBehavior": "rename",
-        },
-    )
-    nested_data = nested_resp.json()
-    if "id" not in nested_data:
-        raise Exception(f"Failed to create or retrieve nested folder: {nested_data}")
+    # 1. Check/create base folder in root
+    search_base_url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/root/children?$filter=name eq '{base_folder_name}'"
+    base_resp = requests.get(search_base_url, headers=headers)
+    base_resp.raise_for_status()
+    base_items = base_resp.json().get("value", [])
 
-    return nested_data["id"]
+    if base_items:
+        base_folder_id = base_items[0]["id"]
+        print(base_folder_id)
+    else:
+        create_url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/root/children"
+        create_resp = requests.post(
+            create_url,
+            headers=headers,
+            json={"name": base_folder_name, "folder": {}, "@microsoft.graph.conflictBehavior": "fail"},
+        )
+        create_resp.raise_for_status()
+        base_folder_id = create_resp.json()["id"]
+
+    # 2. If nested_folder_name is None, stop here
+    if not nested_folder_name:
+        return base_folder_id
+
+    # 3. Check/create nested folder inside base
+    search_nested_url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/items/{base_folder_id}/children?$filter=name eq '{nested_folder_name}'"
+    nested_resp = requests.get(search_nested_url, headers=headers)
+    nested_resp.raise_for_status()
+    nested_items = nested_resp.json().get("value", [])
+
+    if nested_items:
+        nested_folder_id = nested_items[0]["id"]
+    else:
+        create_nested_url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/items/{base_folder_id}/children"
+        create_nested_resp = requests.post(
+            create_nested_url,
+            headers=headers,
+            json={"name": nested_folder_name, "folder": {}, "@microsoft.graph.conflictBehavior": "fail"},
+        )
+        create_nested_resp.raise_for_status()
+        nested_folder_id = create_nested_resp.json()["id"]
+
+    return nested_folder_id
 
 
 def upload_file(access_token, sku_folder_id, folder_name, file_path, file_name):
@@ -88,6 +99,14 @@ def upload_file(access_token, sku_folder_id, folder_name, file_path, file_name):
         response = requests.put(url, headers=headers, data=f)
     response.raise_for_status()
     return response.json()["id"]
+
+
+def upload_file_by_id(access_token, folder_id, file_path, file_name):
+    url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/items/{folder_id}:/{file_name}:/content"
+    headers = {"Authorization": f"Bearer {access_token}"}
+    with open(file_path, "rb") as f:
+        response = requests.put(url, headers=headers, data=f).json()
+    return response.get("id")
 
 
 def list_folder_contents(access_token, folder_name):
@@ -123,3 +142,36 @@ def delete_file(access_token, item_id):
     url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/items/{item_id}"
     headers = {"Authorization": f"Bearer {access_token}"}
     return requests.delete(url, headers=headers)
+
+def delete_folder(access_token, folder_name, parent_folder_id=None):
+    """
+    Deletes a folder by name. If parent_folder_id is None or 0, searches in root.
+    Returns True if deleted, False if not found.
+    """
+    headers = {"Authorization": f"Bearer {access_token}"}
+    search_url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/items/{parent_folder_id}/children?$filter=name eq '{folder_name}'"
+
+    search_resp = requests.get(search_url, headers=headers)
+
+    # Handle case when parent folder itself doesn't exist
+    if search_resp.status_code == 404:
+        return False
+
+    search_resp.raise_for_status()
+    items = search_resp.json().get("value", [])
+
+    if not items:
+        return False  # Folder not found
+
+    folder_id = items[0]["id"]
+
+    # Delete the folder
+    delete_url = f"https://graph.microsoft.com/v1.0/users/{USER_ID}/drive/items/{folder_id}"
+    delete_resp = requests.delete(delete_url, headers=headers)
+
+    if delete_resp.status_code == 204:
+        return True  # Deleted
+    elif delete_resp.status_code == 404:
+        return False  # Already gone
+    else:
+        delete_resp.raise_for_status()

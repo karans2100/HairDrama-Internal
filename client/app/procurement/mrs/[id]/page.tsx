@@ -28,6 +28,7 @@ import { ExtraChargesBifurcationService } from "@/middleware/services/procuremen
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { User } from "@/middleware/models/User";
+import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
 export default function MRViewPage() {
@@ -86,36 +87,43 @@ export default function MRViewPage() {
     let inventory = globalInventory;
 
     try {
-      if (vendors.length === 0) {
-        vendors = await UsersService.getAllVendors();
-      }
-      if (skus.length === 0) {
-        skus = await SkuService.getAllSkus();
-      }
-      if (mrtypes.length === 0) {
-        mrtypes = await MRTypeService.getAllMRTypes();
-      }
-      if (mrdepartments.length === 0) {
-        mrdepartments = await MRDepartmentService.getAllMRDepartments();
-      }
-      if (mrreasons.length === 0) {
-        mrreasons = await MRReasonService.getAllMRReasons();
-      }
-      if (mrlocations.length === 0) {
-        mrlocations = await MRLocationService.getAllMRLocations();
-      }
-      if (owners.length === 0) {
-        owners = await UsersService.getAllUser();
-      }
-      if (inventory.length === 0) {
-        inventory = await InventoryService.getAllInventory();
-      }
+      const [
+        vendorsRes,
+        skusRes,
+        mrtypesRes,
+        mrdepartmentsRes,
+        mrreasonsRes,
+        mrlocationsRes,
+        ownersRes,
+        inventoryRes,
+        mrRes,
+        skuBifurcationRes,
+        amountBifurcationRes,
+        extraChargesBifurcationRes,
+      ] = await Promise.all([
+        fetchIfEmpty(vendors, UsersService.getAllVendors),
+        fetchIfEmpty(skus, SkuService.getAllSkus),
+        fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
+        fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
+        fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
+        fetchIfEmpty(mrlocations, MRLocationService.getAllMRLocations),
+        fetchIfEmpty(owners, UsersService.getAllUser),
+        fetchIfEmpty(inventory, InventoryService.getAllInventory),
+        MRService.getMR(mrid),
+        SkuBifurcationService.getByMR(mrid),
+        AmountBifurcationService.getByMR(mrid),
+        ExtraChargesBifurcationService.getByMR(mrid),
+      ]);
 
-      const mrRes = await MRService.getMR(mrid);
-      const skuBifurcationRes = await SkuBifurcationService.getByMR(mrid);
-      const amountBifurcationRes = await AmountBifurcationService.getByMR(mrid);
-      const extraChargesBifurcationRes =
-        await ExtraChargesBifurcationService.getByMR(mrid);
+      // Assign updated values
+      vendors = vendorsRes;
+      skus = skusRes;
+      mrtypes = mrtypesRes;
+      mrdepartments = mrdepartmentsRes;
+      mrreasons = mrreasonsRes;
+      mrlocations = mrlocationsRes;
+      owners = ownersRes;
+      inventory = inventoryRes;
 
       // Update Zustand store
       setDropdowns({
