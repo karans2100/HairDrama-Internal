@@ -88,7 +88,7 @@ def delete_product_images(user_id, user_role, skuid):
         token = get_token()
         sku = product_schema.dump(Product.get_by_id(skuid))["sku"]
 
-        product_images_folder_id = os.getenv("PRODUCT_IMAGES_FOLDER_ID")
+        product_images_folder_id = os.getenv("ONEDRIVE_PRODUCT_IMAGES_FOLDER_ID")
         if not product_images_folder_id:
             product_images_folder_id = ensure_nested_folder(token, "product_images")
             

@@ -531,7 +531,7 @@ def po_upload(user_id, user_role, mrid):
     try:
         # Get token and Folder id
         token = get_token()
-        purchase_orders_folder_id = os.getenv("PURCHASE_ORDERS_FOLDER_ID")
+        purchase_orders_folder_id = os.getenv("ONEDRIVE_PURCHASE_ORDERS_FOLDER_ID")
         if not purchase_orders_folder_id:
             purchase_orders_folder_id = ensure_nested_folder(token, "purchase_orders")
 
