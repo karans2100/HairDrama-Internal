@@ -101,6 +101,7 @@ export default function ProductsPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"card" | "table">("table");
   const { setDropdowns } = useProductDropdownStore(); // Destructure setDropdowns directly
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Pagination state
   const [page, setPage] = useState<number>(1);
@@ -374,6 +375,7 @@ export default function ProductsPage() {
       toast.error(result.error.errors[0].message);
       return;
     }
+    setIsSubmitting(true);
 
     try {
       const newProduct = await ProductsService.postProductCreate(formState);
@@ -393,6 +395,7 @@ export default function ProductsPage() {
           image_url: uploadedImageUrls,
         });
 
+        setIsSubmitting(false);
         toast.success("Product and images created successfully");
       } else {
         toast.success("Product created successfully");
@@ -593,6 +596,7 @@ export default function ProductsPage() {
               hsnCodes={hsnCodes}
               classification={classification}
               fields={formFieldConfigs} // Pass the formFieldConfigs directly
+              isSubmitting={isSubmitting}
             />
             {/* Dialog of Print Labels */}
             <Dialog

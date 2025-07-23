@@ -25,6 +25,7 @@ import { UploadFileDialog } from "@/components/ui/bulk-upload";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { toast } from "sonner";
 import { User } from "@/middleware/models/User";
+import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
 export default function MRsPage() {
@@ -56,15 +57,15 @@ export default function MRsPage() {
     try {
       // Get all required data
       const mrRes = await (showAll ? MRService.getAllMRs() : MRService.getNewMRs());
-      if (vendors.length === 0) {
-        vendors = await UsersService.getAllVendors();
-      }
-      if (mrtypes.length === 0) {
-        mrtypes = await MRTypeService.getAllMRTypes();
-      }
-      if (owners.length === 0) {
-        owners = await UsersService.getAllUser();
-      }
+
+      const [vendorsRes, mrtypesRes, ownersRes] = await Promise.all([
+        fetchIfEmpty(vendors, UsersService.getAllVendors),
+        fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
+        fetchIfEmpty(owners, UsersService.getAllUser),
+      ]);
+      vendors = vendorsRes;
+      mrtypes = mrtypesRes;
+      owners = ownersRes;
 
       // Update Zustand store
       setDropdowns({

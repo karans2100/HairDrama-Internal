@@ -1,8 +1,7 @@
 from core import ma
 from core.models.procurement.amount_bifurcation import AmountBifurcation
 from core.models.procurement.budget import Budget
-from core.models.procurement.extra_charges_bifurcation import \
-    ExtraChargesBifurcation
+from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
 from core.models.procurement.invoice import Invoice
 from core.models.procurement.mr import MR
 from core.models.procurement.mr_department import MRDepartment

@@ -33,6 +33,7 @@ import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { useMemo, useState } from "react";
 import { POUploadDialog } from "./ui/po-upload";
 import { User } from "@/middleware/models/User";
+import { differenceInDays } from "date-fns";
 
 const mrFormSchema = z
   .object({
@@ -862,23 +863,42 @@ export default function EditMRForm({
                   const currentSku = form.watch(`sku_bifurcation.${index}.sku`);
 
                   if (inventoryLookup[currentSku]) {
+                    const updatedAt = new Date(
+                      inventoryLookup[currentSku].updated_at
+                    );
+                    const daysAgo = differenceInDays(new Date(), updatedAt);
+
                     return (
                       <>
                         <div
-                          className="flex items-center gap-2 rounded-md px-3 py-2 font-medium 
-                    bg-yellow-200 text-yellow-900 
-                    dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                          className="flex flex-col gap-1 rounded-md px-3 py-2 font-medium 
+                           bg-yellow-200 text-yellow-900 
+                           dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
                         >
-                          Already In Stock:&nbsp;
-                          {inventoryLookup[currentSku].total_quantity}
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            type="button"
-                            onClick={() => setOpenDialogIndex(index)}
-                          >
-                            <Eye className="w-4 h-4" />
-                          </Button>
+                          <div className="flex items-center gap-2">
+                            <span>
+                              Inventory:{" "}
+                              {inventoryLookup[currentSku].total_quantity} (₹
+                              {Number(
+                                inventoryLookup[currentSku].total_value.toFixed(0)
+                              ).toLocaleString("en-IN")}
+                              )
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              type="button"
+                              onClick={() => setOpenDialogIndex(index)}
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          </div>
+                          <span className="text-[15px] text-yellow-800 dark:text-yellow-400">
+                            Updated:{" "}
+                            {daysAgo === 0
+                              ? "Today"
+                              : `${daysAgo} day${daysAgo > 1 ? "s" : ""} ago`}
+                          </span>
                         </div>
 
                         <InventoryInfo
@@ -892,8 +912,8 @@ export default function EditMRForm({
                   return (
                     <div
                       className="rounded-md px-3 py-2 font-medium 
-                    bg-yellow-200 text-yellow-900 
-                    dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                                  bg-yellow-200 text-yellow-900 
+                                  dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
                     >
                       No Inventory Data
                     </div>

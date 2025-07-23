@@ -19,6 +19,7 @@ import useStore from "@/stores/authStore";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 
 export default function RFQViewPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -55,20 +56,26 @@ export default function RFQViewPage() {
     let inventory = globalInventory;
 
     try {
-      if (vendors.length === 0) {
-        vendors = await UsersService.getAllVendors();
-      }
-      if (owners.length === 0) {
-        owners = await UsersService.getAllUser();
-      }
-      if (skus.length === 0) {
-        skus = await SkuService.getAllSkus();
-      }
-      if (inventory.length === 0) {
-        inventory = await InventoryService.getAllInventory();
-      }
-      const rfqRes = await RFQService.getByRFQ(rfqid);
-      const skuRfqBifurcationRes = await SkuRFQBifurcationService.getByRFQ(rfqid);
+      const [
+        vendorsRes,
+        ownersRes,
+        skusRes,
+        inventoryRes,
+        rfqRes,
+        skuRfqBifurcationRes,
+      ] = await Promise.all([
+        fetchIfEmpty(vendors, UsersService.getAllVendors),
+        fetchIfEmpty(owners, UsersService.getAllUser),
+        fetchIfEmpty(skus, SkuService.getAllSkus),
+        fetchIfEmpty(inventory, InventoryService.getAllInventory),
+        RFQService.getByRFQ(rfqid),
+        SkuRFQBifurcationService.getByRFQ(rfqid),
+      ]);
+
+      vendors = vendorsRes;
+      owners = ownersRes;
+      skus = skusRes;
+      inventory = inventoryRes;
 
       try {
         const skuVendorRfqBifurcationRes =
