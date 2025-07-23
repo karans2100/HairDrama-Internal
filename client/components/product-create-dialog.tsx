@@ -1,4 +1,4 @@
-import { ChangeEvent, FC, useState } from "react";
+import { ChangeEvent, FC } from "react";
 import {
   Dialog,
   DialogTrigger,
@@ -14,14 +14,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { MultiSelect } from "@/components/ui/multi-select";
 import { MultiSelectTag } from "@/components/ui/tags";
 import { Combobox } from "@/components/ui/combobox";
-
-// import {
-//   Carousel,
-//   CarouselContent,
-//   CarouselItem,
-//   CarouselNext,
-//   CarouselPrevious,
-// } from "@/components/ui/carousel";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 import { ProductFabric } from "@/middleware/models/product-master/ProductFabric";
 import { ProductCategory } from "@/middleware/models/product-master/ProductCategory";
@@ -32,14 +31,7 @@ import { HsnCode } from "@/middleware/models/product-master/HsnCode";
 import { ProductClassification } from "@/middleware/models/product-master/ProductClassification";
 import { ProductTag } from "@/middleware/models/product-master/ProductTag"; // Import ProductTag
 import { ImagePlus } from "lucide-react";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "./ui/select";
-import { formatMonthCaption } from "react-day-picker";
+import { FaSpinner } from "react-icons/fa";
 
 // Define the type for the form field configuration
 interface FormFieldConfig {
@@ -82,6 +74,7 @@ interface ProductFormDialogProps {
   classification: ProductClassification[];
 
   fields: FormFieldConfig[]; // Now accepts the array of field configs
+  isSubmitting: boolean;
 }
 
 // Define required fields for rendering 'required' label
@@ -104,6 +97,7 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
   hsnCodes,
   classification,
   fields, // The array of field configurations
+  isSubmitting,
 }) => {
   const role = useStore((state) => state.user?.role);
 
@@ -126,23 +120,6 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
     { id: "PKG", name: "PKG" },
     { id: "RM", name: "RM" },
   ];
-
-  // Filter out dropdown, multi-select, and textarea fields for dynamic input rendering
-  const textAndNumberFields = fields.filter(
-    (field) =>
-      ![
-        "brand",
-        "category",
-        "sub_category",
-        "size",
-        "hsn",
-        "classification",
-        "fabricIds",
-        "tagIds",
-        "description",
-        "remark",
-      ].includes(field.name)
-  );
 
   const textareaFields = fields.filter((field) =>
     ["description", "remark"].includes(field.name)
@@ -247,7 +224,7 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
             {/* Right Panel */}
             <div className="col-span-1 px-4 md:px-6 py-4 md:border-l space-y-4">
               {/* Image Preview Carousel */}
-              {/* <div className="space-y-4">
+              <div className="space-y-4">
                 {imagePreviews.length > 0 ? (
                   <div className="relative w-full">
                     <Carousel>
@@ -286,16 +263,16 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
                     onChange={handleImageChange}
                     className="hidden"
                   />
-                  <label htmlFor="imageInput">
-                    <Button className="w-full" type="button">
-                      <div className="flex items-center gap-2">
-                        <ImagePlus size={16} />
-                        <span>Upload Images</span>
-                      </div>
-                    </Button>
+                  <label
+                    htmlFor="imageInput"
+                    className="w-full inline-flex items-center justify-center gap-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2 cursor-pointer"
+                  >
+                    <ImagePlus size={16} />
+                    <span>Upload Images</span>
                   </label>
                 </div>
-              </div> */}
+              </div>
+
               {/* Tags */}
               <div className="space-y-2">
                 <Label>Tags</Label>
@@ -397,7 +374,16 @@ export const ProductFormDialog: FC<ProductFormDialogProps> = ({
           <Button variant="outline" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button onClick={handleSave}>Create</Button>
+          <Button onClick={handleSave}>
+            {isSubmitting ? (
+              <>
+                <FaSpinner className="animate-spin mr-2" /> {/* spinner icon */}
+                Creating ...
+              </>
+            ) : (
+              "Create"
+            )}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

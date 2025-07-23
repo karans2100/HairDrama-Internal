@@ -1,5 +1,6 @@
 import io
 import os
+from uuid import uuid4
 
 from core import app, db
 from core.libs.exceptions import HDCoError
@@ -21,8 +22,8 @@ from core.models.procurement.sku_bifurcation import SkuBifurcation
 from core.models.user.user import User
 from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
 from core.libs.mr_email import mrsendMail, po_approval_mail
-from core.models.user.user import User
 from flask import Blueprint, request, send_file, session
+from core.libs.one_drive import (ensure_nested_folder, get_public_link, get_token, delete_folder, upload_file_by_id)
 from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
 from sqlalchemy import update
 
@@ -520,38 +521,27 @@ def po_upload(user_id, user_role, mrid):
 
     # Make upload folder for file
     os.makedirs("upload", exist_ok=True)
-    filepath = os.path.join("upload", filename)
+    ext = file.filename.rsplit(".", 1)[1].lower()
+    unique_name = f"{uuid4().hex}.{ext}"
+    filepath = os.path.join("upload", unique_name)
     file.save(filepath)
 
     session["file_path"] = filepath
 
-    # Upload the file to the drive
-    folder_id = "1NQ-Gt2LFjra4ZZkAVX0SRvFk0wLm-XQu"
-    file_names = []
-    file_paths = []
-    for file in os.listdir("upload"):
-        file_names.append(file)
-        file_paths.append(os.path.join("upload", file))
-    mime_types = ["application/pdf"]
+    try:
+        # Get token and Folder id
+        token = get_token()
+        purchase_orders_folder_id = os.getenv("ONEDRIVE_PURCHASE_ORDERS_FOLDER_ID")
+        if not purchase_orders_folder_id:
+            purchase_orders_folder_id = ensure_nested_folder(token, "purchase_orders")
 
-    uploaded_files = []
+        # Upload File to one drive
+        with open(filepath, "rb") as f:
+            item_id = upload_file_by_id(access_token=token, folder_id=purchase_orders_folder_id, file_path=filepath, file_name=unique_name)
+            public_url = get_public_link(token, item_id)["link"]["webUrl"].split("?")[0] + "?download=1"
 
-    file_metadata = {"name": file_names[0], "parents": [folder_id]}
-
-    # Open the file in binary mode
-    with open(file_paths[0], "rb") as f:
-        media = MediaIoBaseUpload(f, mimetype=mime_types[0])
-
-        try:
-            uploaded_file = (
-                get_drive_service()
-                .files()
-                .create(body=file_metadata, media_body=media, fields="id")
-                .execute()
-            )
-            uploaded_files.append(uploaded_file.get("id"))
-        except Exception as e:
-            return HDCoError.server_error(rollback_db=False, error=e)
+    except Exception as e:
+        return HDCoError.server_error(rollback_db=False, error=e)
 
     # Now the file is no longer in use, safe to delete
     for file1 in os.listdir("upload"):
@@ -561,7 +551,7 @@ def po_upload(user_id, user_role, mrid):
             print(f"Error deleting {file1}: {e}")
 
     # Update Drive ID in Database
-    po_drive_id = uploaded_files[0]
+    po_drive_id = public_url.split("/")[-1].split("?")[0]
     try:
         po_upload_update = (
             update(MR)
@@ -575,11 +565,11 @@ def po_upload(user_id, user_role, mrid):
 
     # Sending SMS to the Vendor
     mrdata = MR.get_by_id(mrid)
-    vendor_data = User.get_by_id(mrdata.vendor_code)
-    print(vendor_data.phone_number)
-    vendor_name = vendor_data.name
-    vendor_phone_number = int(vendor_data.phone_number)
-    po_release_sms(vendor_name, vendor_phone_number)
+    # vendor_data = User.get_by_id(mrdata.vendor_code)
+    # print(vendor_data.phone_number)
+    # vendor_name = vendor_data.name
+    # vendor_phone_number = int(vendor_data.phone_number)
+    # po_release_sms(vendor_name, vendor_phone_number)
 
     return APIResponse.respond(mr_schema.dump(mrdata), 200)
 

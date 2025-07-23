@@ -20,10 +20,10 @@ import {
 import { RFQTable } from "@/components/rfq-table";
 import { RFQService } from "@/middleware/services/procurement/RFQService";
 import { useEffect, useMemo, useState } from "react";
-import { RFQ } from "@/middleware/models/procurement/RFQ";
 import { User } from "@/middleware/models/User";
 import { UsersService } from "@/middleware";
 import { Button } from "@/components/ui/button";
+import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
 export default function RFQsPage() {
@@ -41,24 +41,25 @@ export default function RFQsPage() {
     useProcurementDropdownStore();
 
   const loadAllData = async () => {
+    let owners = globalOwners;
+    let vendors = globalVendors;
+
     const valid = await validationToken();
     if (!valid) {
       router.push("/auth/login");
     }
+
     try {
       // Get all the required data
-      const rfqRes = await (showAll
-        ? RFQService.getAllRFQs()
-        : RFQService.getNewRFQs());
+      const [rfqRes, vendorsRes, ownersRes] = await Promise.all([
+        showAll ? RFQService.getAllRFQs() : RFQService.getNewRFQs(),
+        fetchIfEmpty(vendors, UsersService.getAllVendors),
+        fetchIfEmpty(owners, UsersService.getAllUser),
+      ]);
 
-      let owners = globalOwners;
-      let vendors = globalVendors;
-      if (vendors.length === 0) {
-        vendors = await UsersService.getAllVendors();
-      }
-      if (owners.length === 0) {
-        owners = await UsersService.getAllUser();
-      }
+      vendors = vendorsRes;
+      owners = ownersRes;
+
       // update Zustand store
       setDropdowns({
         globalOwners: owners,

@@ -18,6 +18,7 @@ import {
   ProductBrandsService,
   HsnCodesService,
   ProductClassificationsService,
+  ProductsImageService,
 } from "@/middleware";
 import { ChevronLeft } from "lucide-react";
 import {
@@ -400,7 +401,8 @@ export default function ProductViewPage() {
   };
   const handleDelete = async () => {
     try {
-      await ProductsService.deleteProductDelete({ id: id });
+      await ProductsImageService.deleteProductImages(id);
+      await ProductsService.deleteProductDelete({ id });
       router.push("/product-master/products");
       toast.success("Product deleted successfully");
     } catch (error: any) {

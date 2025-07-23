@@ -8,6 +8,7 @@ import { Sku } from "@/middleware/models/procurement/Sku";
 import { User } from "@/middleware/models/User";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { SkuService } from "@/middleware/services/procurement/SkuService";
+import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 import useStore from "@/stores/authStore";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 import { useRouter } from "next/navigation";
@@ -35,20 +36,20 @@ export default function AddRFQPage() {
 
   // Function to load all the required data
   const loadAllData = async () => {
-    let vendors = globalVendors;
-    let skus = globalSkus;
-    let inventory = globalInventory;
+    let vendors: User[] = globalVendors;
+    let skus: Sku[] = globalSkus;
+    let inventory: Inventory[] = globalInventory;
 
     try {
-      if (vendors.length === 0) {
-        vendors = await UsersService.getAllVendors();
-      }
-      if (skus.length === 0) {
-        skus = await SkuService.getAllSkus();
-      }
-      if (inventory.length === 0) {
-        inventory = await InventoryService.getAllInventory();
-      }
+      const [vendorsRes, skusRes, inventoryRes] = await Promise.all([
+        fetchIfEmpty(vendors, UsersService.getAllVendors),
+        fetchIfEmpty(skus, SkuService.getAllSkus),
+        fetchIfEmpty(inventory, InventoryService.getAllInventory),
+      ]);
+
+      vendors = vendorsRes;
+      skus = skusRes;
+      inventory = inventoryRes;
 
       // Update zustand store
       setDropdowns({

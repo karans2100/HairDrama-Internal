@@ -19,6 +19,7 @@ import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { User } from "@/middleware/models/User";
 import { UsersService } from "@/middleware";
+import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
 export default function AddMRPage() {
@@ -53,36 +54,41 @@ export default function AddMRPage() {
   };
 
   const loadAllData = async () => {
-    let vendors = globalVendors;
-    let skus = globalSkus;
-    let mrtypes = globalMRType;
-    let mrdepartments = globalMRDepartment;
-    let mrreasons = globalMRReason;
-    let mrlocations = globalMRLocation;
-    let inventory = globalInventory;
+    let vendors: User[] = globalVendors;
+    let skus: Sku[] = globalSkus;
+    let mrtypes: MRType[] = globalMRType;
+    let mrdepartments: MRDepartment[] = globalMRDepartment;
+    let mrreasons: MRReason[] = globalMRReason;
+    let mrlocations: MRLocation[] = globalMRLocation;
+    let inventory: Inventory[] = globalInventory;
 
     try {
-      if (vendors.length === 0) {
-        vendors = await UsersService.getAllVendors();
-      }
-      if (skus.length === 0) {
-        skus = await SkuService.getAllSkus();
-      }
-      if (mrtypes.length === 0) {
-        mrtypes = await MRTypeService.getAllMRTypes();
-      }
-      if (mrdepartments.length === 0) {
-        mrdepartments = await MRDepartmentService.getAllMRDepartments();
-      }
-      if (mrreasons.length === 0) {
-        mrreasons = await MRReasonService.getAllMRReasons();
-      }
-      if (mrlocations.length === 0) {
-        mrlocations = await MRLocationService.getAllMRLocations();
-      }
-      if (inventory.length === 0) {
-        inventory = await InventoryService.getAllInventory();
-      }
+      const [
+        vendorsRes,
+        skusRes,
+        mrtypesRes,
+        mrdepartmentsRes,
+        mrreasonsRes,
+        mrlocationsRes,
+        inventoryRes,
+      ] = await Promise.all([
+        fetchIfEmpty(vendors, UsersService.getAllVendors),
+        fetchIfEmpty(skus, SkuService.getAllSkus),
+        fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
+        fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
+        fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
+        fetchIfEmpty(mrlocations, MRLocationService.getAllMRLocations),
+        fetchIfEmpty(inventory, InventoryService.getAllInventory),
+      ]);
+
+      // Assign updated values
+      vendors = vendorsRes;
+      skus = skusRes;
+      mrtypes = mrtypesRes;
+      mrdepartments = mrdepartmentsRes;
+      mrreasons = mrreasonsRes;
+      mrlocations = mrlocationsRes;
+      inventory = inventoryRes;
 
       // Update Zustand store
       setDropdowns({
