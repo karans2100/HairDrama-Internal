@@ -78,7 +78,7 @@ MAIL_USERNAME=mail_id_to_send_email
 
    ```bash
    cd server
-   python -m venv venv
+   python -m venv .venv
    ```
 
 3. Activate the virtual environment:
