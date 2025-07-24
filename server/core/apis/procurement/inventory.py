@@ -9,6 +9,18 @@ from sqlalchemy import text
 from  .schemas import inventorys_schema
 import pandas as pd
 
+import tracemalloc
+import psutil
+import os
+import gc
+
+
+def log_memory_usage(label=""):
+    process = psutil.Process(os.getpid())
+    mem = process.memory_info().rss / (1024 * 1024)  # in MB
+    print(f"[MEMORY] {label} - RSS Memory Usage: {mem:.2f} MB")
+
+
 def format_quantity(value):
     if pd.isna(value) or str(value).strip() == "":
         return None
@@ -47,6 +59,9 @@ def list(user_id, user_role):
 @role_required([1, 2])
 def bulk_upload(user_id, user_role):
     """Bulk Upload Inventory data."""
+    tracemalloc.start()
+    log_memory_usage("Start of bulk_upload")
+
     files = request.files
     if "file" not in files:
         return APIResponse.respond({"message": "No file was uploaded"}, 400)
@@ -149,7 +164,16 @@ def bulk_upload(user_id, user_role):
                 db.session.add_all(inventory_items)
                 db.session.commit()
                 imported_count += len(inventory_items)
-                print(f"Imported {imported_count} items successfully")
+                log_memory_usage(f"After importing {imported_count} items")
+                snapshot = tracemalloc.take_snapshot()
+                top_stats = snapshot.statistics('lineno')
+                print("[TOP MEMORY USAGE]")
+                for stat in top_stats[:3]:
+                    print(stat)
+
+                # Explicit cleanup to prevent memory leaks
+                db.session.expunge_all()
+                gc.collect()
             except Exception as e:
                 return HDCoError.server_error(rollback_db=True, error=e)
     
