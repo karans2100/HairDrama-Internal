@@ -34,6 +34,7 @@ import { useMemo, useState } from "react";
 import { POUploadDialog } from "./ui/po-upload";
 import { User } from "@/middleware/models/User";
 import { differenceInDays } from "date-fns";
+import { FaSpinner } from "react-icons/fa";
 
 const mrFormSchema = z
   .object({
@@ -173,6 +174,7 @@ export default function EditMRForm({
   const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Helpers for default form state
   const defaultSkuItem = {
@@ -358,11 +360,13 @@ export default function EditMRForm({
 
   // PO Upload Function
   async function onPOUpload(file: File) {
+    setIsSubmitting(true);
     console.log("File uploaded");
     MRService.patchPOUpload(mrData.id, file)
       .then((response) => {
         console.log(response);
         toast.success("PO Uploaded Successfully!");
+        setIsSubmitting(false);
         router.push("/procurement/mrs");
       })
       .catch((err) => console.error("Po Upload Error: ", err));
@@ -1415,7 +1419,14 @@ export default function EditMRForm({
                 onClick={() => setUploadDialogOpen(true)}
                 className="w-60 h-70 text-lg"
               >
-                Upload PO
+                {isSubmitting ? (
+                  <>
+                    <FaSpinner className="animate-spin mr-2" /> {/* spinner icon */}
+                    Uploading PO ...
+                  </>
+                ) : (
+                  "Upload PO"
+                )}
               </Button>
               <POUploadDialog
                 onUpload={onPOUpload}

@@ -31,6 +31,23 @@ def po_approval_mail(mrid, po_number, mremail, vendor_code):
     mail.send(msg)
     print(f"{mrid} - Approval Email Sent!!!")
 
+def po_release_mail(mrid, po_number, mremail, vendor_code, public_url):
+    mail = setup_mail()
+
+    mail_body = f"""
+    <h2> MR Number - {mrid} and PO Number - {po_number} for Vendor: {vendor_code} has been Released. </h2>
+    <br>
+    <b> Click here to download the Approved PO: </b> {public_url}
+    """
+
+    cc_emails = os.getenv("CC")
+    cc_list = [email.strip() for email in cc_emails.split(",")] if cc_emails else []
+    cc_list.append(mremail)
+    msg = Message("Done", recipients=[os.getenv("MAIL_RECIPIENT")], html=mail_body, cc=cc_list)
+    msg.subject = f"#MR - {mrid} - {po_number} - Released!!!"
+    mail.send(msg)
+    print(f"{mrid} - PO Release Email Sent!!!")
+
 def mail_structure(mrid, mrowner, mrdate, mrdetails, vendorcode, poduedate, skuData, uomData, rateData, qtyData, amountBeforeTaxData, sgstData, cgstData, igstData, amountData, extraCharges, extraChargesRemarks, sgstExtraCharges, cgstExtraCharges, igstExtraCharges, extraChargesAmount,grossTotal, mrtype, departmentName, reason, location, paymentTerms):
     table_rows = f"""
     <table style="width: 100%; border-collapse: collapse; font-family: Arial, sans-serif; margin-top: 20px;">

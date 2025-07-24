@@ -21,7 +21,7 @@ from core.models.procurement.sku import Sku
 from core.models.procurement.sku_bifurcation import SkuBifurcation
 from core.models.user.user import User
 from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
-from core.libs.mr_email import mrsendMail, po_approval_mail
+from core.libs.mr_email import mrsendMail, po_approval_mail, po_release_mail
 from flask import Blueprint, request, send_file, session
 from core.libs.one_drive import (ensure_nested_folder, get_public_link, get_token, delete_folder, upload_file_by_id)
 from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
@@ -511,10 +511,11 @@ def po_upload(user_id, user_role, mrid):
 
     file = files["file"]
     filename = file.filename.lower()
+    mr = MR.get_by_id(mrid)
     if not filename.endswith(".pdf"):
         return APIResponse.respond({"message": "Unsupported File Format"}, 400)
 
-    if not MR.get_by_id(mrid):
+    if not mr:
         return APIResponse.respond(
             {"message": f"MR with ID {mrid} does not exist."}, 204
         )
@@ -559,6 +560,10 @@ def po_upload(user_id, user_role, mrid):
             .values({"po_drive_id": po_drive_id, "updated_by": user_id})
         )
         db.session.execute(po_upload_update)
+
+        # Trigger PO Release Mail
+        po_release_mail(mrid, mr.po_number, User.get_by_id(mr.owner).email, User.get_by_id(mr.vendor_code).name, public_url)
+
         db.session.commit()
     except Exception as e:
         return HDCoError.server_error(rollback_db=True, error=e)
