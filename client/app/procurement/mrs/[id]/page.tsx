@@ -4,8 +4,6 @@ import useStore from "@/stores/authStore";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SkuService } from "@/middleware/services/procurement/SkuService";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRTypeService } from "@/middleware/services/procurement/MRTypeService";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
@@ -19,7 +17,7 @@ import EditMRForm from "@/components/edit-mr-form";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2, X, Check } from "lucide-react";
 import { convertDateFormat } from "@/middleware/functions/dataUpdate";
-import { UsersService } from "@/middleware";
+import { Product, ProductsService, UsersService } from "@/middleware";
 import { SkuBifurcationService } from "@/middleware/services/procurement/SkuBifurcationService";
 import { AmountBifurcationService } from "@/middleware/services/procurement/AmountBifurcationService";
 import { AmountBifurcation } from "@/middleware/models/procurement/AmountBifurcation";
@@ -39,7 +37,7 @@ export default function MRViewPage() {
 
   const [mrData, setMrData] = useState<any>();
   const [allVendors, setAllVendors] = useState<Array<User>>([]);
-  const [allSkus, setAllSkus] = useState<Array<Sku>>([]);
+  const [allSkus, setAllSkus] = useState<Array<Product>>([]);
   const [allTypes, setAllTypes] = useState<Array<MRType>>([]);
   const [allDepartments, setAllDepartments] = useState<Array<MRDepartment>>([]);
   const [allReasons, setAllReasons] = useState<Array<MRReason>>([]);
@@ -102,7 +100,7 @@ export default function MRViewPage() {
         extraChargesBifurcationRes,
       ] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
-        fetchIfEmpty(skus, SkuService.getAllSkus),
+        fetchIfEmpty(skus, ProductsService.getAllProducts),
         fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
         fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
         fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
@@ -154,7 +152,7 @@ export default function MRViewPage() {
         mrlocations.map((l) => [l.id, l.name])
       );
       const skuMap = Object.fromEntries(
-        skus.map((s) => [s.id, { code: s.code, uom: s.uom }])
+        skus.map((s) => [s.id, { code: s.sku, uom: s.unit_of_measure }])
       );
 
       // Replace foreign keys in MRs and change date format

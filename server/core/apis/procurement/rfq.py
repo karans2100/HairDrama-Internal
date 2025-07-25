@@ -7,9 +7,9 @@ from core.libs.user_helper import role_required
 from core.models.procurement.rfq import RFQ
 from core.models.user.user import User
 from sqlalchemy import update
-from core.models.procurement.sku import Sku
 from core.models.procurement.sku_rfq_bifurcation import SkuRFQBifurcation
 from core.models.procurement.sku_vendor_rfq_bifurcaiton import SkuVendorRFQBifurcation
+from core.models.product.product import Product
 
 from .schemas import rfq_schema, rfqs_schema, sku_vendor_rfq_bifurcations_schema
 
@@ -85,8 +85,8 @@ def create(user_id, user_role):
 
         # Adding entry to SKU RFQ Bifurcation Table
         sku_bifurcation_data = data["sku_bifurcation"]
-        sku_data = Sku.get_all()
-        sku_lookup_map = {item.code: item.id for item in sku_data}
+        sku_data = Product.get_all()
+        sku_lookup_map = {item.sku: item.id for item in sku_data}
         
         for i in range(0, len(sku_bifurcation_data)):
             sku = sku_bifurcation_data[i]["sku"]
@@ -132,6 +132,7 @@ def create(user_id, user_role):
 def edit(user_id, user_role):
     """Edit an existing RFQ."""
     data = request.get_json()
+    print(data)
     rfqid = data["id"]
 
     rfq_db_data = RFQ.get_by_id(rfqid)
@@ -160,14 +161,15 @@ def edit(user_id, user_role):
                 db.session.delete(SkuVendorRFQBifurcation.get_by_id(missing_id))
 
 
-    sku_data = Sku.get_all()
-    sku_lookup_map = {item.code: item.id for item in sku_data}
+    sku_data = Product.get_all()
+    sku_lookup_map = {item.sku: item.id for item in sku_data}
 
     try:
         # Update SKU Bifurcation
         for i in range(0, len(sku_bifurcation_all)):
             sku_vendor_bifurcation = sku_bifurcation_all[i].pop("sku_vendor_bifurcation")
             sku_bifurcation = sku_bifurcation_all[i]
+            print(sku_bifurcation)
             skuid = sku_lookup_map[sku_bifurcation["sku_suggested"]]
             sku_bifurcation.pop("sku_suggested")
             sku_bifurcation.pop("uom_suggested")

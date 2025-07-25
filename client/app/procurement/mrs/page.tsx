@@ -189,7 +189,7 @@ export default function MRsPage() {
         }}
         className="w-full"
       >
-        <div className="flex items-center gap-4 m-5 justify-between">
+        <div className="flex items-center gap-4 my-5 justify-between">
           <div className="flex items-center gap-4">
             <h2 className="text-3xl font-semibold">MRs</h2>
             <TabsList className="p-1">

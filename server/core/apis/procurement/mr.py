@@ -17,7 +17,7 @@ from core.models.procurement.mr_department import MRDepartment
 from core.models.procurement.mr_location import MRLocation
 from core.models.procurement.mr_reason import MRReason
 from core.models.procurement.mr_type import MRType
-from core.models.procurement.sku import Sku
+from core.models.product.product import Product
 from core.models.procurement.sku_bifurcation import SkuBifurcation
 from core.models.user.user import User
 from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
@@ -164,8 +164,8 @@ def create(user_id, user_role):
 
         # Adding entry to SKU Bifurcation Table
         sku_bifurcation_data = data["sku_bifurcation"]
-        sku_data = Sku.get_all()
-        sku_lookup_map = {item.code: item.id for item in sku_data}
+        sku_data = Product.get_all()
+        sku_lookup_map = {item.sku: item.id for item in sku_data}
 
         skuData = []
         uomData = []
