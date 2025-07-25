@@ -39,7 +39,6 @@ export default function AddMRPage() {
     globalMRDepartment,
     globalMRReason,
     globalMRLocation,
-    globalInventory,
     setDropdowns,
   } = useProcurementDropdownStore();
 
@@ -57,7 +56,7 @@ export default function AddMRPage() {
     let mrdepartments: MRDepartment[] = globalMRDepartment;
     let mrreasons: MRReason[] = globalMRReason;
     let mrlocations: MRLocation[] = globalMRLocation;
-    let inventory: Inventory[] = globalInventory;
+    let inventory: Inventory[] = [];
 
     try {
       const [
@@ -75,7 +74,7 @@ export default function AddMRPage() {
         fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
         fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
         fetchIfEmpty(mrlocations, MRLocationService.getAllMRLocations),
-        fetchIfEmpty(inventory, InventoryService.getAllInventory),
+        InventoryService.getAllInventory(),
       ]);
 
       // Assign updated values
@@ -94,7 +93,6 @@ export default function AddMRPage() {
         globalMRDepartment: mrdepartments,
         globalMRReason: mrreasons,
         globalMRLocation: mrlocations,
-        globalInventory: inventory,
       });
 
       setAllVendors(vendors);
