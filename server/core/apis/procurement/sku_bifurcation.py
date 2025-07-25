@@ -6,6 +6,8 @@ from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
 from core.models.procurement.sku_bifurcation import SkuBifurcation
 from sqlalchemy import update
+
+from core.libs.memory import detailed_memory_monitor
 from .schemas import sku_bifurcation_schema, sku_bifurcations_schema
 
 sku_bifurcation_resources = Blueprint("sku_bifurcation_resources", __name__)
@@ -13,6 +15,7 @@ sku_bifurcation_resources = Blueprint("sku_bifurcation_resources", __name__)
 @sku_bifurcation_resources.route("/list/<int:mrid>", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
+@detailed_memory_monitor
 def list_by_mrid(user_id, user_role, mrid):
     """List all SKU Bifurcations using MR Id."""
     try:

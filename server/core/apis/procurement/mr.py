@@ -27,6 +27,8 @@ from core.libs.one_drive import (ensure_nested_folder, get_public_link, get_toke
 from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
 from sqlalchemy import update
 
+from core.libs.memory import detailed_memory_monitor
+
 from .schemas import mr_schema, mrs_schema
 
 mr_resources = Blueprint("mr_resources", __name__)
@@ -35,6 +37,7 @@ mr_resources = Blueprint("mr_resources", __name__)
 @mr_resources.route("/all", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
+@detailed_memory_monitor
 def list_all_mrs(user_id, user_role):
     """List all MRs."""
     try:
@@ -49,6 +52,7 @@ def list_all_mrs(user_id, user_role):
 @mr_resources.route("/new", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
+@detailed_memory_monitor
 def list_new_mrs(user_id, user_role):
     """List New MRs which are not yet approved."""
     try:
@@ -63,6 +67,7 @@ def list_new_mrs(user_id, user_role):
 @mr_resources.route("/<int:id>", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
+@detailed_memory_monitor
 def get_mr(user_id, user_role, id):
     """Get a MR with its id."""
     try:

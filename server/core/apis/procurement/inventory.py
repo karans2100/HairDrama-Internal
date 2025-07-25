@@ -6,6 +6,8 @@ from core.libs.jwt import check_jwt
 from core.libs.user_helper import role_required
 from core.models.procurement.inventory import Inventory
 from sqlalchemy import text
+
+from core.libs.memory import detailed_memory_monitor
 from  .schemas import inventorys_schema
 import pandas as pd
 
@@ -44,6 +46,7 @@ inventory_resources = Blueprint("inventory_resources", __name__)
 @inventory_resources.route("/list", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2])
+@detailed_memory_monitor
 def list(user_id, user_role):
     """List all Inventory data."""
     try:
