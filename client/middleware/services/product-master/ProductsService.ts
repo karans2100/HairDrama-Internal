@@ -63,6 +63,17 @@ export class ProductsService {
       },
     });
   }
+  // List all Products
+  public static getAllProducts(): CancelablePromise<Array<Product>> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: "/product/all",
+      errors: {
+        500: "Internal Server Error",
+        204: "No Products in Database",
+      },
+    });
+  }
   /**
    * Create a new product.
    * <br/>

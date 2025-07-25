@@ -18,7 +18,6 @@ import { Combobox } from "./ui/combobox";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
 import { Plus, Minus, Pencil, Trash2, Eye } from "lucide-react";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
 import { MRReason } from "@/middleware/models/procurement/MRReason";
@@ -35,6 +34,7 @@ import { POUploadDialog } from "./ui/po-upload";
 import { User } from "@/middleware/models/User";
 import { differenceInDays } from "date-fns";
 import { FaSpinner } from "react-icons/fa";
+import { Product } from "@/middleware";
 
 const mrFormSchema = z
   .object({
@@ -139,7 +139,7 @@ const mrFormSchema = z
 
 interface EditMRProps {
   allVendors: Array<User>;
-  allSkus: Array<Sku>;
+  allSkus: Array<Product>;
   allTypes: Array<MRType>;
   allDepartments: Array<MRDepartment>;
   allReasons: Array<MRReason>;
@@ -622,8 +622,8 @@ export default function EditMRForm({
                       <FormLabel className="required">SKU</FormLabel>
                       <Combobox
                         options={allSkus.map((sku: any) => ({
-                          label: sku.code,
-                          value: sku.code,
+                          label: sku.sku,
+                          value: sku.sku,
                         }))}
                         value={field.value}
                         placeholder="Select SKU"
@@ -634,14 +634,14 @@ export default function EditMRForm({
 
                           // Find the selected SKU to get its UOM
                           const selectedSku = allSkus.find(
-                            (sku: any) => sku.code === selectedValue
+                            (sku: any) => sku.sku === selectedValue
                           );
 
                           // Update UOM
                           if (selectedSku) {
                             form.setValue(
                               `sku_bifurcation.${index}.uom`,
-                              selectedSku.uom
+                              selectedSku.unit_of_measure || ""
                             );
                           } else {
                             form.setValue(`sku_bifurcation.${index}.uom`, "");

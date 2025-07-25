@@ -114,7 +114,7 @@ class Product(db.Model):
     size = db.Column(db.Integer, db.ForeignKey(Size.id), nullable=True)
     hsn = db.Column(db.Integer, db.ForeignKey(hsnCode.id), nullable=True)
 
-    mrp = db.Column(db.Float, nullable=False)
+    mrp = db.Column(db.Float, nullable=True)
     cop = db.Column(db.Float, nullable=True)
     calculated_mrp = db.Column(db.Float, nullable=True)
     landing_price = db.Column(db.Float, nullable=True)

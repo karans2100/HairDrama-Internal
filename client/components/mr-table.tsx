@@ -17,7 +17,7 @@ const sortHeader =
         onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
       >
         {label}
-        <ArrowUpDown className="ml-2 h-4 w-4" />
+        <ArrowUpDown className="h-4 w-4" />
       </Button>
     );
   };
@@ -176,7 +176,7 @@ export function MRTable({ data }: MRTableProps) {
   const router = useRouter();
   const columns = getColumns(router);
   return (
-    <div className="w-[98%] mx-auto pb-6">
+    <div className="w-full pb-6">
       <DataTable columns={columns} data={data} />
     </div>
   );
