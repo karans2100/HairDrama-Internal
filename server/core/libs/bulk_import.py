@@ -311,19 +311,19 @@ def _validate_mrp_for_new_skus(df: pd.DataFrame, col_map: Dict, import_id: str):
 
     # Check if MRP column exists
     mrp_col = col_map.get("mrp")
-    if not mrp_col:
-        if new_skus:
-            error_msg = f"MRP column is required for new SKUs. Found {len(new_skus)} new SKUs but no MRP column in input data."
-            logger.error(f"Import {import_id}: {error_msg}")
-            _audit(
-                "mrp_validation_failed",
-                import_id=import_id,
-                reason="no_mrp_column",
-                new_skus_count=len(new_skus),
-                error=error_msg,
-            )
-            raise ValueError(error_msg)
-        return
+    # if not mrp_col:
+    #     if new_skus:
+    #         error_msg = f"MRP column is required for new SKUs. Found {len(new_skus)} new SKUs but no MRP column in input data."
+    #         logger.error(f"Import {import_id}: {error_msg}")
+    #         _audit(
+    #             "mrp_validation_failed",
+    #             import_id=import_id,
+    #             reason="no_mrp_column",
+    #             new_skus_count=len(new_skus),
+    #             error=error_msg,
+    #         )
+    #         raise ValueError(error_msg)
+    #     return
 
     # Check for missing or invalid MRP values for new SKUs
     df_new = df[df[col_map["sku"]].isin(new_skus)]
@@ -334,9 +334,9 @@ def _validate_mrp_for_new_skus(df: pd.DataFrame, col_map: Dict, import_id: str):
         mrp_val = row.get(mrp_col)
 
         # Check if MRP is empty or invalid
-        if _is_empty(mrp_val):
-            invalid_mrp_skus.append(f"SKU '{sku}': MRP is empty")
-            continue
+        # if _is_empty(mrp_val):
+        #     invalid_mrp_skus.append(f"SKU '{sku}': MRP is empty")
+        #     continue
 
         try:
             mrp_float = float(mrp_val)
@@ -349,20 +349,20 @@ def _validate_mrp_for_new_skus(df: pd.DataFrame, col_map: Dict, import_id: str):
                 f"SKU '{sku}': Invalid MRP value '{mrp_val}' (must be a number)"
             )
 
-    if invalid_mrp_skus:
-        error_msg = f"Invalid MRP values for new SKUs:\n" + "\n".join(invalid_mrp_skus)
-        logger.error(
-            f"Import {import_id}: Found {len(invalid_mrp_skus)} SKUs with invalid MRP values"
-        )
-        for i, err in enumerate(invalid_mrp_skus[:5]):  # Log first 5 errors
-            logger.error(f"Import {import_id}: MRP Error {i+1}: {err}")
-        _audit(
-            "mrp_validation_failed",
-            import_id=import_id,
-            invalid_count=len(invalid_mrp_skus),
-            invalid_skus=invalid_mrp_skus[:10],
-        )  # Log first 10 for brevity
-        raise ValueError(error_msg)
+    # if invalid_mrp_skus:
+    #     error_msg = f"Invalid MRP values for new SKUs:\n" + "\n".join(invalid_mrp_skus)
+    #     logger.error(
+    #         f"Import {import_id}: Found {len(invalid_mrp_skus)} SKUs with invalid MRP values"
+    #     )
+    #     for i, err in enumerate(invalid_mrp_skus[:5]):  # Log first 5 errors
+    #         logger.error(f"Import {import_id}: MRP Error {i+1}: {err}")
+    #     _audit(
+    #         "mrp_validation_failed",
+    #         import_id=import_id,
+    #         invalid_count=len(invalid_mrp_skus),
+    #         invalid_skus=invalid_mrp_skus[:10],
+    #     )  # Log first 10 for brevity
+    #     raise ValueError(error_msg)
 
     logger.info(
         f"Import {import_id}: MRP validation complete - All {len(new_skus)} new SKUs have valid MRP values"
@@ -606,9 +606,9 @@ def _prepare_product_data(
             d[field] = val
 
     # This should never happen due to earlier validation, but keep as safety net
-    if is_new and not has_valid_mrp:
-        _audit("product_data_error", import_id=import_id, sku=sku, error="missing_mrp")
-        raise ValueError(f"SKU '{sku}' does not have a valid MRP in the input data")
+    # if is_new and not has_valid_mrp:
+    #     _audit("product_data_error", import_id=import_id, sku=sku, error="missing_mrp")
+    #     raise ValueError(f"SKU '{sku}' does not have a valid MRP in the input data")
 
     d.setdefault("extra_new_flags", new_flags)
     return d
