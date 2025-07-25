@@ -35,7 +35,6 @@ export default function AddMRPage() {
 
   const {
     globalVendors,
-    globalSkus,
     globalMRType,
     globalMRDepartment,
     globalMRReason,
@@ -53,7 +52,7 @@ export default function AddMRPage() {
 
   const loadAllData = async () => {
     let vendors: User[] = globalVendors;
-    let skus: Product[] = globalSkus;
+    let skus: Product[] = [];
     let mrtypes: MRType[] = globalMRType;
     let mrdepartments: MRDepartment[] = globalMRDepartment;
     let mrreasons: MRReason[] = globalMRReason;
@@ -71,7 +70,7 @@ export default function AddMRPage() {
         inventoryRes,
       ] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
-        fetchIfEmpty(skus, ProductsService.getAllProducts),
+        ProductsService.getAllProducts(),
         fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
         fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
         fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
@@ -91,7 +90,6 @@ export default function AddMRPage() {
       // Update Zustand store
       setDropdowns({
         globalVendors: vendors,
-        globalSkus: skus,
         globalMRType: mrtypes,
         globalMRDepartment: mrdepartments,
         globalMRReason: mrreasons,
