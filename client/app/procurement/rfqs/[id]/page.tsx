@@ -64,7 +64,7 @@ export default function RFQViewPage() {
       ] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
         fetchIfEmpty(owners, UsersService.getAllUser),
-        fetchIfEmpty(skus, SkuService.getAllSkus),
+        ProductsService.getAllProducts(),
         fetchIfEmpty(inventory, InventoryService.getAllInventory),
         RFQService.getByRFQ(rfqid),
         SkuRFQBifurcationService.getByRFQ(rfqid),

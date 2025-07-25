@@ -99,7 +99,7 @@ export default function MRViewPage() {
         extraChargesBifurcationRes,
       ] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
-        fetchIfEmpty(skus, SkuService.getAllSkus),
+        ProductsService.getAllProducts(),
         fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
         fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
         fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
