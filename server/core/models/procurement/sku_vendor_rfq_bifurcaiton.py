@@ -1,15 +1,15 @@
 from core import db
 from core.libs import helpers
 from core.models.user.user import User
-from core.models.procurement.sku import Sku
 from core.models.procurement.rfq import RFQ
+from core.models.product.product import Product
 
 class SkuVendorRFQBifurcation(db.Model):
     __tablename__="sku_vendor_rfq_bifurcation"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     rfqid = db.Column(db.Integer, db.ForeignKey(RFQ.id), nullable=False)
-    skuid = db.Column(db.Integer, db.ForeignKey(Sku.id), nullable=False)
+    skuid = db.Column(db.Integer, db.ForeignKey(Product.id), nullable=False)
     vendor_id = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
 
     rate = db.Column(db.Float, nullable=True)

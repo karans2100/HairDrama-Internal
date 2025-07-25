@@ -21,7 +21,7 @@ export default function AddRFQPage() {
   const [allInventory, setAllInventory] = useState<Array<Inventory>>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const { globalVendors, globalSkus, globalInventory, setDropdowns } =
+  const { globalVendors, globalInventory, setDropdowns } =
     useProcurementDropdownStore();
 
   // Function to validate the user
@@ -35,13 +35,13 @@ export default function AddRFQPage() {
   // Function to load all the required data
   const loadAllData = async () => {
     let vendors: User[] = globalVendors;
-    let skus: Product[] = globalSkus;
+    let skus: Product[] = [];
     let inventory: Inventory[] = globalInventory;
 
     try {
       const [vendorsRes, skusRes, inventoryRes] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
-        fetchIfEmpty(skus, ProductsService.getAllProducts),
+        ProductsService.getAllProducts(),
         fetchIfEmpty(inventory, InventoryService.getAllInventory),
       ]);
 
@@ -52,7 +52,6 @@ export default function AddRFQPage() {
       // Update zustand store
       setDropdowns({
         globalVendors: vendors,
-        globalSkus: skus,
         globalInventory: inventory,
       });
 
