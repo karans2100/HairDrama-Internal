@@ -39,7 +39,6 @@ type ProcurementDropdowns = Omit<
 interface ProcurementDropdownStoreState {
   globalOwners: User[];
   globalVendors: User[];
-  globalSkus: Product[];
   globalInventory: Inventory[];
   globalMRType: MRType[];
   globalMRDepartment: MRDepartment[];
@@ -56,7 +55,6 @@ export const useProcurementDropdownStore = create<ProcurementDropdownStoreState>
   (set) => ({
     globalOwners: [],
     globalVendors: [],
-    globalSkus: [],
     globalInventory: [],
     globalMRType: [],
     globalMRDepartment: [],

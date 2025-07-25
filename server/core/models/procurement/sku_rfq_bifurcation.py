@@ -1,13 +1,13 @@
 from core import db
-from core.models.procurement.sku import Sku
 from core.models.procurement.rfq import RFQ
+from core.models.product.product import Product
 
 class SkuRFQBifurcation(db.Model):
     __tablename__="sku_rfq_bifurcation"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     rfqid = db.Column(db.Integer, db.ForeignKey(RFQ.id), nullable=False)
-    skuid = db.Column(db.Integer, db.ForeignKey(Sku.id), nullable=False) 
+    skuid = db.Column(db.Integer, db.ForeignKey(Product.id), nullable=False) 
     rate_suggested = db.Column(db.Float, nullable=False)
     qty_suggested = db.Column(db.Integer, nullable=False)
     delivery_date_suggested = db.Column(db.Date(), nullable=False)
