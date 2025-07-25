@@ -62,6 +62,21 @@ product_schema = ProductSchema()
 products_schema = ProductSchema(many=True)
 
 
+class SkuProductSchema(ma.SQLAlchemyAutoSchema):
+    class Meta:
+        model = Product
+        load_instance = True
+    
+    id = ma.auto_field()
+    sku = ma.auto_field()
+    unit_of_measure = ma.auto_field()
+
+
+# import these for creating dump dbs
+sku_product_schema = SkuProductSchema()
+sku_products_schema = SkuProductSchema(many=True)
+
+
 class ProductSizeSchema(ma.SQLAlchemyAutoSchema):
     class Meta:
         model = Size

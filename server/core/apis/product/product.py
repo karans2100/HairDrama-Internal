@@ -11,7 +11,7 @@ from flask import Blueprint, request, url_for
 from core.libs.bulk_import import bulk_import_products
 from core.libs.bulk_export import bulk_export_products
 
-from .schemas import product_schema, products_schema
+from .schemas import product_schema, products_schema, sku_products_schema
 
 product_resources = Blueprint("product_resources", __name__)
 
@@ -185,7 +185,7 @@ def list_all_products(user_id, user_role):
         product = Product.get_all()
         if not product:
             return APIResponse.respond({"message": "No Products in Database"}, 204)
-        return APIResponse.respond(products_schema.dump(product), 200)
+        return APIResponse.respond(sku_products_schema.dump(product), 200)
     except Exception as e:
         return HDCoError.server_error(rollback_db=False, error=e)
 
