@@ -18,7 +18,6 @@ import { Combobox } from "./ui/combobox";
 import { DatePicker } from "./ui/date-picker";
 import { toast } from "sonner";
 import { Plus, Minus, Pencil, Trash2, Eye } from "lucide-react";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
 import { MRReason } from "@/middleware/models/procurement/MRReason";
@@ -34,6 +33,8 @@ import { useMemo, useState } from "react";
 import { POUploadDialog } from "./ui/po-upload";
 import { User } from "@/middleware/models/User";
 import { differenceInDays } from "date-fns";
+import { FaSpinner } from "react-icons/fa";
+import { Product } from "@/middleware";
 
 const mrFormSchema = z
   .object({
@@ -138,7 +139,7 @@ const mrFormSchema = z
 
 interface EditMRProps {
   allVendors: Array<User>;
-  allSkus: Array<Sku>;
+  allSkus: Array<Product>;
   allTypes: Array<MRType>;
   allDepartments: Array<MRDepartment>;
   allReasons: Array<MRReason>;
@@ -173,6 +174,7 @@ export default function EditMRForm({
   const [openDialogIndex, setOpenDialogIndex] = useState<number | null>(null);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   // Helpers for default form state
   const defaultSkuItem = {
@@ -358,11 +360,13 @@ export default function EditMRForm({
 
   // PO Upload Function
   async function onPOUpload(file: File) {
+    setIsSubmitting(true);
     console.log("File uploaded");
     MRService.patchPOUpload(mrData.id, file)
       .then((response) => {
         console.log(response);
         toast.success("PO Uploaded Successfully!");
+        setIsSubmitting(false);
         router.push("/procurement/mrs");
       })
       .catch((err) => console.error("Po Upload Error: ", err));
@@ -618,8 +622,8 @@ export default function EditMRForm({
                       <FormLabel className="required">SKU</FormLabel>
                       <Combobox
                         options={allSkus.map((sku: any) => ({
-                          label: sku.code,
-                          value: sku.code,
+                          label: sku.sku,
+                          value: sku.sku,
                         }))}
                         value={field.value}
                         placeholder="Select SKU"
@@ -630,14 +634,14 @@ export default function EditMRForm({
 
                           // Find the selected SKU to get its UOM
                           const selectedSku = allSkus.find(
-                            (sku: any) => sku.code === selectedValue
+                            (sku: any) => sku.sku === selectedValue
                           );
 
                           // Update UOM
                           if (selectedSku) {
                             form.setValue(
                               `sku_bifurcation.${index}.uom`,
-                              selectedSku.uom
+                              selectedSku.unit_of_measure || ""
                             );
                           } else {
                             form.setValue(`sku_bifurcation.${index}.uom`, "");
@@ -1415,7 +1419,14 @@ export default function EditMRForm({
                 onClick={() => setUploadDialogOpen(true)}
                 className="w-60 h-70 text-lg"
               >
-                Upload PO
+                {isSubmitting ? (
+                  <>
+                    <FaSpinner className="animate-spin mr-2" /> {/* spinner icon */}
+                    Uploading PO ...
+                  </>
+                ) : (
+                  "Upload PO"
+                )}
               </Button>
               <POUploadDialog
                 onUpload={onPOUpload}

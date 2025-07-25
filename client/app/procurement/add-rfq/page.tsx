@@ -2,12 +2,10 @@
 
 import AddRFQForm from "@/components/add-rfq-form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UsersService } from "@/middleware";
+import { Product, ProductsService, UsersService } from "@/middleware";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { User } from "@/middleware/models/User";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
-import { SkuService } from "@/middleware/services/procurement/SkuService";
 import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 import useStore from "@/stores/authStore";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
@@ -19,11 +17,11 @@ export default function AddRFQPage() {
   const router = useRouter();
 
   const [allVendors, setAllVendors] = useState<Array<User>>([]);
-  const [allSkus, setAllSkus] = useState<Array<Sku>>([]);
+  const [allSkus, setAllSkus] = useState<Array<Product>>([]);
   const [allInventory, setAllInventory] = useState<Array<Inventory>>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const { globalVendors, globalSkus, globalInventory, setDropdowns } =
+  const { globalVendors, globalInventory, setDropdowns } =
     useProcurementDropdownStore();
 
   // Function to validate the user
@@ -37,13 +35,13 @@ export default function AddRFQPage() {
   // Function to load all the required data
   const loadAllData = async () => {
     let vendors: User[] = globalVendors;
-    let skus: Sku[] = globalSkus;
+    let skus: Product[] = [];
     let inventory: Inventory[] = globalInventory;
 
     try {
       const [vendorsRes, skusRes, inventoryRes] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
-        fetchIfEmpty(skus, SkuService.getAllSkus),
+        ProductsService.getAllProducts(),
         fetchIfEmpty(inventory, InventoryService.getAllInventory),
       ]);
 
@@ -54,7 +52,6 @@ export default function AddRFQPage() {
       // Update zustand store
       setDropdowns({
         globalVendors: vendors,
-        globalSkus: skus,
         globalInventory: inventory,
       });
 

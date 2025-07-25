@@ -2,18 +2,16 @@
 
 import EditRFQForm from "@/components/edit-rfq-form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { UsersService } from "@/middleware";
+import { Product, ProductsService, UsersService } from "@/middleware";
 import {
   convertDateFormat,
   convertDBDateFormat,
 } from "@/middleware/functions/dataUpdate";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { User } from "@/middleware/models/User";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { RFQService } from "@/middleware/services/procurement/RFQService";
 import { SkuRFQBifurcationService } from "@/middleware/services/procurement/SkuRFQBifurcationService";
-import { SkuService } from "@/middleware/services/procurement/SkuService";
 import { SkuVendorRFQBifurcationService } from "@/middleware/services/procurement/SkuVendorRFQBifurcationService";
 import useStore from "@/stores/authStore";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
@@ -29,7 +27,7 @@ export default function RFQViewPage() {
 
   const [rfqData, setRfqData] = useState<any>();
   const [allVendors, setAllVendors] = useState<Array<User>>([]);
-  const [allSkus, setAllSkus] = useState<Array<Sku>>([]);
+  const [allSkus, setAllSkus] = useState<Array<Product>>([]);
   const [allInventory, setAllInventory] = useState<Array<Inventory>>([]);
   const [skuRfqBifurcation, setSkuRfqBifurcation] = useState<Array<any>>([]);
   const [skuVendorRfqBifurcation, setSkuVendorRfqBifurcation] = useState<
@@ -37,7 +35,7 @@ export default function RFQViewPage() {
   >([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const { globalVendors, globalOwners, globalSkus, globalInventory, setDropdowns } =
+  const { globalVendors, globalOwners, globalInventory, setDropdowns } =
     useProcurementDropdownStore();
 
   const rfqid = Number(pathname.split("/").pop());
@@ -52,7 +50,7 @@ export default function RFQViewPage() {
   const loadAllData = async () => {
     let vendors = globalVendors;
     let owners = globalOwners;
-    let skus = globalSkus;
+    let skus: Product[] = [];
     let inventory = globalInventory;
 
     try {
@@ -66,7 +64,7 @@ export default function RFQViewPage() {
       ] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
         fetchIfEmpty(owners, UsersService.getAllUser),
-        fetchIfEmpty(skus, SkuService.getAllSkus),
+        ProductsService.getAllProducts(),
         fetchIfEmpty(inventory, InventoryService.getAllInventory),
         RFQService.getByRFQ(rfqid),
         SkuRFQBifurcationService.getByRFQ(rfqid),
@@ -92,7 +90,6 @@ export default function RFQViewPage() {
       setDropdowns({
         globalVendors: vendors,
         globalOwners: owners,
-        globalSkus: skus,
         globalInventory: inventory,
       });
 
@@ -104,7 +101,7 @@ export default function RFQViewPage() {
         ])
       );
       const skuMap = Object.fromEntries(
-        skus.map((s) => [s.id, { code: s.code, uom: s.uom }])
+        skus.map((s) => [s.id, { code: s.sku, uom: s.unit_of_measure }])
       );
 
       const updatedRFQs = {

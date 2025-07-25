@@ -4,8 +4,8 @@ import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
 import { MRLocation } from "@/middleware/models/procurement/MRLocation";
 import { MRReason } from "@/middleware/models/procurement/MRReason";
 import { MRType } from "@/middleware/models/procurement/MRType";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { User } from "@/middleware/models/User";
+import { Product } from "@/middleware";
 
 interface ProductDropdownStoreState {
   globalbrands: any[];
@@ -39,7 +39,6 @@ type ProcurementDropdowns = Omit<
 interface ProcurementDropdownStoreState {
   globalOwners: User[];
   globalVendors: User[];
-  globalSkus: Sku[];
   globalInventory: Inventory[];
   globalMRType: MRType[];
   globalMRDepartment: MRDepartment[];
@@ -56,7 +55,6 @@ export const useProcurementDropdownStore = create<ProcurementDropdownStoreState>
   (set) => ({
     globalOwners: [],
     globalVendors: [],
-    globalSkus: [],
     globalInventory: [],
     globalMRType: [],
     globalMRDepartment: [],

@@ -8,7 +8,6 @@ from core.models.procurement.mr_department import MRDepartment
 from core.models.procurement.mr_location import MRLocation
 from core.models.procurement.mr_reason import MRReason
 from core.models.procurement.mr_type import MRType
-from core.models.procurement.sku import Sku
 from core.models.procurement.sku_bifurcation import SkuBifurcation
 from core.models.procurement.mr_type import MRType
 from core.models.procurement.mr_reason import MRReason
@@ -59,21 +58,6 @@ class MRSchema(ma.SQLAlchemyAutoSchema):
 # import these for creating dump dbs
 mr_schema = MRSchema()
 mrs_schema = MRSchema(many=True)
-
-
-class SkuSchema(ma.SQLAlchemyAutoSchema):
-    class Meta:
-        model = Sku
-        load_instance = True
-
-    id = ma.auto_field()
-    code = ma.auto_field()
-    uom = ma.auto_field()
-
-
-# import these for creating dump dbs
-sku_schema = SkuSchema()
-skus_schema = SkuSchema(many=True)
 
 
 class SkuBifurcationSchema(ma.SQLAlchemyAutoSchema):

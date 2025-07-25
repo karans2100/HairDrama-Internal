@@ -8,7 +8,6 @@ from .mr_department import MRDepartment
 from .mr_location import MRLocation
 from .mr_reason import MRReason
 from .mr_type import MRType
-from .sku import Sku
 from .sku_bifurcation import SkuBifurcation
 from .rfq import RFQ
 from .sku_rfq_bifurcation import SkuRFQBifurcation

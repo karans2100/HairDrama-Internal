@@ -8,7 +8,7 @@ import { User } from "@/middleware/models/User";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Check, Eye, Pencil, X } from "lucide-react";
+import { Check, Eye, Minus, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   convertDateFormat,
@@ -35,6 +35,7 @@ import { DeleteConfirmationDialog } from "./ui/confirm-delete";
 import { SkuRFQBifurcationService } from "@/middleware/services/procurement/SkuRFQBifurcationService";
 import { SkuVendorRFQBifurcationService } from "@/middleware/services/procurement/SkuVendorRFQBifurcationService";
 import { FaSpinner } from "react-icons/fa";
+import { Product } from "@/middleware";
 
 const rfqFormSchema = z.object({
   due_date: z.date({
@@ -78,7 +79,7 @@ interface EditRFQProps {
   rfqData: any;
   allVendors: Array<User>;
   allOwners: Array<User>;
-  allSkus: Array<Sku>;
+  allSkus: Array<Product>;
   allInventory: Array<Inventory>;
   userRole: number | undefined;
   skuRfqBifurcation: Array<any>;
@@ -188,7 +189,7 @@ export default function EditRFQForm({
     ])
   );
   const skuMap = Object.fromEntries(
-    allSkus.map((s) => [s.id, { code: s.code, uom: s.uom }])
+    allSkus.map((s) => [s.id, { sku: s.sku, unit_of_measure: s.unit_of_measure }])
   );
 
   // Submit Handler
@@ -239,8 +240,8 @@ export default function EditRFQForm({
       const updatedSkuRfqBifurcation = skuRfqBifurcationRes.map((skuItem) => {
         return {
           ...skuItem,
-          sku_suggested: skuMap[skuItem.skuid].code,
-          uom_suggested: skuMap[skuItem.skuid].uom,
+          sku_suggested: skuMap[skuItem.skuid].sku,
+          uom_suggested: skuMap[skuItem.skuid].unit_of_measure,
         };
       });
 
@@ -321,8 +322,8 @@ export default function EditRFQForm({
   const skuOptions = useMemo(
     () =>
       allSkus.map((sku: any) => ({
-        label: sku.code,
-        value: sku.code,
+        label: sku.sku,
+        value: sku.sku,
       })),
     [allSkus]
   );
@@ -331,7 +332,7 @@ export default function EditRFQForm({
   const skuLookup = useMemo(
     () =>
       allSkus.reduce((acc: Record<string, any>, sku: any) => {
-        acc[sku.code] = sku;
+        acc[sku.sku] = sku;
         return acc;
       }, {}),
     [allSkus]
@@ -586,7 +587,7 @@ export default function EditRFQForm({
                             if (selectedSku) {
                               form.setValue(
                                 `sku_bifurcation.${index}.uom_suggested`,
-                                selectedSku.uom
+                                selectedSku.unit_of_measure
                               );
                             } else {
                               form.setValue(

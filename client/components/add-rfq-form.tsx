@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/form";
 import { FaSpinner } from "react-icons/fa";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { User } from "@/middleware/models/User";
 import { useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
@@ -28,6 +27,7 @@ import { Input } from "./ui/input";
 import { OptimizedCombobox } from "./ui/optimized-combobox";
 import { RFQService } from "@/middleware/services/procurement/RFQService";
 import { convertDBDateFormat } from "@/middleware/functions/dataUpdate";
+import { Product } from "@/middleware";
 
 const rfqFormSchema = z.object({
   due_date: z.date({
@@ -56,7 +56,7 @@ const rfqFormSchema = z.object({
 
 interface AddRFQProps {
   allVendors: Array<User>;
-  allSkus: Array<Sku>;
+  allSkus: Array<Product>;
   allInventory: Array<Inventory>;
 }
 
@@ -178,8 +178,8 @@ export default function AddRFQForm({
   const skuOptions = useMemo(
     () =>
       allSkus.map((sku: any) => ({
-        label: sku.code,
-        value: sku.code,
+        label: sku.sku,
+        value: sku.sku,
       })),
     [allSkus]
   );
@@ -188,7 +188,7 @@ export default function AddRFQForm({
   const skuLookup = useMemo(
     () =>
       allSkus.reduce((acc: Record<string, any>, sku: any) => {
-        acc[sku.code] = sku;
+        acc[sku.sku] = sku;
         return acc;
       }, {}),
     [allSkus]
@@ -301,7 +301,7 @@ export default function AddRFQForm({
                           if (selectedSku) {
                             form.setValue(
                               `sku_bifurcation.${index}.uom`,
-                              selectedSku.uom
+                              selectedSku.unit_of_measure
                             );
                           } else {
                             form.setValue(`sku_bifurcation.${index}.uom`, "");

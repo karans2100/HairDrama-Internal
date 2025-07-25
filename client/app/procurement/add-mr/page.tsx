@@ -5,8 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import AddMRForm from "@/components/add-mr-form";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SkuService } from "@/middleware/services/procurement/SkuService";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { MRType } from "@/middleware/models/procurement/MRType";
 import { MRTypeService } from "@/middleware/services/procurement/MRTypeService";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
@@ -18,7 +16,7 @@ import { MRLocationService } from "@/middleware/services/procurement/MRLocationS
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { InventoryService } from "@/middleware/services/procurement/InventoryService";
 import { User } from "@/middleware/models/User";
-import { UsersService } from "@/middleware";
+import { Product, ProductsService, UsersService } from "@/middleware";
 import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
@@ -27,7 +25,7 @@ export default function AddMRPage() {
   const router = useRouter();
 
   const [allVendors, setAllVendors] = useState<Array<User>>([]);
-  const [allSkus, setAllSkus] = useState<Array<Sku>>([]);
+  const [allSkus, setAllSkus] = useState<Array<Product>>([]);
   const [allTypes, setAllTypes] = useState<Array<MRType>>([]);
   const [allDepartments, setAllDepartments] = useState<Array<MRDepartment>>([]);
   const [allReasons, setAllReasons] = useState<Array<MRReason>>([]);
@@ -37,7 +35,6 @@ export default function AddMRPage() {
 
   const {
     globalVendors,
-    globalSkus,
     globalMRType,
     globalMRDepartment,
     globalMRReason,
@@ -55,7 +52,7 @@ export default function AddMRPage() {
 
   const loadAllData = async () => {
     let vendors: User[] = globalVendors;
-    let skus: Sku[] = globalSkus;
+    let skus: Product[] = [];
     let mrtypes: MRType[] = globalMRType;
     let mrdepartments: MRDepartment[] = globalMRDepartment;
     let mrreasons: MRReason[] = globalMRReason;
@@ -73,7 +70,7 @@ export default function AddMRPage() {
         inventoryRes,
       ] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
-        fetchIfEmpty(skus, SkuService.getAllSkus),
+        ProductsService.getAllProducts(),
         fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
         fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
         fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
@@ -93,7 +90,6 @@ export default function AddMRPage() {
       // Update Zustand store
       setDropdowns({
         globalVendors: vendors,
-        globalSkus: skus,
         globalMRType: mrtypes,
         globalMRDepartment: mrdepartments,
         globalMRReason: mrreasons,
