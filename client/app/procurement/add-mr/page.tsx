@@ -38,6 +38,7 @@ export default function AddMRPage() {
 
   const {
     globalVendors,
+    globalSkus,
     globalMRType,
     globalMRDepartment,
     globalMRReason,
@@ -92,6 +93,7 @@ export default function AddMRPage() {
       // Update Zustand store
       setDropdowns({
         globalVendors: vendors,
+        globalSkus: skus,
         globalMRType: mrtypes,
         globalMRDepartment: mrdepartments,
         globalMRReason: mrreasons,
