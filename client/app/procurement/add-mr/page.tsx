@@ -18,7 +18,10 @@ import { InventoryService } from "@/middleware/services/procurement/InventorySer
 import { User } from "@/middleware/models/User";
 import { Product, ProductsService, UsersService } from "@/middleware";
 import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
-import { useProcurementDropdownStore } from "@/stores/dropdownStore";
+import {
+  ProcurementDropdowns,
+  useProcurementDropdownStore,
+} from "@/stores/dropdownStore";
 
 export default function AddMRPage() {
   const validationToken = useStore((state) => state.validationToken);
@@ -39,7 +42,6 @@ export default function AddMRPage() {
     globalMRDepartment,
     globalMRReason,
     globalMRLocation,
-    globalInventory,
     setDropdowns,
   } = useProcurementDropdownStore();
 
@@ -52,12 +54,12 @@ export default function AddMRPage() {
 
   const loadAllData = async () => {
     let vendors: User[] = globalVendors;
-    let skus: Product[] = [];
+    let skus: Product[] = globalSkus;
     let mrtypes: MRType[] = globalMRType;
     let mrdepartments: MRDepartment[] = globalMRDepartment;
     let mrreasons: MRReason[] = globalMRReason;
     let mrlocations: MRLocation[] = globalMRLocation;
-    let inventory: Inventory[] = globalInventory;
+    let inventory: Inventory[] = [];
 
     try {
       const [
@@ -70,12 +72,12 @@ export default function AddMRPage() {
         inventoryRes,
       ] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
-        ProductsService.getAllProducts(),
+        fetchIfEmpty(skus, ProductsService.getAllProducts),
         fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
         fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
         fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
         fetchIfEmpty(mrlocations, MRLocationService.getAllMRLocations),
-        fetchIfEmpty(inventory, InventoryService.getAllInventory),
+        InventoryService.getAllInventory(),
       ]);
 
       // Assign updated values
@@ -94,7 +96,6 @@ export default function AddMRPage() {
         globalMRDepartment: mrdepartments,
         globalMRReason: mrreasons,
         globalMRLocation: mrlocations,
-        globalInventory: inventory,
       });
 
       setAllVendors(vendors);

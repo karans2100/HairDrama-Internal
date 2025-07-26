@@ -35,7 +35,7 @@ export default function RFQViewPage() {
   >([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const { globalVendors, globalOwners, globalInventory, setDropdowns } =
+  const { globalVendors, globalOwners, globalSkus, setDropdowns } =
     useProcurementDropdownStore();
 
   const rfqid = Number(pathname.split("/").pop());
@@ -50,30 +50,21 @@ export default function RFQViewPage() {
   const loadAllData = async () => {
     let vendors = globalVendors;
     let owners = globalOwners;
-    let skus: Product[] = [];
-    let inventory = globalInventory;
+    let skus: Product[] = globalSkus;
 
     try {
-      const [
-        vendorsRes,
-        ownersRes,
-        skusRes,
-        inventoryRes,
-        rfqRes,
-        skuRfqBifurcationRes,
-      ] = await Promise.all([
-        fetchIfEmpty(vendors, UsersService.getAllVendors),
-        fetchIfEmpty(owners, UsersService.getAllUser),
-        ProductsService.getAllProducts(),
-        fetchIfEmpty(inventory, InventoryService.getAllInventory),
-        RFQService.getByRFQ(rfqid),
-        SkuRFQBifurcationService.getByRFQ(rfqid),
-      ]);
+      const [vendorsRes, ownersRes, skusRes, rfqRes, skuRfqBifurcationRes] =
+        await Promise.all([
+          fetchIfEmpty(vendors, UsersService.getAllVendors),
+          fetchIfEmpty(owners, UsersService.getAllUser),
+          fetchIfEmpty(skus, ProductsService.getAllProducts),
+          RFQService.getByRFQ(rfqid),
+          SkuRFQBifurcationService.getByRFQ(rfqid),
+        ]);
 
       vendors = vendorsRes;
       owners = ownersRes;
       skus = skusRes;
-      inventory = inventoryRes;
 
       try {
         const skuVendorRfqBifurcationRes =
@@ -90,7 +81,7 @@ export default function RFQViewPage() {
       setDropdowns({
         globalVendors: vendors,
         globalOwners: owners,
-        globalInventory: inventory,
+        globalSkus: skus,
       });
 
       // Create lookup maps
@@ -111,13 +102,17 @@ export default function RFQViewPage() {
         created_at: convertDateFormat(convertDBDateFormat(rfqRes.created_at)),
       };
 
+      const skuList: string[] = [];
       const updatedSkuRfqBifurcation = skuRfqBifurcationRes.map((skuItem) => {
+        const skuCode = skuMap[skuItem.skuid].code;
+        skuList.push(skuCode);
         return {
           ...skuItem,
-          sku_suggested: skuMap[skuItem.skuid].code,
+          sku_suggested: skuCode,
           uom_suggested: skuMap[skuItem.skuid].uom,
         };
       });
+      const inventory = await InventoryService.getInventoryBySkus(skuList);
 
       setRfqData(updatedRFQs);
       setAllVendors(vendors);

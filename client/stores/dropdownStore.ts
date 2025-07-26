@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { MRDepartment } from "@/middleware/models/procurement/MRDepartment";
 import { MRLocation } from "@/middleware/models/procurement/MRLocation";
 import { MRReason } from "@/middleware/models/procurement/MRReason";
@@ -31,7 +30,7 @@ export const useProductDropdownStore = create<ProductDropdownStoreState>((set) =
 }));
 
 // Extract reusable type for dropdowns only
-type ProcurementDropdowns = Omit<
+export type ProcurementDropdowns = Omit<
   ProcurementDropdownStoreState,
   "setDropdowns" | "setHasLoaded" | "hasLoaded"
 >;
@@ -39,7 +38,7 @@ type ProcurementDropdowns = Omit<
 interface ProcurementDropdownStoreState {
   globalOwners: User[];
   globalVendors: User[];
-  globalInventory: Inventory[];
+  globalSkus: any[];
   globalMRType: MRType[];
   globalMRDepartment: MRDepartment[];
   globalMRReason: MRReason[];
@@ -55,7 +54,7 @@ export const useProcurementDropdownStore = create<ProcurementDropdownStoreState>
   (set) => ({
     globalOwners: [],
     globalVendors: [],
-    globalInventory: [],
+    globalSkus: [],
     globalMRType: [],
     globalMRDepartment: [],
     globalMRReason: [],
