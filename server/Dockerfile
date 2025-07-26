@@ -43,4 +43,4 @@ RUN pip install --no-cache-dir -r requirements.txt
 EXPOSE 8000
 
 # Start the Flask app with Gunicorn
-CMD ["gunicorn", "-b", "0.0.0.0:8000", "-w", "4", "--worker-class", "gevent", "core.server:app"]
+CMD ["gunicorn", "-b", "0.0.0.0:8000", "--worker-class", "gevent", "core.server:app"]

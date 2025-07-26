@@ -29,7 +29,7 @@ export const useProductDropdownStore = create<ProductDropdownStoreState>((set) =
 }));
 
 // Extract reusable type for dropdowns only
-type ProcurementDropdowns = Omit<
+export type ProcurementDropdowns = Omit<
   ProcurementDropdownStoreState,
   "setDropdowns" | "setHasLoaded" | "hasLoaded"
 >;
@@ -37,6 +37,7 @@ type ProcurementDropdowns = Omit<
 interface ProcurementDropdownStoreState {
   globalOwners: User[];
   globalVendors: User[];
+  globalSkus: any[];
   globalMRType: MRType[];
   globalMRDepartment: MRDepartment[];
   globalMRReason: MRReason[];
@@ -52,6 +53,7 @@ export const useProcurementDropdownStore = create<ProcurementDropdownStoreState>
   (set) => ({
     globalOwners: [],
     globalVendors: [],
+    globalSkus: [],
     globalMRType: [],
     globalMRDepartment: [],
     globalMRReason: [],

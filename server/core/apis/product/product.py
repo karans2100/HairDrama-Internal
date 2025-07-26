@@ -182,7 +182,7 @@ def get(user_id, user_role):
 def list_all_products(user_id, user_role):
     """List all products."""
     try:
-        product = Product.get_all()
+        product = Product.get_all_sku_uom()
         if not product:
             return APIResponse.respond({"message": "No Products in Database"}, 204)
         return APIResponse.respond(sku_products_schema.dump(product), 200)
