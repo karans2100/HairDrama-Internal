@@ -60,7 +60,6 @@ export default function MRViewPage() {
     globalMRReason,
     globalMRLocation,
     globalOwners,
-    globalInventory,
     setDropdowns,
   } = useProcurementDropdownStore();
 
@@ -81,7 +80,7 @@ export default function MRViewPage() {
     let mrreasons = globalMRReason;
     let mrlocations = globalMRLocation;
     let owners = globalOwners;
-    let inventory = globalInventory;
+    let inventory: Inventory[] = [];
 
     try {
       const [
@@ -105,7 +104,7 @@ export default function MRViewPage() {
         fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
         fetchIfEmpty(mrlocations, MRLocationService.getAllMRLocations),
         fetchIfEmpty(owners, UsersService.getAllUser),
-        fetchIfEmpty(inventory, InventoryService.getAllInventory),
+        InventoryService.getAllInventory(),
         MRService.getMR(mrid),
         SkuBifurcationService.getByMR(mrid),
         AmountBifurcationService.getByMR(mrid),
@@ -130,7 +129,6 @@ export default function MRViewPage() {
         globalMRReason: mrreasons,
         globalMRLocation: mrlocations,
         globalOwners: owners,
-        globalInventory: inventory,
       });
 
       // Create lookup maps

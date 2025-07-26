@@ -35,7 +35,7 @@ export default function RFQViewPage() {
   >([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  const { globalVendors, globalOwners, globalInventory, setDropdowns } =
+  const { globalVendors, globalOwners, setDropdowns } =
     useProcurementDropdownStore();
 
   const rfqid = Number(pathname.split("/").pop());
@@ -51,7 +51,7 @@ export default function RFQViewPage() {
     let vendors = globalVendors;
     let owners = globalOwners;
     let skus: Product[] = [];
-    let inventory = globalInventory;
+    let inventory = [];
 
     try {
       const [
@@ -65,7 +65,7 @@ export default function RFQViewPage() {
         fetchIfEmpty(vendors, UsersService.getAllVendors),
         fetchIfEmpty(owners, UsersService.getAllUser),
         ProductsService.getAllProducts(),
-        fetchIfEmpty(inventory, InventoryService.getAllInventory),
+        InventoryService.getAllInventory(),
         RFQService.getByRFQ(rfqid),
         SkuRFQBifurcationService.getByRFQ(rfqid),
       ]);
@@ -90,7 +90,6 @@ export default function RFQViewPage() {
       setDropdowns({
         globalVendors: vendors,
         globalOwners: owners,
-        globalInventory: inventory,
       });
 
       // Create lookup maps
