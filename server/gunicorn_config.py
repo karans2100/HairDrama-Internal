@@ -1,9 +1,7 @@
 import multiprocessing
 
 # Number of CPU cores
-workers = (
-    multiprocessing.cpu_count() * 2 + 2
-)  # Using a small number of workers for minimal CPU usage
+workers = 2  # Using a small number of workers for minimal CPU usage
 
 # Worker class for asynchronous, non-blocking behavior
 worker_class = (
