@@ -1,6 +1,6 @@
 
 import { Suspense } from "react";
-import UsersPage from "@/components/users-page"; // <-- move UsersPage to its own file
+import UsersPage from "@/components/users-page";
 
 export default function Page() {
   return (
