@@ -112,7 +112,16 @@ export default function RFQViewPage() {
           uom_suggested: skuMap[skuItem.skuid].uom,
         };
       });
-      const inventory = await InventoryService.getInventoryBySkus(skuList);
+
+      let inventory: Inventory[] = [];
+      try {
+        if (skuList.length > 0) {
+          inventory = await InventoryService.getInventoryBySkus(skuList);
+        }
+      } catch (invError) {
+        console.warn("Inventory fetch failed or returned empty:", invError);
+        inventory = []; // fallback to empty
+      }
 
       setRfqData(updatedRFQs);
       setAllVendors(vendors);

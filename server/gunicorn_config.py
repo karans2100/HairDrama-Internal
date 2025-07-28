@@ -2,7 +2,7 @@ import multiprocessing
 
 # Number of CPU cores
 workers = (
-    multiprocessing.cpu_count() * 2 + 1
+    multiprocessing.cpu_count() * 2 + 2
 )  # Using a small number of workers for minimal CPU usage
 
 # Worker class for asynchronous, non-blocking behavior
@@ -14,7 +14,7 @@ worker_class = (
 worker_connections = 1000  # Set a high connection limit per worker
 
 # Set timeout (to avoid workers being stuck in case of long-running requests)
-timeout = 50  # 30 seconds timeout
+timeout = 30  # 30 seconds timeout
 
 # Set the bind address (default is 127.0.0.1:8000, can be customized)
 bind = "0.0.0.0:5000"

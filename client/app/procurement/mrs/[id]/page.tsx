@@ -189,7 +189,16 @@ export default function MRViewPage() {
           comparative_statement: skuItem.comparative_statement,
         };
       });
-      const inventory = await InventoryService.getInventoryBySkus(skuList);
+
+      let inventory: Inventory[] = [];
+      try {
+        if (skuList.length > 0) {
+          inventory = await InventoryService.getInventoryBySkus(skuList);
+        }
+      } catch (invError) {
+        console.warn("Inventory fetch failed or returned empty:", invError);
+        inventory = []; // fallback to empty
+      }
 
       setMrData(updatedMRs);
       setAllVendors(vendors);
@@ -203,7 +212,7 @@ export default function MRViewPage() {
       setExtraChargesBifurcation(extraChargesBifurcationRes);
       setAllInventory(inventory);
     } catch (error) {
-      console.error("Error loading vendors:", error);
+      console.error("Error loading MR Data:", error);
     } finally {
       setIsLoading(false);
     }
