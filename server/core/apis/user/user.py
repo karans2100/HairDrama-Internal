@@ -56,20 +56,33 @@ def login():
 @check_jwt
 @role_required([1])
 def create(user_id, user_role):
-    """Create a new user."""
+    """Create a new user or vendor."""
     data = request.get_json()
-    user_email = data["email"]
-    if User.get_by_email(user_email):
+
+    user_email = data.get("email")
+    password = data.get("password", "")
+    is_vendor = data.get("is_vendor", False)
+    role = data.get("role")
+
+    # Check for existing user if email is provided
+    if user_email and User.get_by_email(user_email):
         return APIResponse.respond({"message": "Email already exists"}, 403)
+
     try:
         user = User(
-            email=user_email,
-            password=hash_password(data["password"]),
-            is_vendor=False,
-            role=data["role"],
+            email=user_email or None,
+            password=hash_password(password) if password else "",
+            is_vendor=is_vendor,
+            role=role,
         )
+
+        if is_vendor:
+            user.name = data.get("name")
+            user.phone_number = data.get("phone_number")
+
         db.session.add(user)
         db.session.commit()
+
         return APIResponse.respond(user_schema.dump(user), 200)
 
     except Exception as e:
@@ -116,13 +129,13 @@ def edit(user_id, user_role):
     """Edit an existing User."""
     payload = request.get_json()
     user_id = payload["id"]
+    password = ""
     if not User.get_by_id(user_id):
         return APIResponse.respond({"message": "User does not exist"}, 403)
-
     payload.pop("id")
-    payload["password"] = hash_password(payload.get("password"))
+    if password:
+        payload["password"] = hash_password(payload.get("password"))
     try:
-        print(payload)
         user = update(User).where(User.id == user_id).values(payload)
         db.session.execute(user)
         db.session.commit()
@@ -336,4 +349,3 @@ def delete_vendor(user_id, user_role):
         return APIResponse.respond({"message": f"Vendor {vendor_code} is deleted"}, 200)
     except Exception as e:
         HDCoError.server_error(rollback_db=True, error=e)
-
