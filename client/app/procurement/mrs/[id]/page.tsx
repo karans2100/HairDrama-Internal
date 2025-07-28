@@ -55,6 +55,7 @@ export default function MRViewPage() {
 
   const {
     globalVendors,
+    globalSkus,
     globalMRType,
     globalMRDepartment,
     globalMRReason,
@@ -74,13 +75,12 @@ export default function MRViewPage() {
 
   const loadAllData = async () => {
     let vendors = globalVendors;
-    let skus: Product[] = [];
+    let skus: Product[] = globalSkus;
     let mrtypes = globalMRType;
     let mrdepartments = globalMRDepartment;
     let mrreasons = globalMRReason;
     let mrlocations = globalMRLocation;
     let owners = globalOwners;
-    let inventory: Inventory[] = [];
 
     try {
       const [
@@ -91,20 +91,18 @@ export default function MRViewPage() {
         mrreasonsRes,
         mrlocationsRes,
         ownersRes,
-        inventoryRes,
         mrRes,
         skuBifurcationRes,
         amountBifurcationRes,
         extraChargesBifurcationRes,
       ] = await Promise.all([
         fetchIfEmpty(vendors, UsersService.getAllVendors),
-        ProductsService.getAllProducts(),
+        fetchIfEmpty(skus, ProductsService.getAllProducts),
         fetchIfEmpty(mrtypes, MRTypeService.getAllMRTypes),
         fetchIfEmpty(mrdepartments, MRDepartmentService.getAllMRDepartments),
         fetchIfEmpty(mrreasons, MRReasonService.getAllMRReasons),
         fetchIfEmpty(mrlocations, MRLocationService.getAllMRLocations),
         fetchIfEmpty(owners, UsersService.getAllUser),
-        InventoryService.getAllInventory(),
         MRService.getMR(mrid),
         SkuBifurcationService.getByMR(mrid),
         AmountBifurcationService.getByMR(mrid),
@@ -119,11 +117,11 @@ export default function MRViewPage() {
       mrreasons = mrreasonsRes;
       mrlocations = mrlocationsRes;
       owners = ownersRes;
-      inventory = inventoryRes;
 
       // Update Zustand store
       setDropdowns({
         globalVendors: vendors,
+        globalSkus: skus,
         globalMRType: mrtypes,
         globalMRDepartment: mrdepartments,
         globalMRReason: mrreasons,
@@ -170,6 +168,7 @@ export default function MRViewPage() {
       };
 
       // Replace foreign keys in Sku Bifurcation
+      const skuList: string[] = [];
       const updatedSkuBifurcation = skuBifurcationRes.map((skuItem) => {
         const calculatedAmountBeforeTax = Number(
           (skuItem.rate * skuItem.qty).toFixed(2)
@@ -177,8 +176,10 @@ export default function MRViewPage() {
         const calculatedAmountAfterTax = Number(
           ((1 + skuItem.tax / 100) * calculatedAmountBeforeTax).toFixed(2)
         );
+        const skuCode = skuMap[skuItem.skuid].code;
+        skuList.push(skuCode);
         return {
-          sku: skuMap[skuItem.skuid].code,
+          sku: skuCode,
           uom: skuMap[skuItem.skuid].uom,
           rate: skuItem.rate,
           qty: skuItem.qty,
@@ -188,6 +189,16 @@ export default function MRViewPage() {
           comparative_statement: skuItem.comparative_statement,
         };
       });
+
+      let inventory: Inventory[] = [];
+      try {
+        if (skuList.length > 0) {
+          inventory = await InventoryService.getInventoryBySkus(skuList);
+        }
+      } catch (invError) {
+        console.warn("Inventory fetch failed or returned empty:", invError);
+        inventory = []; // fallback to empty
+      }
 
       setMrData(updatedMRs);
       setAllVendors(vendors);
@@ -201,7 +212,7 @@ export default function MRViewPage() {
       setExtraChargesBifurcation(extraChargesBifurcationRes);
       setAllInventory(inventory);
     } catch (error) {
-      console.error("Error loading vendors:", error);
+      console.error("Error loading MR Data:", error);
     } finally {
       setIsLoading(false);
     }

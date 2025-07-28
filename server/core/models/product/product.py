@@ -166,6 +166,11 @@ class Product(db.Model):
         """Retrieves the product by the given query criterion."""
         db_query = db.session.query(cls)
         return db_query.filter(*criterion)
+    
+    @classmethod
+    def get_all_sku_uom(cls):
+        "Retrieves id, sku and unit_of_measure of all products."
+        return db.session.query(cls.id, cls.sku, cls.unit_of_measure).all()
 
     @classmethod
     def get_existing_skus(cls, skus: list[str]) -> set[str]:

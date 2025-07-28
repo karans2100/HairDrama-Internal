@@ -52,7 +52,26 @@ def list(user_id, user_role):
             return APIResponse.respond({"message": "No Inventory in Database"}, 204)
         return APIResponse.respond(inventorys_schema.dump(inventory), 200)
     except Exception as e:
-        HDCoError.server_error(rollback_db=False, error=e)
+        return HDCoError.server_error(rollback_db=False, error=e)
+
+@inventory_resources.route("/skus", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def get_by_sku(user_id, user_role):
+    """Gives inventory of a list of Skus."""
+    try:
+        sku_list = request.args.get("skus", "")
+        skus = [s.strip() for s in sku_list.split(",") if s.strip()]
+
+        if not skus:
+            return APIResponse.respond({"message": "No SKUs provided"}, 400)
+        
+        inventory = Inventory.get_by_skus(skus)
+        if not inventory:
+            return APIResponse.respond({"message": "No Inventory in Database"}, 204)
+        return APIResponse.respond(inventorys_schema.dump(inventory), 200)
+    except Exception as e:
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 @inventory_resources.route("/bulk", methods=["POST"], strict_slashes=False)
 @check_jwt

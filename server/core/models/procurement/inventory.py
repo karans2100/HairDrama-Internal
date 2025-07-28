@@ -47,5 +47,13 @@ class Inventory(db.Model):
         return cls.query.filter(cls.sku == sku).first()
     
     @classmethod
+    def get_by_skus(cls, skus: list[str]):
+        """Retrieves all inventory rows matching the given SKUs."""
+        if not skus:
+            return []
+        return cls.query.filter(cls.sku.in_(skus)).all()
+
+    
+    @classmethod
     def get_all(cls):
         return cls.query.all()
