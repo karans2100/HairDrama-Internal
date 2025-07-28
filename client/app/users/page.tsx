@@ -148,13 +148,19 @@ export default function UsersPage() {
     if (!editingUser) return;
     try {
       await UsersService.deleteUserDelete(editingUser.id);
-      toast.success("Category deleted");
+
+      toast.success(
+        activeTab === "vendors" ? "Vendor deleted successfully" : "User deleted successfully"
+      );
+
       setDialogOpen(false);
       setEditingUser(null);
       await loadData();
     } catch (error) {
       console.error("Delete failed", error);
-      toast.error("Failed to delete category");
+      toast.error(
+        activeTab === "vendors" ? "Failed to delete vendor" : "Failed to delete user"
+      );
     }
   };
 
@@ -457,7 +463,7 @@ export default function UsersPage() {
                       onConfirm={handleDeleteUser}
                       itemName={activeTab === "vendors" ? "Vendor" : "User"}
                       strict={true}
-                      confirmPhrase="delete user permanently"
+                      confirmPhrase={activeTab === "vendors" ? "delete vendor permanently" : "delete user permanently"}
                     />
                   )}
                   <div className="ml-auto">
