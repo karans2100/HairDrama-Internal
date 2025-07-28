@@ -1,7 +1,7 @@
 "use client";
-
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import useSearchStore from "@/stores/searchStore";
 import useStore from "@/stores/authStore";
 import { Badge } from "@/components/ui/badge";
@@ -43,19 +43,44 @@ import { toast } from "sonner";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function UsersPage() {
+  const searchParams = useSearchParams();
+
+  const tabParam = searchParams.get("tab");
+  const [activeTab, setActiveTab] = useState(tabParam || "users");
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [vendors, setVendors] = useState<any[]>([]);
+  const [loadingVendors, setLoadingVendors] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<string>("");
   const [roles, setRoles] = useState<any[]>([]);
+  const [name, setName] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [editingUser, setEditingUser] = useState<any | null>(null);
+  const [emailError, setEmailError] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+
   const router = useRouter();
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const validationToken = useStore((state) => state.validationToken);
   const searchTerm = useSearchStore((state) => state.searchTerm);
+
+
+  useEffect(() => {
+    if (tabParam && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
+
+  const handleTabChange = (newTab: string) => {
+    setActiveTab(newTab);
+    const newParams = new URLSearchParams(searchParams.toString());
+    newParams.set("tab", newTab);
+    router.replace(`/users?${newParams.toString()}`);
+  };
 
   const loadData = async () => {
     setLoading(true);
@@ -77,15 +102,43 @@ export default function UsersPage() {
     }
   };
 
+  const loadVendors = async () => {
+    setLoadingVendors(true);
+    try {
+      const res = await UsersService.getAllVendors();
+      setVendors(res);
+    } catch (error) {
+      if (error?.status === 204) {
+        setVendors([]);
+      } else {
+        toast.error("Failed to fetch vendors");
+      }
+    } finally {
+      setLoadingVendors(false);
+    }
+  };
   useEffect(() => {
     loadData();
+    loadVendors();
   }, []);
 
+  const filteredVendors = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return vendors;
+    return vendors.filter(
+      (vendor) =>
+        vendor.name?.toLowerCase().includes(term) ||
+        vendor.phone_number?.toLowerCase().includes(term) ||
+        vendor.email?.toLowerCase().includes(term)
+    );
+  }, [vendors, searchTerm]);
   const filteredUsers = useMemo(() => {
     const term = searchTerm.trim().toLowerCase();
     if (!term) return users;
     return users.filter(
       (user) =>
+        user.name?.toLowerCase().includes(term) ||
+        user.phoneNumber?.toLowerCase().includes(term) ||
         user.email?.toLowerCase().includes(term) ||
         String(user.role).includes(term)
     );
@@ -105,6 +158,36 @@ export default function UsersPage() {
     }
   };
 
+  const vendorColumns: ColumnDef<any>[] = [
+    {
+      accessorKey: "name",
+      header: "Name",
+      cell: ({ row }) => <span>{row.getValue("name")}</span>,
+    },
+    {
+      accessorKey: "phone_number",
+      header: "Phone",
+      cell: ({ row }) => <span>{row.getValue("phone_number")}</span>,
+    },
+    {
+      accessorKey: "email",
+      header: "Email",
+      cell: ({ row }) => <span>{row.getValue("email")}</span>,
+    },
+    {
+      accessorKey: "created_at",
+      header: "Created At",
+      cell: ({ row }) => {
+        const isoString = row.getValue("created_at") as string;
+        const dateOnly = new Date(isoString).toLocaleDateString("en-IN", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+        return <span>{dateOnly}</span>;
+      },
+    },
+  ];
   const columns: ColumnDef<any>[] = [
     {
       accessorKey: "email",
@@ -132,12 +215,25 @@ export default function UsersPage() {
       },
     },
     {
-      accessorKey: "created_on",
-      header: "Created On",
-      cell: ({ row }) => <span>{row.getValue("created_on")}</span>,
+      accessorKey: "created_at",
+      header: "Created At",
+      cell: ({ row }) => {
+        const isoString = row.getValue("created_at") as string;
+        const dateOnly = new Date(isoString).toLocaleDateString("en-IN", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+        return <span>{dateOnly}</span>;
+      },
     },
   ];
 
+  const vendorTable = useReactTable({
+    data: filteredVendors,
+    columns: vendorColumns,
+    getCoreRowModel: getCoreRowModel(),
+  });
   const table = useReactTable({
     data: filteredUsers,
     columns,
@@ -148,14 +244,18 @@ export default function UsersPage() {
   const handleOpenDialog = (user?: any) => {
     if (user) {
       setEditingUser(user);
-      setEmail(user.email);
-      setPassword(""); // Leave password blank on edit
-      setRole(String(user.role));
+      setEmail(user.email || "");
+      setPassword("");
+      setRole(String(user.role) || "");
+      setName(user.name || "");
+      setPhoneNumber(user.phone_number || "");
     } else {
       setEditingUser(null);
       setEmail("");
       setPassword("");
       setRole("");
+      setName("");
+      setPhoneNumber("");
     }
     setDialogOpen(true);
   };
@@ -164,32 +264,42 @@ export default function UsersPage() {
       if (editingUser) {
         await UsersService.patchUserEdit({
           id: editingUser.id,
-          email: email,
-          ...(password && { password }),
-          role: Number(role),
-        });
-        toast.success("User updated successfully");
-      } else {
-        await UsersService.postUserCreate({
           email,
-          password,
-          role: Number(role),
+          password: password || undefined,
+          role: activeTab === "vendors" ? 6 : Number(role),
+          is_vendor: activeTab === "vendors",
+          name: name || "", // ensure string
+          phone_number: phoneNumber || "", // ensure string
         });
-        toast.success("User created successfully");
+
+        toast.success(`${activeTab === "vendors" ? "Vendor" : "User"} updated successfully`);
+      } else if (activeTab === "vendors") {
+        await UsersService.postUserCreate({
+          name: name || "",
+          email: email,
+          phone_number: phoneNumber || "",
+          password: undefined,
+          is_vendor: true,
+          role: 6,
+        });
+
+        toast.success("Vendor created successfully");
       }
 
+      // Reset and refresh
       setDialogOpen(false);
       setEmail("");
       setPassword("");
       setRole("");
       setEditingUser(null);
-      await loadData();
+      setName("");
+      setPhoneNumber("");
+      await (activeTab === "vendors" ? loadVendors() : loadData());
     } catch (error) {
-      console.error("Failed to submit user", error);
-      toast.error("Failed to submit user");
+      console.error("Failed to submit", error);
+      toast.error(`Failed to save ${activeTab === "vendors" ? "vendor" : "user"}`);
     }
   };
-
   return (
     <div className="min-h-screen flex flex-col">
       <main className="container py-8 flex-1">
@@ -203,166 +313,326 @@ export default function UsersPage() {
                   setEditingUser(null);
                   setEmail("");
                   setPassword("");
+                  setRole("");
+                  setName("");
+                  setPhoneNumber("");
                   setDialogOpen(true);
                 }}
               >
-                Create User
+                {activeTab === "vendors" ? "Create Vendor" : "Create User"}
               </Button>
             </DialogTrigger>
             <DialogContent aria-describedby="">
               <DialogHeader>
                 <DialogTitle>
-                  {editingUser ? "Edit User" : "Create New User"}
+                  {editingUser
+                    ? `Edit ${activeTab === "vendors" ? "Vendor" : "User"}`
+                    : `Create New ${activeTab === "vendors" ? "Vendor" : "User"}`}
                 </DialogTitle>
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="email" className="text-right">
-                    Email
-                  </Label>
-                  <Input
-                    id="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="col-span-3"
-                  />
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="password" className="text-right">
-                    Password
-                  </Label>
-                  {editingUser ? (
+                  <Label htmlFor="email" className="text-right">Email</Label>
+                  <div className="col-span-3 space-y-1">
                     <Input
-                      id="password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="col-span-3"
-                      placeholder="Leave blank to keep current password"
+                      id="email"
+                      value={email}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setEmail(val);
+                        if (val === "") {
+                          setEmailError("");
+                        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+                          setEmailError("Invalid email address");
+                        } else {
+                          setEmailError("");
+                        }
+                      }}
+                      placeholder="vendor@example.com"
                     />
-                  ) : (
-                    <Input
-                      id="password"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="col-span-3"
-                    />
-                  )}
+                    {emailError && (
+                      <p className="text-sm text-red-500">{emailError}</p>
+                    )}
+                  </div>
                 </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="role" className="text-right">
-                    Role
-                  </Label>
-                  <Select value={role} onValueChange={setRole}>
-                    <SelectTrigger className="col-span-3">
-                      <SelectValue placeholder="Select a role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {roles.map((r) => (
-                        <SelectItem key={r.id} value={String(r.id)}>
-                          {r.role}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+                {activeTab === "vendors" && (
+                  <>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="name" className="text-right">
+                        Name
+                      </Label>
+                      <Input
+                        id="name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="col-span-3"
+                        placeholder="Vendor Name"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="phone" className="text-right">Phone</Label>
+                      <div className="col-span-3 space-y-1">
+                        <div className="relative w-full">
+                          {/* +91 prefix */}
+                          <span className="absolute inset-y-0 left-0 flex items-center pl-3 text-sm text-muted-foreground pointer-events-none">
+                            +91
+                          </span>
 
-                <div className="flex justify-between mt-4">
+                          {/* Phone input */}
+                          <Input
+                            id="phone"
+                            type="tel"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            maxLength={10}
+                            value={phoneNumber}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              if (/^\d{0,10}$/.test(val)) {
+                                setPhoneNumber(val);
+                                setPhoneError(val.length === 10 || val.length === 0 ? "" : "Phone number must be 10 digits");
+                              }
+                            }}
+                            className="pl-12" // padding-left to make space for "+91"
+                            placeholder=""
+                          />
+                        </div>
+
+                        {/* Error message */}
+                        {phoneError && (
+                          <p className="text-sm text-red-500 mt-1">{phoneError}</p>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+                {activeTab !== "vendors" && (
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="password" className="text-right">
+                      Password
+                    </Label>
+                    {editingUser ? (
+                      <Input
+                        id="password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="col-span-3"
+                        placeholder="Leave blank to keep current password"
+                      />
+                    ) : (
+                      <Input
+                        id="password"
+                        type="password"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        className="col-span-3"
+                      />
+                    )}
+                  </div>)}
+                {activeTab !== "vendors" && (
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="role" className="text-right">
+                      Role
+                    </Label>
+                    <Select value={role} onValueChange={setRole}>
+                      <SelectTrigger className="col-span-3">
+                        <SelectValue placeholder="Select a role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {roles.map((r) => (
+                          <SelectItem key={r.id} value={String(r.id)}>
+                            {r.role}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>)}
+
+                <div className="mt-4 flex items-center justify-between">
                   {editingUser && (
                     <DeleteConfirmationDialog
                       open={deleteDialogOpen}
                       onOpenChange={setDeleteDialogOpen}
                       onConfirm={handleDeleteUser}
-                      itemName="User"
+                      itemName={activeTab === "vendors" ? "Vendor" : "User"}
                       strict={true}
                       confirmPhrase="delete user permanently"
                     />
                   )}
-                  <Button className="ml-auto" onClick={handleSaveUser}>
-                    {editingUser ? "Save" : "Create"}
-                  </Button>
+                  <div className="ml-auto">
+                    <Button onClick={handleSaveUser}>
+                      {editingUser ? "Save" : activeTab === "vendors" ? "Create Vendor" : "Create User"}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </DialogContent>
           </Dialog>
         </div>
-        {loading ? (
-          <div className="space-y-2">
-            <Skeleton className="h-10 w-1/3" />
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      <Skeleton className="h-4 w-24" />
-                    </TableHead>
-                    <TableHead>
-                      <Skeleton className="h-4 w-16" />
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {[...Array(5)].map((_, i) => (
-                    <TableRow key={i}>
-                      <TableCell>
-                        <Skeleton className="h-4 w-48" />
-                      </TableCell>
-                      <TableCell>
-                        <Skeleton className="h-4 w-20" />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </div>
-        ) : (
-          <div className="rounded-md border animate-in fade-in duration-300">
-            <Table>
-              <TableHeader>
-                {table.getHeaderGroups().map((headerGroup) => (
-                  <TableRow key={headerGroup.id}>
-                    {headerGroup.headers.map((header) => (
-                      <TableHead key={header.id}>
-                        {flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {table.getRowModel().rows.length ? (
-                  table.getRowModel().rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      onClick={() => handleOpenDialog(row.original)}
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(
-                            cell.column.columnDef.cell,
-                            cell.getContext()
-                          )}
-                        </TableCell>
+        <Tabs
+          defaultValue="users"
+          value={activeTab}
+          onValueChange={handleTabChange}
+          className="w-full"
+        >
+          <TabsList className="w-full">
+            <TabsTrigger value="users" className="flex-1">
+              Users
+            </TabsTrigger>
+            <TabsTrigger value="vendors" className="flex-1">
+              Vendors
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="users">
+            {loading ? (
+              <div className="space-y-2">
+                <Skeleton className="h-10 w-1/3" />
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>
+                          <Skeleton className="h-4 w-24" />
+                        </TableHead>
+                        <TableHead>
+                          <Skeleton className="h-4 w-16" />
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {[...Array(5)].map((_, i) => (
+                        <TableRow key={i}>
+                          <TableCell>
+                            <Skeleton className="h-4 w-48" />
+                          </TableCell>
+                          <TableCell>
+                            <Skeleton className="h-4 w-20" />
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </TableRow>
-                  ))
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={columns.length} className="text-center">
-                      No users found.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        )}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-md border animate-in fade-in duration-300 w-full overflow-x-auto">
+                <Table className="w-full">
+                  <TableHeader>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <TableHead key={header.id}>
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableHeader>
+                  <TableBody>
+                    {table.getRowModel().rows.length ? (
+                      table.getRowModel().rows.map((row) => (
+                        <TableRow
+                          key={row.id}
+                          onClick={() => handleOpenDialog(row.original)}
+                        >
+                          {row.getVisibleCells().map((cell) => (
+                            <TableCell key={cell.id}>
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext()
+                              )}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={columns.length} className="text-center">
+                          No users found.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </TabsContent>
+          <TabsContent value="vendors">
+            {loadingVendors ? (
+              <div className="space-y-2">
+                <Skeleton className="h-10 w-1/3" />
+                <div className="rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead><Skeleton className="h-4 w-24" /></TableHead>
+                        <TableHead><Skeleton className="h-4 w-24" /></TableHead>
+                        <TableHead><Skeleton className="h-4 w-24" /></TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {[...Array(5)].map((_, i) => (
+                        <TableRow key={i}>
+                          <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                          <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-md border animate-in fade-in duration-300 w-full overflow-x-auto">
+                <Table className="w-full">
+                  <TableHeader>
+                    {vendorTable.getHeaderGroups().map((headerGroup) => (
+                      <TableRow key={headerGroup.id}>
+                        {headerGroup.headers.map((header) => (
+                          <TableHead key={header.id}>
+                            {flexRender(
+                              header.column.columnDef.header,
+                              header.getContext()
+                            )}
+                          </TableHead>
+                        ))}
+                      </TableRow>
+                    ))}
+                  </TableHeader>
+                  <TableBody>
+                    {vendorTable.getRowModel().rows.length ? (
+                      vendorTable.getRowModel().rows.map((row) => (
+                        <TableRow
+                          key={row.id}
+                          onClick={() => handleOpenDialog(row.original)}
+                          className="cursor-pointer hover:bg-muted"
+                        >
+                          {row.getVisibleCells().map((cell) => (
+                            <TableCell key={cell.id}>
+                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                            </TableCell>
+                          ))}
+                        </TableRow>
+                      ))
+                    ) : (
+                      <TableRow>
+                        <TableCell colSpan={vendorColumns.length} className="text-center">
+                          No vendors found.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
       </main>
-    </div>
+    </div >
   );
 }

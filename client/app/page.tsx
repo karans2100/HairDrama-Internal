@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { ChevronDown, Package, ShoppingCart, Database, Users, MapPin, FileText, Building, Zap, ArrowRight } from "lucide-react";
+import { ChevronDown, Package, ShoppingCart, Database, Users, MapPin, FileText, Building, Zap, ArrowRight, Handshake } from "lucide-react";
 import useStore from "@/stores/authStore";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 export default function HomePage() {
   const routeMap = {
     Users: "/users",
+    Vendors: "/users?tab=vendors",
     "MR Department": "/procurement/departments",
     "MR Type": "/procurement/types",
     "MR Reason": "/procurement/reasons",
@@ -41,6 +42,7 @@ export default function HomePage() {
   const getUpdateDataIcon = (title) => {
     switch (title) {
       case "Users": return Users;
+      case "Vendors": return Handshake;
       case "MR Department": return Building;
       case "MR Type": return FileText;
       case "MR Reason": return Zap;
@@ -158,11 +160,13 @@ export default function HomePage() {
                   </div>
 
                   {/* Dropdown Content */}
-                  <div className={cn(
-                    "transition-all duration-500 ease-in-out overflow-hidden",
-                    showUpdateData ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
-                  )}>
-                    <div className="px-6 pb-4 bg-muted/30 border-t">
+                  <div
+                    className={cn(
+                      "transition-all duration-500 ease-in-out overflow-hidden",
+                      showUpdateData ? "max-h-80 opacity-100" : "max-h-0 opacity-0"
+                    )}
+                  >
+                    <div className="px-6 pb-4 bg-muted/30 border-t max-h-72 overflow-y-auto">
                       <div className="grid gap-2 pt-4">
                         {Object.entries(routeMap).map(([title, path], index) => {
                           const Icon = getUpdateDataIcon(title);
