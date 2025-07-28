@@ -110,7 +110,8 @@ MAIL_USERNAME=mail_id_to_send_email
 8. Start the Frontend and Backend:
 
    ```bash
-   npm run dev
+   npm run buid
+   npm run start
    ```
 
    ```bash
