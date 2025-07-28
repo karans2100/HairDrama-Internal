@@ -579,14 +579,11 @@ def po_upload(user_id, user_role, mrid):
     return APIResponse.respond(mr_schema.dump(mrdata), 200)
 
 
-@mr_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
+@mr_resources.route("/delete/<int:mrid>", methods=["DELETE"], strict_slashes=False)
 @check_jwt
 @role_required([1])
-def delete(user_id, user_role):
+def delete(user_id, user_role, mrid):
     """Delete an existing MR."""
-    data = request.get_json()
-    mrid = data["id"]
-
     mr = MR.get_by_id(mrid)
 
     if not mr:
@@ -595,6 +592,23 @@ def delete(user_id, user_role):
         )
 
     try:
+        # Delete Extra Charges Bifurcation
+        extra_charges_bifurcation = ExtraChargesBifurcation.get_by_mrid(mrid)
+        if extra_charges_bifurcation:
+            for item in extra_charges_bifurcation:
+                db.session.delete(item)
+        
+        # Delete Amount Bifurcation
+        amount_bifurcation = AmountBifurcation.get_by_mrid(mrid)
+        for item in amount_bifurcation:
+            db.session.delete(item)
+
+        # Delete SKU Bifurcation
+        sku_bifurcation = SkuBifurcation.get_by_mrid(mrid)
+        for item in sku_bifurcation:
+            db.session.delete(item)
+        db.session.commit()
+
         db.session.delete(mr)
         db.session.commit()
         return APIResponse.respond(
@@ -602,6 +616,20 @@ def delete(user_id, user_role):
         )
     except Exception as e:
         return HDCoError.server_error(rollback_db=True, error=e)
+
+
+@mr_resources.route("/po-download/<int:mrid>", methods=["GET"], strict_slashes=False)
+@check_jwt
+@role_required([1, 2])
+def po_download(user_id, user_role, mrid):
+    """Download Released PO."""
+    try:
+        po_drive_id = MR.query.filter(MR.id == mrid).first().po_drive_id
+        po_download_link = f"https://hairdramacompanycom-my.sharepoint.com/:b:/g/personal/intern1_hairdramacompany_com/{po_drive_id}?download=1"
+        print(po_download_link)
+        return APIResponse.respond({"po_download_link": po_download_link}, 200)
+    except Exception as e:
+        return HDCoError.server_error(rollback_db=False, error=e)
 
 
 ###purchase-order###
