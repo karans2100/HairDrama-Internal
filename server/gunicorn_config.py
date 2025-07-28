@@ -1,7 +1,5 @@
-import multiprocessing
-
 # Number of CPU cores
-workers = 2  # Using a small number of workers for minimal CPU usage
+workers = 3  # Using a small number of workers for minimal CPU usage
 
 # Worker class for asynchronous, non-blocking behavior
 worker_class = (
