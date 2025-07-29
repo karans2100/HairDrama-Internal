@@ -660,7 +660,7 @@ export default function EditMRForm({
           {fieldsSku.map((field, index) => (
             <div
               key={field.id}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 border border-gray-400 rounded-lg items-end"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 p-4 border border-gray-400 rounded-lg items-end"
             >
               {/* SKU */}
               <div className="w-full">
@@ -899,7 +899,7 @@ export default function EditMRForm({
                     onClick={() => {
                       handleRemoveSku(index);
                     }}
-                    disabled={isRemoving}
+                    disabled={isRemoving || !isEditable}
                     className="flex items-center justify-center p-2"
                   >
                     {isRemoving ? (
@@ -910,6 +910,54 @@ export default function EditMRForm({
                   </Button>
                 )}
               </div>
+
+              {/* Display SKU Image */}
+              {form.watch(`sku_bifurcation.${index}.sku`) &&
+                (() => {
+                  const currentSku = form.watch(`sku_bifurcation.${index}.sku`);
+
+                    return (
+                      <>
+                        <div
+                          className="flex flex-col gap-1 rounded-md px-3 py-2 font-medium 
+                           bg-yellow-200 text-yellow-900 
+                           dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>
+                              {}
+                            </span>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              type="button"
+                              onClick={() => setOpenDialogIndex(index)}
+                            >
+                              <Eye className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        <InventoryInfo
+                          isOpen={openDialogIndex === index}
+                          data={inventoryLookup[currentSku]}
+                          onClose={() => setOpenDialogIndex(null)}
+                        />
+                      </>
+                    );
+                  }
+                  return (
+                    <div
+                      className="rounded-md px-3 py-2 font-medium 
+                                  bg-yellow-200 text-yellow-900 
+                                  dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                    >
+                      No Inventory Data
+                    </div>
+                  );
+                })()}
+            </div>
+          ))}
 
               {/* Display Inventory Data */}
               {form.watch(`sku_bifurcation.${index}.sku`) &&
