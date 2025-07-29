@@ -911,55 +911,7 @@ export default function EditMRForm({
                 )}
               </div>
 
-              {/* Display SKU Image */}
-              {form.watch(`sku_bifurcation.${index}.sku`) &&
-                (() => {
-                  const currentSku = form.watch(`sku_bifurcation.${index}.sku`);
-
-                    return (
-                      <>
-                        <div
-                          className="flex flex-col gap-1 rounded-md px-3 py-2 font-medium 
-                           bg-yellow-200 text-yellow-900 
-                           dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>
-                              {}
-                            </span>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              type="button"
-                              onClick={() => setOpenDialogIndex(index)}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        </div>
-
-                        <InventoryInfo
-                          isOpen={openDialogIndex === index}
-                          data={inventoryLookup[currentSku]}
-                          onClose={() => setOpenDialogIndex(null)}
-                        />
-                      </>
-                    );
-                  }
-                  return (
-                    <div
-                      className="rounded-md px-3 py-2 font-medium 
-                                  bg-yellow-200 text-yellow-900 
-                                  dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
-                    >
-                      No Inventory Data
-                    </div>
-                  );
-                })()}
-            </div>
-          ))}
-
-              {/* Display Inventory Data */}
+              {/* Display Sku Image and  Inventory Data */}
               {form.watch(`sku_bifurcation.${index}.sku`) &&
                 (() => {
                   const currentSku = form.watch(`sku_bifurcation.${index}.sku`);

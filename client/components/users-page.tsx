@@ -1,6 +1,5 @@
-
 "use client";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import useSearchStore from "@/stores/searchStore";
@@ -69,7 +68,6 @@ export default function UsersPage() {
   const validationToken = useStore((state) => state.validationToken);
   const searchTerm = useSearchStore((state) => state.searchTerm);
 
-
   useEffect(() => {
     if (tabParam && tabParam !== activeTab) {
       setActiveTab(tabParam);
@@ -108,8 +106,8 @@ export default function UsersPage() {
     try {
       const res = await UsersService.getAllVendors();
       setVendors(res);
-    } catch (error) {
-      if (error?.status === 204) {
+    } catch (error: any) {
+      if (error.status === 204) {
         setVendors([]);
       } else {
         toast.error("Failed to fetch vendors");
@@ -151,7 +149,9 @@ export default function UsersPage() {
       await UsersService.deleteUserDelete(editingUser.id);
 
       toast.success(
-        activeTab === "vendors" ? "Vendor deleted successfully" : "User deleted successfully"
+        activeTab === "vendors"
+          ? "Vendor deleted successfully"
+          : "User deleted successfully"
       );
 
       setDialogOpen(false);
@@ -160,7 +160,9 @@ export default function UsersPage() {
     } catch (error) {
       console.error("Delete failed", error);
       toast.error(
-        activeTab === "vendors" ? "Failed to delete vendor" : "Failed to delete user"
+        activeTab === "vendors"
+          ? "Failed to delete vendor"
+          : "Failed to delete user"
       );
     }
   };
@@ -279,7 +281,9 @@ export default function UsersPage() {
           phone_number: phoneNumber || "", // ensure string
         });
 
-        toast.success(`${activeTab === "vendors" ? "Vendor" : "User"} updated successfully`);
+        toast.success(
+          `${activeTab === "vendors" ? "Vendor" : "User"} updated successfully`
+        );
       } else if (activeTab === "vendors") {
         await UsersService.postUserCreate({
           name: name || "",
@@ -291,6 +295,17 @@ export default function UsersPage() {
         });
 
         toast.success("Vendor created successfully");
+      } else {
+        await UsersService.postUserCreate({
+          name: name || "",
+          email: email || "",
+          phone_number: phoneNumber || "",
+          password: password,
+          is_vendor: false,
+          role: Number(role),
+        });
+
+        toast.success("User created successfully");
       }
 
       // Reset and refresh
@@ -339,7 +354,9 @@ export default function UsersPage() {
               </DialogHeader>
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-4 items-center gap-4">
-                  <Label htmlFor="email" className="text-right">Email</Label>
+                  <Label htmlFor="email" className="text-right">
+                    Email
+                  </Label>
                   <div className="col-span-3 space-y-1">
                     <Input
                       id="email"
@@ -377,7 +394,9 @@ export default function UsersPage() {
                       />
                     </div>
                     <div className="grid grid-cols-4 items-center gap-4">
-                      <Label htmlFor="phone" className="text-right">Phone</Label>
+                      <Label htmlFor="phone" className="text-right">
+                        Phone
+                      </Label>
                       <div className="col-span-3 space-y-1">
                         <div className="relative w-full">
                           {/* +91 prefix */}
@@ -397,7 +416,11 @@ export default function UsersPage() {
                               const val = e.target.value;
                               if (/^\d{0,10}$/.test(val)) {
                                 setPhoneNumber(val);
-                                setPhoneError(val.length === 10 || val.length === 0 ? "" : "Phone number must be 10 digits");
+                                setPhoneError(
+                                  val.length === 10 || val.length === 0
+                                    ? ""
+                                    : "Phone number must be 10 digits"
+                                );
                               }
                             }}
                             className="pl-12" // padding-left to make space for "+91"
@@ -436,7 +459,8 @@ export default function UsersPage() {
                         className="col-span-3"
                       />
                     )}
-                  </div>)}
+                  </div>
+                )}
                 {activeTab !== "vendors" && (
                   <div className="grid grid-cols-4 items-center gap-4">
                     <Label htmlFor="role" className="text-right">
@@ -454,7 +478,8 @@ export default function UsersPage() {
                         ))}
                       </SelectContent>
                     </Select>
-                  </div>)}
+                  </div>
+                )}
 
                 <div className="mt-4 flex items-center justify-between">
                   {editingUser && (
@@ -464,12 +489,20 @@ export default function UsersPage() {
                       onConfirm={handleDeleteUser}
                       itemName={activeTab === "vendors" ? "Vendor" : "User"}
                       strict={true}
-                      confirmPhrase={activeTab === "vendors" ? "delete vendor permanently" : "delete user permanently"}
+                      confirmPhrase={
+                        activeTab === "vendors"
+                          ? "delete vendor permanently"
+                          : "delete user permanently"
+                      }
                     />
                   )}
                   <div className="ml-auto">
                     <Button onClick={handleSaveUser}>
-                      {editingUser ? "Save" : activeTab === "vendors" ? "Create Vendor" : "Create User"}
+                      {editingUser
+                        ? "Save"
+                        : activeTab === "vendors"
+                        ? "Create Vendor"
+                        : "Create User"}
                     </Button>
                   </div>
                 </div>
@@ -577,17 +610,29 @@ export default function UsersPage() {
                   <Table>
                     <TableHeader>
                       <TableRow>
-                        <TableHead><Skeleton className="h-4 w-24" /></TableHead>
-                        <TableHead><Skeleton className="h-4 w-24" /></TableHead>
-                        <TableHead><Skeleton className="h-4 w-24" /></TableHead>
+                        <TableHead>
+                          <Skeleton className="h-4 w-24" />
+                        </TableHead>
+                        <TableHead>
+                          <Skeleton className="h-4 w-24" />
+                        </TableHead>
+                        <TableHead>
+                          <Skeleton className="h-4 w-24" />
+                        </TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {[...Array(5)].map((_, i) => (
                         <TableRow key={i}>
-                          <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                          <TableCell><Skeleton className="h-4 w-32" /></TableCell>
-                          <TableCell><Skeleton className="h-4 w-32" /></TableCell>
+                          <TableCell>
+                            <Skeleton className="h-4 w-32" />
+                          </TableCell>
+                          <TableCell>
+                            <Skeleton className="h-4 w-32" />
+                          </TableCell>
+                          <TableCell>
+                            <Skeleton className="h-4 w-32" />
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -621,14 +666,20 @@ export default function UsersPage() {
                         >
                           {row.getVisibleCells().map((cell) => (
                             <TableCell key={cell.id}>
-                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                              {flexRender(
+                                cell.column.columnDef.cell,
+                                cell.getContext()
+                              )}
                             </TableCell>
                           ))}
                         </TableRow>
                       ))
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={vendorColumns.length} className="text-center">
+                        <TableCell
+                          colSpan={vendorColumns.length}
+                          className="text-center"
+                        >
                           No vendors found.
                         </TableCell>
                       </TableRow>
@@ -640,6 +691,6 @@ export default function UsersPage() {
           </TabsContent>
         </Tabs>
       </main>
-    </div >
+    </div>
   );
 }

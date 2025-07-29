@@ -63,6 +63,7 @@ def create(user_id, user_role):
     password = data.get("password", "")
     is_vendor = data.get("is_vendor", False)
     role = data.get("role")
+    print(data)
 
     # Check for existing user if email is provided
     if user_email and User.get_by_email(user_email):
@@ -86,7 +87,7 @@ def create(user_id, user_role):
         return APIResponse.respond(user_schema.dump(user), 200)
 
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 @user_resources.route("/delete", methods=["DELETE"], strict_slashes=False)
