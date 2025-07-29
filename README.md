@@ -140,6 +140,6 @@ The system uses an upload directory for storing files. Make sure the directory s
 
 - Verify the PostgreSQL server is running
 
-### License
+## License
 
 All rights reserved. This code is proprietary to Hair Drama Company.
