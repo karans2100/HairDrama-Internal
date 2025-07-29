@@ -46,9 +46,25 @@ const OptimizedCombobox: React.FC<OptimizedComboboxProps> = ({
       return [];
     }
 
-    const filtered = options.filter((option: ComboboxOption) =>
-      option.label.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
-    );
+    const filtered = options
+      .filter((option) =>
+        option.label
+          .trim()
+          .toLowerCase()
+          .startsWith(debouncedSearchTerm.trim().toLowerCase())
+      )
+      .sort((a, b) => {
+        // Move exact match to top
+        const search = debouncedSearchTerm.trim().toLowerCase();
+        const aLabel = a.label.trim().toLowerCase();
+        const bLabel = b.label.trim().toLowerCase();
+
+        if (aLabel === search) return -1;
+        if (bLabel === search) return 1;
+
+        // Otherwise, sort by length (shorter matches first)
+        return aLabel.length - bLabel.length;
+      });
 
     // Limit results to prevent performance issues
     return filtered.slice(0, maxResults);
