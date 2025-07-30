@@ -101,7 +101,7 @@ export class MRService {
   // Create PO of an existing MR
   public static patchPOCreate(
     id: number,
-    po_number: string,
+    po_number: string
   ): CancelablePromise<Array<MR>> {
     return __request(OpenAPI, {
       method: "PATCH",
@@ -131,7 +131,7 @@ export class MRService {
   // Approve PO of an existing MR
   public static patchPOApprove(
     id: number,
-    remarks: string,
+    remarks: string
   ): CancelablePromise<Array<MR>> {
     return __request(OpenAPI, {
       method: "PATCH",
@@ -156,7 +156,7 @@ export class MRService {
     });
   }
   public static postPurchaseOrderDownload(
-    file_id: string,
+    file_id: string
   ): CancelablePromise<Blob> {
     return __request(OpenAPI, {
       method: "GET",
@@ -178,6 +178,29 @@ export class MRService {
       errors: {
         500: "Internal Server Error",
         400: "Unsupported File Format",
+        204: "MR ID not Found",
+      },
+    });
+  }
+
+  // PO Download of an existing MR
+  public static getPODownload(id: number): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: `/procurement/mr/po-download/${id}`,
+      errors: {
+        500: "Internal Server Error",
+      },
+    });
+  }
+
+  // Delete an existing MR
+  public static deleteMR(id: number): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "DELETE",
+      url: `/procurement/mr/delete/${id}`,
+      errors: {
+        500: "Internal Server Error",
         204: "MR ID not Found",
       },
     });

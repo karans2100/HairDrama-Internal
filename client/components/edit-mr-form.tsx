@@ -35,6 +35,7 @@ import { User } from "@/middleware/models/User";
 import { differenceInDays } from "date-fns";
 import { FaSpinner } from "react-icons/fa";
 import { Product } from "@/middleware";
+import { DeleteConfirmationDialog } from "./ui/confirm-delete";
 
 const mrFormSchema = z
   .object({
@@ -175,6 +176,7 @@ export default function EditMRForm({
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [isRemoving, setIsRemoving] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
 
   // Helpers for default form state
   const defaultSkuItem = {
@@ -310,6 +312,18 @@ export default function EditMRForm({
     [allInventory]
   );
 
+  // Handle MR Delete and show toasts
+  async function onDelete() {
+    try {
+      await MRService.deleteMR(mrData.id);
+      router.push("/procurement/mrs");
+      toast.success("MR Deleted Successfully!");
+    } catch (error) {
+      toast.error("Failed to delete MR");
+      console.error("MR Delete error: ", error);
+    }
+  }
+
   // MR Review Function
   async function onMRReview() {
     MRService.patchReviewMR(mrData.id)
@@ -370,6 +384,22 @@ export default function EditMRForm({
         router.push("/procurement/mrs");
       })
       .catch((err) => console.error("Po Upload Error: ", err));
+  }
+
+  // PO Download Function
+  async function onPODownload() {
+    setIsSubmitting(true);
+    MRService.getPODownload(mrData.id)
+      .then((response) => {
+        if (response.po_download_link) {
+          window.open(response.po_download_link, "_blank");
+        }
+        router.push("/procurement/mrs");
+      })
+      .catch((err) => console.error("PO Download Error: ", err))
+      .finally(() => {
+        setIsSubmitting(false);
+      });
   }
 
   // Handle form errors and show toasts
@@ -481,6 +511,26 @@ export default function EditMRForm({
         onSubmit={form.handleSubmit(onSubmit, onError)}
         className="space-y-8 m-4"
       >
+        {/* Basic Action Buttons */}
+        {userRole == 1 ? (
+          <div className="flex justify-end gap-4 m-6 mb-8">
+            {/* Delete Button and Confirm Dialog */}
+            <DeleteConfirmationDialog
+              open={deleteDialogOpen}
+              onOpenChange={setDeleteDialogOpen}
+              onConfirm={onDelete}
+              itemName={`RFQ-${mrData.id}`}
+              strict={true}
+              confirmPhrase={`delete MR ${mrData.id} permanently`}
+              className="w-40 text-base gap-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900"
+              variant="outline"
+              size={undefined}
+            />
+          </div>
+        ) : (
+          <></>
+        )}
+
         {/* MR Owner Information */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 w-full mt-6">
           {/* MR Owner */}
@@ -610,7 +660,7 @@ export default function EditMRForm({
           {fieldsSku.map((field, index) => (
             <div
               key={field.id}
-              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 border border-gray-400 rounded-lg items-end"
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-4 p-4 border border-gray-400 rounded-lg items-end"
             >
               {/* SKU */}
               <div className="w-full">
@@ -849,7 +899,7 @@ export default function EditMRForm({
                     onClick={() => {
                       handleRemoveSku(index);
                     }}
-                    disabled={isRemoving}
+                    disabled={isRemoving || !isEditable}
                     className="flex items-center justify-center p-2"
                   >
                     {isRemoving ? (
@@ -861,7 +911,7 @@ export default function EditMRForm({
                 )}
               </div>
 
-              {/* Display Inventory Data */}
+              {/* Display Sku Image and  Inventory Data */}
               {form.watch(`sku_bifurcation.${index}.sku`) &&
                 (() => {
                   const currentSku = form.watch(`sku_bifurcation.${index}.sku`);
@@ -1434,6 +1484,28 @@ export default function EditMRForm({
                 setOpen={setUploadDialogOpen}
               />
             </div>
+          )}
+
+          {/* PO Download */}
+          {mrData.po_drive_id ? (
+            <div className="w-full flex justify-center items-center">
+              <Button
+                type="button"
+                onClick={() => onPODownload()}
+                className="w-60 h-70 text-lg"
+              >
+                {isSubmitting ? (
+                  <>
+                    <FaSpinner className="animate-spin mr-2" /> {/* spinner icon */}
+                    Downloading PO ...
+                  </>
+                ) : (
+                  "Download PO"
+                )}
+              </Button>
+            </div>
+          ) : (
+            <></>
           )}
         </div>
       </form>
