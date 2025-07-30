@@ -86,7 +86,7 @@ def create(user_id, user_role):
         return APIResponse.respond(user_schema.dump(user), 200)
 
     except Exception as e:
-        HDCoError.server_error(rollback_db=True, error=e)
+        return HDCoError.server_error(rollback_db=True, error=e)
 
 
 @user_resources.route("/delete", methods=["DELETE"], strict_slashes=False)

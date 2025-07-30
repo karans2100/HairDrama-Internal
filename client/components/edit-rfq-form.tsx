@@ -3,7 +3,6 @@
 import { useFieldArray, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
-import { Sku } from "@/middleware/models/procurement/Sku";
 import { User } from "@/middleware/models/User";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -365,7 +364,7 @@ export default function EditRFQForm({
         className="space-y-8 m-4"
       >
         {/* Basic Action Buttons */}
-        {isEditable && (userRole == 1 || userRole == updatedRfqData.owner_id) ? (
+        {isEditable && userRole == 1 ? (
           <div className="flex justify-end gap-4 m-6 mb-8">
             <Button
               type="button"
@@ -417,7 +416,7 @@ export default function EditRFQForm({
               onConfirm={onDelete}
               itemName={`RFQ-${updatedRfqData.id}`}
               strict={true}
-              confirmPhrase={`delete RFQ permanently`}
+              confirmPhrase={`delete RFQ ${updatedRfqData.id} permanently`}
               className="w-40 text-base gap-2 border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900"
               variant="outline"
               size={undefined}

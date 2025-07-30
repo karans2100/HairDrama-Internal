@@ -56,7 +56,7 @@ export class UsersService {
   public static postUserCreate(body: {
     name: string;
     phone_number: string;
-    is_vendor: true;
+    is_vendor: boolean;
     email: string;
     password: string | undefined;
     role: number;
@@ -121,7 +121,7 @@ export class UsersService {
    */
   public static postUserLogin(
     email: string,
-    password: string,
+    password: string
   ): CancelablePromise<any> {
     return __request(OpenAPI, {
       method: "POST",
