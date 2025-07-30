@@ -63,7 +63,6 @@ def create(user_id, user_role):
     password = data.get("password", "")
     is_vendor = data.get("is_vendor", False)
     role = data.get("role")
-    print(data)
 
     # Check for existing user if email is provided
     if user_email and User.get_by_email(user_email):
