@@ -251,9 +251,9 @@ def create(user_id, user_role):
                 )
                 db.session.add(extra_charges_bifurcation)
 
-        db.session.commit()
 
         # Sending email
+        print(f"{mrid} - Email Pending!!!")
         mrsendMail(
             mrid=mrid,
             mrowner=mrowner,
@@ -284,6 +284,9 @@ def create(user_id, user_role):
             location=location_fk,
             paymentTerms=payment_terms,
         )
+
+        # Committing to DB
+        db.session.commit()
 
         return APIResponse.respond(mrdb, 200)
     except Exception as e:
@@ -493,10 +496,10 @@ def po_approve(user_id, user_role, mrid):
             )
         )
         db.session.execute(po_approve_query)
-        db.session.commit()
         
         po_approval_mail(mrid, mr_db.po_number, User.get_by_id(mr_db.owner).email, User.get_by_id(mr_db.vendor_code).name)
 
+        db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
     except Exception as e:
         return HDCoError.server_error(rollback_db=True, error=e)
