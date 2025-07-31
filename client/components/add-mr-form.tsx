@@ -754,6 +754,7 @@ export default function AddMRForm({
                 )}
               </div>
 
+              {/* Display Sku Image and Inventory Data */}
               {form.watch(`sku_bifurcation.${index}.sku`) &&
                 (() => {
                   const currentSku = form.watch(`sku_bifurcation.${index}.sku`);

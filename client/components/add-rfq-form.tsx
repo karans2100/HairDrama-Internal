@@ -10,6 +10,13 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 import { FaSpinner } from "react-icons/fa";
 import { Inventory } from "@/middleware/models/procurement/Inventory";
 import { User } from "@/middleware/models/User";
@@ -446,66 +453,110 @@ export default function AddRFQForm({
                 )}
               </div>
 
-              {/* Display Inventory Data */}
+              {/* Display Sku Image and Inventory Data */}
               {form.watch(`sku_bifurcation.${index}.sku`) &&
                 (() => {
                   const currentSku = form.watch(`sku_bifurcation.${index}.sku`);
+                  const inventoryData = inventoryLookup[currentSku];
+                  const imageData = skuLookup[currentSku]?.image_url ?? "";
+                  const imageUrls = imageData.split(",").filter(Boolean);
 
-                  if (inventoryLookup[currentSku]) {
-                    const updatedAt = new Date(
-                      inventoryLookup[currentSku].updated_at
-                    );
-                    const daysAgo = differenceInDays(new Date(), updatedAt);
-
-                    return (
-                      <>
-                        <div
-                          className="flex flex-col gap-1 rounded-md px-3 py-2 font-medium 
-             bg-yellow-200 text-yellow-900 
-             dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>
-                              Inventory:{" "}
-                              {inventoryLookup[currentSku].total_quantity} (₹
-                              {Number(
-                                inventoryLookup[currentSku].total_value.toFixed(0)
-                              ).toLocaleString("en-IN")}
-                              )
-                            </span>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              type="button"
-                              onClick={() => setOpenDialogIndex(index)}
-                            >
-                              <Eye className="w-4 h-4" />
-                            </Button>
-                          </div>
-                          <span className="text-[15px] text-yellow-800 dark:text-yellow-400">
-                            Updated:{" "}
-                            {daysAgo === 0
-                              ? "Today"
-                              : `${daysAgo} day${daysAgo > 1 ? "s" : ""} ago`}
-                          </span>
-                        </div>
-
-                        <InventoryInfo
-                          isOpen={openDialogIndex === index}
-                          data={inventoryLookup[currentSku]}
-                          onClose={() => setOpenDialogIndex(null)}
-                        />
-                      </>
-                    );
-                  }
                   return (
-                    <div
-                      className="rounded-md px-3 py-2 font-medium 
-                    bg-yellow-200 text-yellow-900 
-                    dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
-                    >
-                      No Inventory Data
-                    </div>
+                    <>
+                      {/* Inventory Section */}
+                      {inventoryData ? (
+                        <>
+                          <div
+                            className="flex flex-col gap-1 rounded-md px-3 py-2 font-medium 
+                bg-yellow-200 text-yellow-900 
+                dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>
+                                Inventory: {inventoryData.total_quantity} (₹
+                                {Number(
+                                  inventoryData.total_value.toFixed(0)
+                                ).toLocaleString("en-IN")}
+                                )
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                type="button"
+                                onClick={() => setOpenDialogIndex(index)}
+                              >
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                            </div>
+                            <span className="text-[15px] text-yellow-800 dark:text-yellow-400">
+                              Updated:{" "}
+                              {(() => {
+                                const updatedAt = new Date(
+                                  inventoryData.updated_at
+                                );
+                                const daysAgo = differenceInDays(
+                                  new Date(),
+                                  updatedAt
+                                );
+                                return daysAgo === 0
+                                  ? "Today"
+                                  : `${daysAgo} day${daysAgo > 1 ? "s" : ""} ago`;
+                              })()}
+                            </span>
+                          </div>
+
+                          <InventoryInfo
+                            isOpen={openDialogIndex === index}
+                            data={inventoryData}
+                            onClose={() => setOpenDialogIndex(null)}
+                          />
+                        </>
+                      ) : (
+                        <div
+                          className="rounded-md px-3 py-2 font-medium 
+              bg-yellow-200 text-yellow-900 
+              dark:bg-yellow-300/10 dark:text-yellow-300 shadow-sm"
+                        >
+                          No Inventory Data
+                        </div>
+                      )}
+
+                      {/* Image Section */}
+                      <div className="w-full lg:w-[350px] space-y-2">
+                        {imageUrls.length > 0 ? (
+                          <div className="relative w-full rounded-md overflow-hidden">
+                            <Carousel className="w-full">
+                              <CarouselContent>
+                                {imageUrls.map((url: string, i: number) => (
+                                  <CarouselItem
+                                    key={`${url}-${i}`}
+                                    className="flex justify-center overflow-hidden rounded-md"
+                                  >
+                                    <img
+                                      src={url}
+                                      alt={`Product image ${i + 1}`}
+                                      className="w-full h-full max-h-36 object-contain"
+                                    />
+                                  </CarouselItem>
+                                ))}
+                              </CarouselContent>
+                              {imageUrls.length > 1 && (
+                                <>
+                                  <CarouselPrevious className="absolute top-1/2 left-0 transform -translate-y-1/2 z-10" />
+                                  <CarouselNext className="absolute top-1/2 right-0 transform -translate-y-1/2 z-10" />
+                                </>
+                              )}
+                            </Carousel>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center h-36 bg-muted rounded-md">
+                            <p className="text-muted-foreground">
+                              No images available
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </>
                   );
                 })()}
             </div>
