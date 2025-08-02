@@ -569,19 +569,18 @@ def po_upload(user_id, user_role, mrid):
         # Trigger PO Release Mail
         po_release_mail(mrid, mr.po_number, User.get_by_id(mr.owner).email, User.get_by_id(mr.vendor_code).name, public_url)
 
+        # Sending SMS to the Vendor
+        mrdata = MR.get_by_id(mrid)
+        vendor_data = User.get_by_id(mrdata.vendor_code)
+        vendor_name = vendor_data.name
+        vendor_phone_number = int(vendor_data.phone_number)
+        po_release_sms(vendor_name, vendor_phone_number, public_url, mrid)
+
         db.session.commit()
+
+        return APIResponse.respond(mr_schema.dump(mrdata), 200)
     except Exception as e:
         return HDCoError.server_error(rollback_db=True, error=e)
-
-    # Sending SMS to the Vendor
-    mrdata = MR.get_by_id(mrid)
-    # vendor_data = User.get_by_id(mrdata.vendor_code)
-    # print(vendor_data.phone_number)
-    # vendor_name = vendor_data.name
-    # vendor_phone_number = int(vendor_data.phone_number)
-    # po_release_sms(vendor_name, vendor_phone_number)
-
-    return APIResponse.respond(mr_schema.dump(mrdata), 200)
 
 
 @mr_resources.route("/delete/<int:mrid>", methods=["DELETE"], strict_slashes=False)
