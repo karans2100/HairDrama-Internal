@@ -175,7 +175,7 @@ export default function RFQsPage() {
 
         <TabsContent value={showAll ? "all" : "new"} className="mt-0">
           {/* RFQ Table */}
-          <RFQTable data={filteredRFQs} />
+          <RFQTable data={filteredRFQs} is_vendor={false} />
         </TabsContent>
       </Tabs>
     </>
