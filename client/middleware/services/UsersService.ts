@@ -55,9 +55,9 @@ export class UsersService {
    */
   public static postUserCreate(body: {
     name: string;
-    phone_number: string;
+    phone_number: string | undefined;
     is_vendor: boolean;
-    email: string;
+    email: string | undefined;
     password: string | undefined;
     role: number;
   }): CancelablePromise<any> {
