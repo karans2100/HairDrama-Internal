@@ -572,7 +572,6 @@ def po_upload(user_id, user_role, mrid):
         # Sending SMS to the Vendor
         mrdata = MR.get_by_id(mrid)
         vendor_data = User.get_by_id(mrdata.vendor_code)
-        print(vendor_data.phone_number)
         vendor_name = vendor_data.name
         vendor_phone_number = int(vendor_data.phone_number)
         po_release_sms(vendor_name, vendor_phone_number, public_url, mrid)

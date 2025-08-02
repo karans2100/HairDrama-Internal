@@ -273,7 +273,7 @@ export default function UsersPage() {
       if (editingUser) {
         await UsersService.patchUserEdit({
           id: editingUser.id,
-          email,
+          email: email || undefined,
           password: password || undefined,
           role: activeTab === "vendors" ? 6 : Number(role),
           is_vendor: activeTab === "vendors",
@@ -287,7 +287,7 @@ export default function UsersPage() {
       } else if (activeTab === "vendors") {
         await UsersService.postUserCreate({
           name: name || "",
-          email: email,
+          email: email || undefined,
           phone_number: phoneNumber || "",
           password: undefined,
           is_vendor: true,

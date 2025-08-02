@@ -35,7 +35,7 @@ def po_release_sms(name, phone_number, public_url, mrid):
         "user": user,
         "pass": password,
         "sender": sender,
-        "phone": "9998928777",
+        "phone": phone_number,
         "text": "po_release_template_1",
         "priority": priority,
         "stype": stype,
