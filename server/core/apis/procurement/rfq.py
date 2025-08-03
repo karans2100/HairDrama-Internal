@@ -36,7 +36,7 @@ def list_new_rfq(user_id, user_role):
     try:
         rfq = RFQ.get_new()
         if not rfq:
-            return APIResponse.respond({"message": "No RFQ in the Database"}, 403)
+            return APIResponse.respond({"message": "No RFQ in the Database"}, 204)
         return APIResponse.respond(rfqs_schema.dump(rfq), 200)
     except Exception as e:
         return HDCoError.server_error(rollback_db=False, error=e)
@@ -231,3 +231,27 @@ def delete(user_id, user_role, rfqid):
         return APIResponse.respond({"message": "Product Deleted Successfully!"}, 200)
     except Exception as e:
         return HDCoError.server_error(rollback_db=True, error=e)
+
+@rfq_resources.route("/vendor/all/<int:vendor_id>", methods=["GET"], strict_slashes=False)
+@check_jwt
+def get_vendor_all_rfqs(user_id, user_role, is_vendor, vendor_id):
+    """Get all RFQs of a Vendor."""
+    try:
+        rfq = RFQ.get_by_vendor_code(vendor_id)
+        if not rfq:
+            return APIResponse.respond({"message": "No RFQ in the Database"}, 204)
+        return APIResponse.respond(rfqs_schema.dump(rfq), 200)
+    except Exception as e:
+        return HDCoError.server_error(rollback_db=False, error=e)
+
+@rfq_resources.route("/vendor/new/<vendor_id>", methods=["GET"], strict_slashes=False)
+@check_jwt
+def get_vendor_new_rfqs(user_id, user_role, is_vendor, vendor_id):
+    """Get new RFQs of a Vendor."""
+    try:
+        rfq = RFQ.get_new_by_vendor_code(vendor_id)
+        if not rfq:
+            return APIResponse.respond({"message": "No RFQ in the Database"}, 204)
+        return APIResponse.respond(rfqs_schema.dump(rfq), 200)
+    except Exception as e:
+        return HDCoError.server_error(rollback_db=False, error=e)

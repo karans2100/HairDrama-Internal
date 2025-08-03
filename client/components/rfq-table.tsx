@@ -8,25 +8,27 @@ import { RFQ } from "@/middleware/models/procurement/RFQ";
 // Function to sort columns by clicking on headers
 const sortHeader =
   <TData, TValue>(label: string) =>
-    (header: HeaderContext<TData, TValue>) => {
-      const { column } = header;
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          {label}
-          <ArrowUpDown className="ml-2 h-4 w-4" />
-        </Button>
-      );
-    };
+  (header: HeaderContext<TData, TValue>) => {
+    const { column } = header;
+    return (
+      <Button
+        variant="ghost"
+        onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+      >
+        {label}
+        <ArrowUpDown className="ml-2 h-4 w-4" />
+      </Button>
+    );
+  };
 
 type RFQTableProps = {
   is_vendor: Boolean;
   data: RFQ[];
 };
 
-const getVendorColumns = (router: ReturnType<typeof useRouter>): ColumnDef<RFQ>[] => [
+const getVendorColumns = (
+  router: ReturnType<typeof useRouter>
+): ColumnDef<RFQ>[] => [
   {
     id: "view",
     header: "View",
@@ -36,7 +38,7 @@ const getVendorColumns = (router: ReturnType<typeof useRouter>): ColumnDef<RFQ>[
         size="icon"
         onClick={() => {
           const rfqId = row.original.id;
-          router.push(`/procurement/rfqs/${rfqId}`);
+          router.push(`/procurement/rfqs/vendor/${rfqId}`);
         }}
       >
         <Eye className="w-4 h-4" />
@@ -88,7 +90,7 @@ const getColumns = (router: ReturnType<typeof useRouter>): ColumnDef<RFQ>[] => [
   },
 ];
 
-export function RFQTable({ data }: RFQTableProps, is_vendor: Boolean) {
+export function RFQTable({ data, is_vendor }: RFQTableProps) {
   const router = useRouter();
   if (is_vendor === true) {
     return (
@@ -97,7 +99,6 @@ export function RFQTable({ data }: RFQTableProps, is_vendor: Boolean) {
       </div>
     );
   } else {
-
     return (
       <div className="w-[98%] mx-auto pb-6">
         <DataTable columns={getColumns(router)} data={data} />

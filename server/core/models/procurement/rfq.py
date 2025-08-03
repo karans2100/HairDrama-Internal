@@ -36,7 +36,12 @@ class RFQ(db.Model):
     @classmethod
     def get_by_vendor_code(cls, vendor_code):
         """Retrieves all RFQs from vendor code."""
-        return cls.query.filter(vendor_code.in_(cls.vendor_code)).all()
+        return cls.query.filter(cls.vendor_code.like(f'%{vendor_code}%')).all()
+    
+    @classmethod
+    def get_new_by_vendor_code(cls, vendor_code):
+        """Retrieves new RFQs from vendor code."""
+        return cls.query.filter(cls.vendor_code.like(f'%{vendor_code}%')).filter(cls.due_date >= date.today().isoformat()).all()
     
     @classmethod
     def get_new(cls):

@@ -67,7 +67,8 @@ else:
 CORS(app)
 ma = Marshmallow(app)
 bcrypt = Bcrypt(app)
-redis = redis.Redis.from_url(os.getenv("REDIS_URL"))
+# redis = redis.Redis.from_url(os.getenv("REDIS_URL"))
+redis = redis.Redis(host='localhost', port=6379, decode_responses=True)
 db = SQLAlchemy(app)
 migrate = Migrate(app, db)
 

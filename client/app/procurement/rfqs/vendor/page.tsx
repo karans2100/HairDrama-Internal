@@ -1,4 +1,3 @@
-
 "use client";
 
 import useSearchStore from "@/stores/searchStore";
@@ -14,35 +13,52 @@ import {
 } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  convertDateFormat,
-  convertVendorFormat,
-} from "@/middleware/functions/dataUpdate";
+import { convertDateFormat } from "@/middleware/functions/dataUpdate";
 import { RFQTable } from "@/components/rfq-table";
 import { RFQService } from "@/middleware/services/procurement/RFQService";
 import { useEffect, useMemo, useState } from "react";
-import { User } from "@/middleware/models/User";
 import { UsersService } from "@/middleware";
-import { Button } from "@/components/ui/button";
 import { fetchIfEmpty } from "@/middleware/functions/fetchIfEmpty";
 import { useProcurementDropdownStore } from "@/stores/dropdownStore";
 
-export default function RFQsPage() {
+// Custom hook to handle hydration
+const useHasHydrated = () => {
+  const [hasHydrated, setHasHydrated] = useState(false);
+
+  useEffect(() => {
+    // Check if we're on the client side and store is ready
+    const checkHydration = () => {
+      // Simple check - if we can access the store and it has been initialized
+      try {
+        const state = useStore.getState();
+        setHasHydrated(true);
+      } catch {
+        // Store not ready yet
+        setTimeout(checkHydration, 10);
+      }
+    };
+
+    // Use requestAnimationFrame to ensure DOM is ready
+    requestAnimationFrame(checkHydration);
+  }, []);
+
+  return hasHydrated;
+};
+
+export default function VendorRFQsPage() {
   const searchTerm = useSearchStore((state) => state.searchTerm);
+  const hasHydrated = useHasHydrated();
   const validationToken = useStore((state) => state.validationToken);
+  const user = useStore((state) => state.user);
   const router = useRouter();
 
   const [showAll, setShowAll] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [allRFQs, setAllRFQs] = useState<Array<any>>([]);
-  const [allVendors, setAllVendors] = useState<Array<User>>([]);
-  const [allOwners, setAllOwners] = useState<Array<any>>([]);
 
-  const { globalVendors, globalOwners, setDropdowns } =
-    useProcurementDropdownStore();
+  const { globalVendors, setDropdowns } = useProcurementDropdownStore();
 
   const loadAllData = async () => {
-    let owners = globalOwners;
     let vendors = globalVendors;
 
     const valid = await validationToken();
@@ -52,42 +68,31 @@ export default function RFQsPage() {
 
     try {
       // Get all the required data
-      const [rfqRes, vendorsRes, ownersRes] = await Promise.all([
-        showAll ? RFQService.getAllRFQs() : RFQService.getNewRFQs(),
-        fetchIfEmpty(vendors, UsersService.getAllVendors),
-        fetchIfEmpty(owners, UsersService.getAllUser),
-      ]);
+      const vendorRes = await fetchIfEmpty(vendors, UsersService.getAllVendors);
+      vendors = vendorRes;
+      const vendorMap = Object.fromEntries(vendors.map((v: any) => [v.name, v.id]));
+      const vendorName = String(vendorMap[user?.email || ""]);
+      console.log(user);
 
-      vendors = vendorsRes;
-      owners = ownersRes;
+      const [rfqRes] = await Promise.all([
+        showAll
+          ? RFQService.getAllVendorRFQs(vendorName)
+          : RFQService.getNewVendorRFQs(vendorName),
+      ]);
 
       // update Zustand store
       setDropdowns({
-        globalOwners: owners,
         globalVendors: vendors,
       });
-
-      // Create lookup maps
-      const ownerMap = Object.fromEntries(
-        owners.map((u: { id: any; email: string }) => [
-          u.id,
-          u.email.split("@")[0].split(".")[0].toLowerCase(),
-        ])
-      );
-      const vendorMap = Object.fromEntries(vendors.map((v: any) => [v.id, v.name]));
 
       // Replace foreign keys in RFQs
       const updatedRFQs = rfqRes.map((rfq: any) => ({
         ...rfq,
-        vendor_code: convertVendorFormat(rfq.vendor_code, vendorMap),
-        owner: ownerMap[rfq.owner],
         due_date: convertDateFormat(rfq.due_date) ?? "N/A",
       }));
 
       // Update states
       setAllRFQs(updatedRFQs);
-      setAllOwners(owners);
-      setAllVendors(vendors);
     } catch (error) {
       setAllRFQs([]);
       console.error(`RFQ Data Fetching Error: ${error}`);
@@ -97,8 +102,21 @@ export default function RFQsPage() {
   };
 
   useEffect(() => {
-    loadAllData();
-  }, [showAll]);
+    if (!hasHydrated) return; // wait for hydration
+
+    const load = async () => {
+      if (!user) {
+        const valid = await validationToken();
+        if (!valid) {
+          router.push("/auth/login");
+          return;
+        }
+      }
+      await loadAllData();
+    };
+
+    load();
+  }, [hasHydrated, showAll]);
 
   // Filter MRs based on search term
   const filteredRFQs = useMemo(() => {
@@ -165,12 +183,6 @@ export default function RFQsPage() {
               <TabsTrigger value="new">New RFQs</TabsTrigger>
               <TabsTrigger value="all">All RFQs</TabsTrigger>
             </TabsList>
-          </div>
-
-          <div className="flex items-center gap-4">
-            <Button onClick={() => router.push("/procurement/add-rfq")}>
-              Add New RFQ
-            </Button>
           </div>
         </div>
 
