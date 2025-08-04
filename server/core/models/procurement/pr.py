@@ -7,6 +7,7 @@ class PR(db.Model):
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True, nullable=False)
     owner = db.Column(db.Integer, db.ForeignKey(User.id), nullable=False)
+    date = db.Column(db.Date(), default=helpers.get_today_date, nullable=False)
     is_new = db.Column(db.Boolean, nullable=False, default=False)
     remarks = db.Column(db.String(200), nullable=True)
     
