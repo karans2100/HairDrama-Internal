@@ -27,7 +27,6 @@ class userSchema(ma.SQLAlchemySchema):
     name = ma.auto_field()
     phone_number = ma.auto_field()
     password = ma.auto_field()
-    is_vendor = ma.auto_field()
     role = ma.auto_field()
     created_at = ma.auto_field()
     updated_at = ma.auto_field()
