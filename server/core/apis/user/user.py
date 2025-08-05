@@ -231,7 +231,7 @@ def verify_otp():
 @user_resources.route("/vendor/list", methods=["GET"], strict_slashes=False)
 @check_jwt
 @role_required([1, 2, 6])
-def list_all_vendors(user_id, user_role, is_vendor):
+def list_all_vendors(user_id, user_role):
     """List all Vendors."""
     try:
         vendor = User.get_all_vendors()

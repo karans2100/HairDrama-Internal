@@ -16,7 +16,7 @@ from flask import request
 #                           Module‑wide Logger Setup                          #
 # --------------------------------------------------------------------------- #
 logger = logging.getLogger("hdco.auth.jwt")
-
+logger.setLevel(logging.DEBUG)
 # Helper for structured audit events (INFO level)
 
 
@@ -83,6 +83,7 @@ def check_jwt(f: Callable) -> Callable:
                 algorithms=["HS256"],
             )
             logger.debug("JWT payload decoded for user_id=%s", data.get("user_id"))
+            logger.debug("JWT payload decoded for user_role=%s", data.get("role"))
 
             # Vendor token branch
             if data.get("is_vendor"):
