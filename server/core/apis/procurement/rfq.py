@@ -48,7 +48,7 @@ def list_new_rfq(user_id, user_role):
 
 @rfq_resources.route("/<int:id>", methods=["GET"], strict_slashes=False)
 @check_jwt
-@role_required([1, 2])
+@role_required([1, 2, 6])
 def get_rfq(user_id, user_role, id):
     """Get a RFQ with its id."""
     try:

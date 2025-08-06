@@ -17,4 +17,19 @@ export class SkuVendorRFQBifurcationService {
       },
     });
   }
+
+  // Get Sku Vendor RFQ Bifurcation using RFQ and Vendor ID
+  public static getByRFQVendor(
+    rfqid: number,
+    vendorId: number
+  ): CancelablePromise<Array<SkuVendorRFQBifurcation>> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: `/procurement/sku-vendor-rfq-bifurcation/${rfqid}/${vendorId}`,
+      errors: {
+        500: "Internal Server Error",
+        204: "No Sku Vendor RFQ Bifurcation in Database",
+      },
+    });
+  }
 }
