@@ -52,6 +52,7 @@ export default function VendorRFQViewPage() {
 
   const [rfqData, setRfqData] = useState<any>();
   const [allSkus, setAllSkus] = useState<Array<Product>>([]);
+  const [allVendors, setAllVendors] = useState<Array<User>>([]);
   const [skuRfqBifurcation, setSkuRfqBifurcation] = useState<Array<any>>([]);
   const [skuVendorRfqBifurcation, setSkuVendorRfqBifurcation] = useState<
     Array<any>
@@ -77,9 +78,7 @@ export default function VendorRFQViewPage() {
       const vendorRes = await fetchIfEmpty(vendors, UsersService.getAllVendors);
       vendors = vendorRes;
       const vendorMap = Object.fromEntries(vendors.map((v: any) => [v.name, v.id]));
-      console.log(vendorMap);
-      const vendorName = String(vendorMap[user?.email || ""]);
-      console.log(vendorName);
+      const vendorId = vendorMap[user?.email || ""];
 
       const [skusRes, rfqRes, skuRfqBifurcationRes] = await Promise.all([
         fetchIfEmpty(skus, ProductsService.getAllProducts),
@@ -91,7 +90,7 @@ export default function VendorRFQViewPage() {
 
       try {
         const skuVendorRfqBifurcationRes =
-          await SkuVendorRFQBifurcationService.getByRFQ(rfqid);
+          await SkuVendorRFQBifurcationService.getByRFQVendor(rfqid, vendorId);
         if (skuVendorRfqBifurcationRes) {
           setSkuVendorRfqBifurcation(skuVendorRfqBifurcationRes);
         }
@@ -130,6 +129,7 @@ export default function VendorRFQViewPage() {
 
       setRfqData(updatedRFQs);
       setAllSkus(skus);
+      setAllVendors(vendors);
       setSkuRfqBifurcation(updatedSkuRfqBifurcation);
     } catch (error) {
       console.log(`Error loading data: ${error}`);
@@ -176,15 +176,13 @@ export default function VendorRFQViewPage() {
 
   return (
     <>
-      {rfqData && (
-        <EditVendorRFQForm
-          rfqData={rfqData}
-          allSkus={allSkus}
-          userRole={role}
-          skuRfqBifurcation={skuRfqBifurcation}
-          skuVendorRfqBifurcation={skuVendorRfqBifurcation}
-        />
-      )}
+      <EditVendorRFQForm
+        rfqData={rfqData}
+        allSkus={allSkus}
+        allVendors={allVendors}
+        skuRfqBifurcation={skuRfqBifurcation}
+        skuVendorRfqBifurcation={skuVendorRfqBifurcation}
+      />
     </>
   );
 }

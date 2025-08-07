@@ -32,4 +32,19 @@ export class SkuVendorRFQBifurcationService {
       },
     });
   }
+
+  // Edit Sku Vendor RFQ Bifurcation
+  public static patch(body: any): CancelablePromise<any> {
+    return __request(OpenAPI, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: body,
+      url: "/procurement/sku-vendor-rfq-bifurcation/edit",
+      errors: {
+        500: "Internal Server Error",
+      },
+    });
+  }
 }

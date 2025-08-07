@@ -2,10 +2,10 @@ import { SkuVendorRFQBifurcation } from "@/middleware/models/procurement/SkuVend
 import { Product } from "@/middleware/models/product-master/Product";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
+import { number, z } from "zod";
 import {
   Form,
   FormControl,
@@ -24,6 +24,11 @@ import {
 import { DatePicker } from "./ui/date-picker";
 import { Input } from "./ui/input";
 import { OptimizedCombobox } from "./ui/optimized-combobox";
+import { Button } from "./ui/button";
+import { FaSpinner } from "react-icons/fa";
+import { User } from "@/middleware/models/User";
+import { SkuVendorRFQBifurcationService } from "@/middleware/services/procurement/SkuVendorRFQBifurcationService";
+import { convertDBDateFormat } from "@/middleware/functions/dataUpdate";
 
 const editVendorRfqFormSchema = z.object({
   due_date: z.date({
@@ -65,7 +70,7 @@ const editVendorRfqFormSchema = z.object({
 interface EditVendorRFQProps {
   rfqData: any;
   allSkus: Array<Product>;
-  userRole: number | undefined;
+  allVendors: Array<User>;
   skuRfqBifurcation: Array<any>;
   skuVendorRfqBifurcation: Array<SkuVendorRFQBifurcation>;
 }
@@ -75,16 +80,19 @@ type editVendorRfqForm = z.infer<typeof editVendorRfqFormSchema>;
 export default function EditVendorRFQForm({
   rfqData,
   allSkus,
-  userRole,
+  allVendors,
   skuRfqBifurcation,
   skuVendorRfqBifurcation,
 }: EditVendorRFQProps) {
   // States
   const [isEditable, setIsEditable] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (skuVendorRfqBifurcation[0].rate) {
-    setIsEditable(false);
-  }
+  useEffect(() => {
+    if (skuVendorRfqBifurcation[0]?.rate) {
+      setIsEditable(false);
+    }
+  }, [skuVendorRfqBifurcation]);
 
   // Helper for default form state
   const defaultSkuItem = {
@@ -94,18 +102,29 @@ export default function EditVendorRFQForm({
     qty_suggested: 0,
     delivery_date_suggested: undefined,
     payment_terms_suggested: "",
-    sku_vendor_bifurcation: skuVendorRfqBifurcation,
+    sku_vendor_bifurcation: [],
   };
 
   // Default form state
   const defaultFormState: Partial<editVendorRfqForm> = {
     due_date: new Date(rfqData.due_date),
     sku_bifurcation: skuRfqBifurcation.length
-      ? skuRfqBifurcation.map((item) => ({
+      ? skuRfqBifurcation.map((item, index) => ({
           ...defaultSkuItem,
           ...item,
           delivery_date_suggested: new Date(item.delivery_date_suggested),
-          sku_vendor_bifurcation: skuVendorRfqBifurcation,
+          sku_vendor_bifurcation: [
+            {
+              vendor_id: Number(skuVendorRfqBifurcation[index].vendor_id),
+              rate: skuVendorRfqBifurcation[index].rate ?? undefined,
+              qty: skuVendorRfqBifurcation[index].qty ?? undefined,
+              delivery_date: skuVendorRfqBifurcation[index].delivery_date
+                ? new Date(skuVendorRfqBifurcation[index].delivery_date)
+                : undefined,
+              payment_terms:
+                skuVendorRfqBifurcation[index].payment_terms ?? undefined,
+            },
+          ],
         }))
       : [defaultSkuItem],
   };
@@ -122,27 +141,65 @@ export default function EditVendorRFQForm({
     name: "sku_bifurcation",
   });
 
-  // Create lookup maps
-  const skuMap = Object.fromEntries(
-    allSkus.map((s) => [s.id, { sku: s.sku, unit_of_measure: s.unit_of_measure }])
-  );
-
   // Submit handler
   const router = useRouter();
   async function onSubmit(values: editVendorRfqForm) {
     console.log(values);
+    setIsSubmitting(true);
+    const dataToSend = {
+      ...values,
+      rfqid: rfqData.id,
+      due_date: convertDBDateFormat(values.due_date),
+      sku_bifurcation: values.sku_bifurcation.map((sku) => ({
+        ...sku,
+        rate_suggested: Number(sku.rate_suggested.toFixed(2)),
+        delivery_date_suggested: sku.delivery_date_suggested
+          ? convertDBDateFormat(sku.delivery_date_suggested)
+          : undefined,
+        sku_vendor_bifurcation: sku.sku_vendor_bifurcation.map((sku_vendor) => ({
+          ...sku_vendor,
+          rate: sku_vendor.rate ? Number(sku_vendor.rate?.toFixed(2)) : undefined,
+          delivery_date: sku_vendor?.delivery_date
+            ? convertDBDateFormat(sku_vendor.delivery_date)
+            : undefined,
+        })),
+      })),
+    };
+
+    console.log(dataToSend);
+    SkuVendorRFQBifurcationService.patch(dataToSend)
+      .then((response) => {
+        console.log(response);
+        toast.success("Your Quote Submitted Successfully!!!");
+        router.push("/procurement/rfqs/vendor");
+      })
+      .catch((error) => {
+        toast.error(error);
+        console.error("RFQ Submitting Error: ", error);
+      })
+      .finally(() => setIsSubmitting(false));
   }
 
   // Handle form errors and show toasts
   const onError = (errors: any) => {
     // Show toast only for the first error
-    console.log(errors);
+    console.log("Form Validation Errors:", JSON.stringify(errors, null, 2));
     const firstError = Object.entries(errors)[0];
     if (firstError) {
       const [field, error] = firstError as [string, any];
       toast.error(error.message || `${field} is required`);
     }
   };
+
+  // Vendor Lookup for fast access
+  const vendorLookup = useMemo(
+    () =>
+      allVendors.reduce((acc: Record<string, any>, vendor: any) => {
+        acc[vendor.id] = vendor.name;
+        return acc;
+      }, {}),
+    [allVendors]
+  );
 
   // Sku Lookup for fast access
   const skuLookup = useMemo(
@@ -416,125 +473,143 @@ export default function EditVendorRFQForm({
 
               {/* Vendor Quotes Data */}
               <h4 className="p-4 text-violet-700 dark:text-violet-400">
-                All Vendor Quotes
+                Vendor Quotes
               </h4>
 
               {/* Vendor Quotes for each SKU */}
-              {field.sku_vendor_bifurcation.map(
-                (vendorBifurItem: any, vendorIndex: Number) => (
-                  <div
-                    className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 items-end"
-                    key={vendorBifurItem.vendor_id}
-                  >
-                    {/* Vendor Name */}
-                    {/* <div className="w-full">
-                      Vendor: {vendorLookup[vendorBifurItem.vendor_id]}
-                    </div> */}
+              <div
+                className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 p-4 items-end"
+                key={`${index}`}
+              >
+                {/* Vendor Name */}
+                <div className="w-full">
+                  {/* Vendor:{" "}
+                  {
+                    vendorLookup[
+                      `sku_bifurcation.${index}.sku_vendor_bifurcation.${Number(
+                        index
+                      )}.vendor_id`
+                    ]
+                  } */}
+                  Your Quote:
+                </div>
 
-                    {/* Rate */}
-                    <div className="w-full">
-                      <FormField
-                        control={form.control}
-                        name={`sku_bifurcation.${index}.sku_vendor_bifurcation.${Number(
-                          vendorIndex
-                        )}.rate`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Rate</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="Enter Rate"
-                                type="number"
-                                {...field}
-                                onChange={(e) => {
-                                  field.onChange(e);
-                                }}
-                                disabled={!isEditable}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                {/* Rate */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.sku_vendor_bifurcation.0.rate`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Rate</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter Rate"
+                            type="number"
+                            {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                            }}
+                            disabled={!isEditable}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                    {/* Qty */}
-                    <div className="w-full">
-                      <FormField
-                        control={form.control}
-                        name={`sku_bifurcation.${index}.sku_vendor_bifurcation.${Number(
-                          vendorIndex
-                        )}.qty`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Qty</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="Enter Qty"
-                                type="number"
-                                {...field}
-                                onChange={(e) => {
-                                  field.onChange(e);
-                                }}
-                                disabled={!isEditable}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                {/* Qty */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.sku_vendor_bifurcation.0.qty`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Qty</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter Qty"
+                            type="number"
+                            {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                            }}
+                            disabled={!isEditable}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                    {/* Delivery Date */}
-                    <div className="w-full">
-                      <FormField
-                        control={form.control}
-                        name={`sku_bifurcation.${index}.sku_vendor_bifurcation.${Number(
-                          vendorIndex
-                        )}.delivery_date`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Delivery Date</FormLabel>
-                            <DatePicker
-                              value={field.value}
-                              onChange={field.onChange}
-                              placeholder="Select Delivery Date"
-                              disabled={!isEditable}
-                            />
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
+                {/* Delivery Date */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.sku_vendor_bifurcation.0.delivery_date`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Delivery Date</FormLabel>
+                        <DatePicker
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder="Select Delivery Date"
+                          disabled={!isEditable}
+                        />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
-                    {/* Payment Terms */}
-                    <div className="w-full">
-                      <FormField
-                        control={form.control}
-                        name={`sku_bifurcation.${index}.sku_vendor_bifurcation.${Number(
-                          vendorIndex
-                        )}.payment_terms`}
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Payment Terms</FormLabel>
-                            <FormControl>
-                              <Input
-                                placeholder="Enter Payment Terms"
-                                {...field}
-                                disabled={!isEditable}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-                  </div>
-                )
-              )}
+                {/* Payment Terms */}
+                <div className="w-full">
+                  <FormField
+                    control={form.control}
+                    name={`sku_bifurcation.${index}.sku_vendor_bifurcation.0.payment_terms`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Payment Terms</FormLabel>
+                        <FormControl>
+                          <Input
+                            placeholder="Enter Payment Terms"
+                            {...field}
+                            disabled={!isEditable}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              </div>
             </div>
           ))}
         </div>
+
+        {/* Submit Button */}
+        {isEditable ? (
+          <div className="flex justify-center">
+            <Button
+              type="submit"
+              className="w-60 h-70 text-lg"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <>
+                  <FaSpinner className="animate-spin mr-2" /> {/* spinner icon */}
+                  Submitting RFQ ...
+                </>
+              ) : (
+                "Submit"
+              )}
+            </Button>
+          </div>
+        ) : (
+          <></>
+        )}
       </form>
     </Form>
   );

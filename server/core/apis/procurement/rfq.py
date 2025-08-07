@@ -139,7 +139,6 @@ def create(user_id, user_role):
 def edit(user_id, user_role):
     """Edit an existing RFQ."""
     data = request.get_json()
-    print(data)
     rfqid = data["id"]
 
     rfq_db_data = RFQ.get_by_id(rfqid)
@@ -171,7 +170,7 @@ def edit(user_id, user_role):
                 missing_id = sku_vendor_bifurcation_missing[i]["id"]
                 db.session.delete(SkuVendorRFQBifurcation.get_by_id(missing_id))
 
-    sku_data = Product.get_all()
+    sku_data = Product.get_all_sku_uom()
     sku_lookup_map = {item.sku: item.id for item in sku_data}
 
     try:
@@ -181,7 +180,6 @@ def edit(user_id, user_role):
                 "sku_vendor_bifurcation"
             )
             sku_bifurcation = sku_bifurcation_all[i]
-            print(sku_bifurcation)
             skuid = sku_lookup_map[sku_bifurcation["sku_suggested"]]
             sku_bifurcation.pop("sku_suggested")
             sku_bifurcation.pop("uom_suggested")
