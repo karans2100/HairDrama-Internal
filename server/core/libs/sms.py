@@ -11,26 +11,30 @@ user="hairdramaco"
 password="123456"
 sender="BUZWAP"
 priority="wa"
-stype="normal"
 
 
-# def vendor_otp_message(otp, vendor_code, phone_number):
-#     payload = json.dumps(
-#         {
-#             "sender_id": "HDRAMA",
-#             "to": [int(phone_number)],
-#             "route": "promotional",
-#             "message": f"Hi HairDrama Vendor {vendor_code}. Here is your OTP for Log In to HairDrama Website: {otp}",
-#             "template_id": "GLUUmsYHR",
-#         }
-#     )
-#     headers = {"Content-Type": "application/json"}
-#     print(f"headers:{headers}\npayload: {payload}")
-#     response = requests.request("POST", url, headers=headers, data=payload)
-#     logging.info(f"{response.text}")
+def vendor_otp_message(otp, vendor_code, phone_number, stype="auth"):
+    payload = {
+        "user": user,
+        "pass": password,
+        "sender": sender,
+        "phone": phone_number,
+        "text": "hair_vendor_otp",
+        "priority": priority,
+        "stype": stype,
+        "params": f"{otp}"
+    }
+
+    try:
+        response = requests.get(api_url, params=payload)
+        print(f"{vendor_code} - OTP Sent!!!")
+    except Exception as e:
+        print("Error occurred: ", e)
+
+    logging.info(f"{response.text}")
 
 
-def po_release_sms(name, phone_number, public_url, mrid):
+def po_release_sms(name, phone_number, public_url, mrid, stype="normal"):
     payload = {
         "user": user,
         "pass": password,

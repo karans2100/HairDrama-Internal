@@ -34,8 +34,10 @@ export function Navigation() {
   const handleLogout = async () => {
     const success = await logout();
     setLogoutDialogOpen(false);
-    if (success) {
+    if (success && role != 6) {
       router.push("/auth/login");
+    } else {
+      router.push("/auth/vendor");
     }
   };
 
