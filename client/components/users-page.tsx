@@ -276,7 +276,6 @@ export default function UsersPage() {
           email: email || undefined,
           password: password || undefined,
           role: activeTab === "vendors" ? 6 : Number(role),
-          is_vendor: activeTab === "vendors",
           name: name || "", // ensure string
           phone_number: phoneNumber || "", // ensure string
         });
@@ -290,7 +289,6 @@ export default function UsersPage() {
           email: email || undefined,
           phone_number: phoneNumber || "",
           password: undefined,
-          is_vendor: true,
           role: 6,
         });
 
@@ -301,7 +299,6 @@ export default function UsersPage() {
           email: email || "",
           phone_number: phoneNumber || "",
           password: password,
-          is_vendor: false,
           role: Number(role),
         });
 
@@ -501,8 +498,8 @@ export default function UsersPage() {
                       {editingUser
                         ? "Save"
                         : activeTab === "vendors"
-                        ? "Create Vendor"
-                        : "Create User"}
+                          ? "Create Vendor"
+                          : "Create User"}
                     </Button>
                   </div>
                 </div>

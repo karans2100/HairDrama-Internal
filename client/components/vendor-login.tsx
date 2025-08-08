@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -29,9 +29,9 @@ export function OTPLoginForm({ className, ...props }: React.ComponentProps<"div"
   const sendOTP = useStore((state) => state.sendOTP);
   const verifyOTP = useStore((state) => state.verifyOTP);
 
-  const [step, setStep] = useState<'phone' | 'otp'>('phone');
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
+  const [step, setStep] = useState<"phone" | "otp">("phone");
+  const [phone, setPhone] = useState("");
+  const [otp, setOtp] = useState("");
 
   const isPhone = (value: string) => {
     const phoneRegex = /^\d{8,}$/; // At least 8 digits
@@ -46,9 +46,9 @@ export function OTPLoginForm({ className, ...props }: React.ComponentProps<"div"
     try {
       await sendOTP(phone);
       toast.success("OTP sent successfully");
-      setStep('otp');
+      setStep("otp");
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
       toast.error(errorMessage);
     }
   };
@@ -61,9 +61,9 @@ export function OTPLoginForm({ className, ...props }: React.ComponentProps<"div"
     try {
       await verifyOTP(phone, otp);
       toast.success("Login successful!");
-      router.push("/procurement/purchase-order");
+      router.push("/procurement/rfqs/vendor");
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Unknown error';
+      const errorMessage = err instanceof Error ? err.message : "Unknown error";
       toast.error(errorMessage);
     }
   };
@@ -77,7 +77,7 @@ export function OTPLoginForm({ className, ...props }: React.ComponentProps<"div"
         </CardHeader>
         <CardContent>
           <div className="flex flex-col gap-6">
-            {step === 'phone' && (
+            {step === "phone" && (
               <div className="grid gap-3">
                 <Label htmlFor="phone">Phone Number</Label>
                 <Input
@@ -92,12 +92,12 @@ export function OTPLoginForm({ className, ...props }: React.ComponentProps<"div"
                   onClick={handleSendOtp}
                   disabled={loading || !phone}
                 >
-                  {loading ? 'Sending OTP...' : 'Send OTP'}
+                  {loading ? "Sending OTP..." : "Send OTP"}
                 </Button>
               </div>
             )}
 
-            {step === 'otp' && (
+            {step === "otp" && (
               <div className="grid gap-3">
                 <Label>Enter OTP</Label>
                 <div className="flex items-center justify-center">
@@ -129,7 +129,7 @@ export function OTPLoginForm({ className, ...props }: React.ComponentProps<"div"
                   onClick={handleVerifyOtp}
                   disabled={loading || otp.length !== 6}
                 >
-                  {loading ? 'Verifying...' : 'Verify OTP'}
+                  {loading ? "Verifying..." : "Verify OTP"}
                 </Button>
               </div>
             )}

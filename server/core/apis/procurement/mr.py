@@ -1,33 +1,34 @@
 import io
 import os
 from uuid import uuid4
-import pandas as pd
 
+import pandas as pd
 from core import app, db
+from core.libs.api import require_api_key
 from core.libs.exceptions import HDCoError
 from core.libs.google_drive import get_drive_service
 from core.libs.helpers import format_number, get_today_date, get_view_date
 from core.libs.jwt import check_jwt
-from core.libs.mr_email import mrsendMail
+from core.libs.mr_email import mrsendMail, po_approval_mail, po_release_mail
+from core.libs.one_drive import (delete_folder, ensure_nested_folder,
+                                 get_public_link, get_token, upload_file_by_id)
 from core.libs.response import APIResponse
 from core.libs.sms import po_release_sms
 from core.libs.user_helper import role_required
 from core.models.procurement.amount_bifurcation import AmountBifurcation
+from core.models.procurement.extra_charges_bifurcation import \
+    ExtraChargesBifurcation
 from core.models.procurement.mr import MR
 from core.models.procurement.mr_department import MRDepartment
 from core.models.procurement.mr_location import MRLocation
 from core.models.procurement.mr_reason import MRReason
 from core.models.procurement.mr_type import MRType
-from core.models.product.product import Product
 from core.models.procurement.sku_bifurcation import SkuBifurcation
+from core.models.product.product import Product
 from core.models.user.user import User
-from core.models.procurement.extra_charges_bifurcation import ExtraChargesBifurcation
-from core.libs.mr_email import mrsendMail, po_approval_mail, po_release_mail
-from flask import Blueprint, request, send_file, session, make_response
-from core.libs.one_drive import (ensure_nested_folder, get_public_link, get_token, delete_folder, upload_file_by_id)
+from flask import Blueprint, make_response, request, send_file, session
 from googleapiclient.http import MediaIoBaseDownload, MediaIoBaseUpload
 from sqlalchemy import update
-from core.libs.api import require_api_key
 
 from .schemas import mr_schema, mrs_schema
 
@@ -250,7 +251,6 @@ def create(user_id, user_role):
                     mrid=mrid, amount=amount, tax=tax, remarks=remarks
                 )
                 db.session.add(extra_charges_bifurcation)
-
 
         # Sending email
         print(f"{mrid} - Email Pending!!!")
@@ -496,8 +496,13 @@ def po_approve(user_id, user_role, mrid):
             )
         )
         db.session.execute(po_approve_query)
-        
-        po_approval_mail(mrid, mr_db.po_number, User.get_by_id(mr_db.owner).email, User.get_by_id(mr_db.vendor_code).name)
+
+        po_approval_mail(
+            mrid,
+            mr_db.po_number,
+            User.get_by_id(mr_db.owner).email,
+            User.get_by_id(mr_db.vendor_code).name,
+        )
 
         db.session.commit()
         return APIResponse.respond(mr_schema.dump(MR.get_by_id(mrid)), 200)
@@ -543,8 +548,16 @@ def po_upload(user_id, user_role, mrid):
 
         # Upload File to one drive
         with open(filepath, "rb") as f:
-            item_id = upload_file_by_id(access_token=token, folder_id=purchase_orders_folder_id, file_path=filepath, file_name=unique_name)
-            public_url = get_public_link(token, item_id)["link"]["webUrl"].split("?")[0] + "?download=1"
+            item_id = upload_file_by_id(
+                access_token=token,
+                folder_id=purchase_orders_folder_id,
+                file_path=filepath,
+                file_name=unique_name,
+            )
+            public_url = (
+                get_public_link(token, item_id)["link"]["webUrl"].split("?")[0]
+                + "?download=1"
+            )
 
     except Exception as e:
         return HDCoError.server_error(rollback_db=False, error=e)
@@ -567,7 +580,13 @@ def po_upload(user_id, user_role, mrid):
         db.session.execute(po_upload_update)
 
         # Trigger PO Release Mail
-        po_release_mail(mrid, mr.po_number, User.get_by_id(mr.owner).email, User.get_by_id(mr.vendor_code).name, public_url)
+        po_release_mail(
+            mrid,
+            mr.po_number,
+            User.get_by_id(mr.owner).email,
+            User.get_by_id(mr.vendor_code).name,
+            public_url,
+        )
 
         # Sending SMS to the Vendor
         mrdata = MR.get_by_id(mrid)
@@ -601,7 +620,7 @@ def delete(user_id, user_role, mrid):
         if extra_charges_bifurcation:
             for item in extra_charges_bifurcation:
                 db.session.delete(item)
-        
+
         # Delete Amount Bifurcation
         amount_bifurcation = AmountBifurcation.get_by_mrid(mrid)
         for item in amount_bifurcation:
@@ -649,14 +668,14 @@ def new_mr_bulk_export():
         "mr_review_date": "MR Review Date",
         "po_created_date": "PO Created Date",
         "po_review_date": "PO Review Date",
-        "po_approved_date": "PO Approved Date"
+        "po_approved_date": "PO Approved Date",
     }
     try:
         new_mrs = mrs_schema.dump(MR.get_new_mrs())
         df = pd.DataFrame(new_mrs)
         df_filtered = df[list(column_mapping.keys())]
         df_filtered = df_filtered.rename(columns=column_mapping)
-        
+
         # Save to in-memory CSV
         csv_buffer = io.StringIO()
         df_filtered.to_csv(csv_buffer, index=False)
@@ -664,7 +683,9 @@ def new_mr_bulk_export():
 
         # Create response
         response = make_response(csv_buffer.getvalue())
-        response.headers["Content-Disposition"] = f"attachment; filename=New_MRs_Data_{get_view_date(get_today_date())}.csv"
+        response.headers["Content-Disposition"] = (
+            f"attachment; filename=New_MRs_Data_{get_view_date(get_today_date())}.csv"
+        )
         response.headers["Content-Type"] = "text/csv"
         return response
     except Exception as e:
@@ -674,7 +695,7 @@ def new_mr_bulk_export():
 ###purchase-order###
 @mr_resources.route("/purchase-orders", methods=["GET"], strict_slashes=False)
 @check_jwt
-def list_all_purchase_orders(user_id, user_role, is_vendor=False):
+def list_all_purchase_orders(user_id, user_role):
     """List all POs."""
     try:
         print("user: ", user_id)

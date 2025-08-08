@@ -94,4 +94,28 @@ export class RFQService {
       },
     });
   }
+
+  // Get all Vendor RFQs
+  public static getAllVendorRFQs(vendorId: string): CancelablePromise<Array<RFQ>> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: `/procurement/rfq/vendor/all/${vendorId}`,
+      errors: {
+        500: "Internal Server Error",
+        204: "No RFQ Found",
+      },
+    });
+  }
+
+  // Get new Vendor RFQs
+  public static getNewVendorRFQs(vendorId: string): CancelablePromise<Array<RFQ>> {
+    return __request(OpenAPI, {
+      method: "GET",
+      url: `/procurement/rfq/vendor/new/${vendorId}`,
+      errors: {
+        500: "Internal Server Error",
+        204: "No RFQ Found",
+      },
+    });
+  }
 }

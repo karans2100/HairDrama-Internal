@@ -6,7 +6,7 @@ from core.libs.exceptions import HDCoError
 from core.libs.helpers import generate_otp
 from core.libs.jwt import check_jwt, create_jwt
 from core.libs.response import APIResponse
-# from core.libs.sms import vendor_otp_message
+from core.libs.sms import vendor_otp_message
 from core.libs.user_helper import check_password, hash_password, role_required
 from core.models.user import User
 from flask import Blueprint, request
@@ -61,7 +61,6 @@ def create(user_id, user_role):
 
     user_email = data.get("email")
     password = data.get("password", "")
-    is_vendor = data.get("is_vendor", False)
     role = data.get("role")
 
     # Check for existing user if email is provided
@@ -72,11 +71,10 @@ def create(user_id, user_role):
         user = User(
             email=user_email or None,
             password=hash_password(password) if password else "",
-            is_vendor=is_vendor,
             role=role,
         )
 
-        if is_vendor:
+        if role == 6:
             user.name = data.get("name")
             user.phone_number = data.get("phone_number")
 
@@ -149,11 +147,11 @@ def edit(user_id, user_role):
 
 @user_resources.route("/checkjwt", methods=["POST"], strict_slashes=False)
 @check_jwt
-def check_jwt_route(user_id, user_role, is_vendor=False):
+def check_jwt_route(user_id, user_role):
     """Check if the JWT token is valid."""
     try:
 
-        if is_vendor:
+        if user_role == 6:
             return APIResponse.respond(
                 {"email": User.get_by_id(user_id).name, "user_role": user_role}, 200
             )
@@ -184,7 +182,7 @@ def send_otp():
 
     otp = generate_otp()
     logger.info(f"OTP generated for vendor:{vendor.name} -> otp:{otp}")
-    # vendor_otp_message(otp=otp, vendor_code=vendor.name, phone_number=int(phone))
+    vendor_otp_message(otp=otp, vendor_code=vendor.name, phone_number=int(phone))
     # the otp will expire in 15mins i.e. 900secs
     redis.setex(phone, 900, otp)
     return APIResponse.respond({"message": f"OTP sent to: {phone}"}, 200)
@@ -222,7 +220,7 @@ def verify_otp():
 
     logger.info(f"OTP verified for vendor: {vendor_code}")
 
-    jwt = create_jwt(user_id=vendor_code, role=vendor_role, is_vendor=True)
+    jwt = create_jwt(user_id=vendor_code, role=vendor_role)
     logger.info(f"Vendor {vendor_code} logged in, JWT: {jwt}")
 
     return APIResponse.respond({"token": jwt}, 200)
@@ -230,7 +228,7 @@ def verify_otp():
 
 @user_resources.route("/vendor/list", methods=["GET"], strict_slashes=False)
 @check_jwt
-@role_required([1, 2])
+@role_required([1, 2, 6])
 def list_all_vendors(user_id, user_role):
     """List all Vendors."""
     try:
@@ -277,9 +275,7 @@ def create_vendor(user_id, user_role):
         )
 
     try:
-        vendor = User(
-            name=vendor_code, phone_number=phone_number, role=10, is_vendor=True
-        )
+        vendor = User(name=vendor_code, phone_number=phone_number, role=6)
         db.session.add(vendor)
         db.session.commit()
         return APIResponse.respond(user_schema.dump(vendor), 200)

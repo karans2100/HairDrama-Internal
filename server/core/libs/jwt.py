@@ -16,7 +16,7 @@ from flask import request
 #                           Module‑wide Logger Setup                          #
 # --------------------------------------------------------------------------- #
 logger = logging.getLogger("hdco.auth.jwt")
-
+logger.setLevel(logging.DEBUG)
 # Helper for structured audit events (INFO level)
 
 
@@ -30,11 +30,10 @@ def _audit(event: str, **kv):
 # --------------------------------------------------------------------------- #
 
 
-def create_jwt(user_id: int, role: int, is_vendor: bool = False) -> str:
+def create_jwt(user_id: int, role: int) -> str:
     """Create a short‑lived JWT token (10 h) and log the issuance."""
     payload = {
         "user_id": user_id,
-        "is_vendor": is_vendor,
         "role": role,
         "exp": datetime.utcnow() + timedelta(hours=10),
     }
@@ -49,7 +48,6 @@ def create_jwt(user_id: int, role: int, is_vendor: bool = False) -> str:
         "jwt_issued",
         user_id=user_id,
         role=role,
-        is_vendor=is_vendor,
         exp=str(payload["exp"]),
     )
     return token
@@ -83,13 +81,14 @@ def check_jwt(f: Callable) -> Callable:
                 algorithms=["HS256"],
             )
             logger.debug("JWT payload decoded for user_id=%s", data.get("user_id"))
+            logger.debug("JWT payload decoded for user_role=%s", data.get("role"))
 
             # Vendor token branch
-            if data.get("is_vendor"):
-                user = User.get_by_id(_id=data["user_id"])
-                role = data["role"]
-                _audit("jwt_valid_vendor", user_id=user.id if user else None)
-                return f(user.id, role, True, *args, **kwargs)
+            # if data.get("is_vendor"):
+            #     user = User.get_by_id(_id=data["user_id"])
+            #     role = data["role"]
+            #     _audit("jwt_valid_vendor", user_id=user.id if user else None)
+            #     return f(user.id, role, True, *args, **kwargs)
 
             # User token branch
             user = User.get_by_id(_id=data["user_id"])
