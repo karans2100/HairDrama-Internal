@@ -206,7 +206,7 @@ def verify_otp():
 
     vendor_code = vendor.id
     vendor_role = vendor.role
-    entry = redis.get(phone)
+    entry = redis.get(phone).decode()
     valid_otp = entry if entry else None
 
     if not valid_otp:
